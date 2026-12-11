@@ -20,6 +20,10 @@ python worker.py --zones zones.json
 
 For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed. On Gymora pages use `/admin/live-floor`, `/gym/live-floor`, and `/member/live-floor`.
 
+## Multiple cameras on one edge host
+
+Copy `compose.example.yaml` to `compose.yaml`, create `zones/cardio.json` and `zones/strength.json` from each camera's downloaded worker configuration, then set `GYMORA_API_URL`, `LIVE_FLOOR_INGEST_TOKEN`, `CAMERA_CARDIO_RTSP_URL`, and `CAMERA_STRENGTH_RTSP_URL` in the host environment (or a protected, untracked `.env`). Start both independent workers with `docker compose -f compose.yaml up -d --build`. Each camera has its own stream, camera ID, heartbeat, and device zones; they share only the local model cache.
+
 ## Important behavior
 
 - Detection class is person (COCO class 0); zone polygons identify individual machines.

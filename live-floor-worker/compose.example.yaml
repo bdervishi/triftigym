@@ -1,0 +1,27 @@
+services:
+  camera-cardio:
+    build: .
+    restart: unless-stopped
+    command: ["--zones", "/zones/cardio.json"]
+    environment:
+      GYMORA_API_URL: ${GYMORA_API_URL}
+      LIVE_FLOOR_INGEST_TOKEN: ${LIVE_FLOOR_INGEST_TOKEN}
+      CAMERA_RTSP_URL: ${CAMERA_CARDIO_RTSP_URL}
+    volumes:
+      - ./zones/cardio.json:/zones/cardio.json:ro
+      - gymora-model-cache:/root/.cache/ultralytics
+
+  camera-strength:
+    build: .
+    restart: unless-stopped
+    command: ["--zones", "/zones/strength.json"]
+    environment:
+      GYMORA_API_URL: ${GYMORA_API_URL}
+      LIVE_FLOOR_INGEST_TOKEN: ${LIVE_FLOOR_INGEST_TOKEN}
+      CAMERA_RTSP_URL: ${CAMERA_STRENGTH_RTSP_URL}
+    volumes:
+      - ./zones/strength.json:/zones/strength.json:ro
+      - gymora-model-cache:/root/.cache/ultralytics
+
+volumes:
+  gymora-model-cache:
