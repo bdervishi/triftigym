@@ -30,7 +30,7 @@ export async function GET() {
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    const { data, error } = await supabase.from("gym_devices").select("id,gym_id,name,category,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(id,name,last_seen_at,enabled)").order("name");
+    const { data, error } = await supabase.from("gym_devices").select("id,gym_id,name,category,zone_polygon,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(id,name,last_seen_at,enabled)").order("name");
     if (error) throw error;
     const [{ data: gyms }, { data: cameras }] = await Promise.all([
       supabase.from("gyms").select("id,name,city").order("name"),
