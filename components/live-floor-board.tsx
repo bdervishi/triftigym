@@ -22,6 +22,7 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
   const [updated, setUpdated] = useState(new Date());
   const [filter, setFilter] = useState("all");
   const [cameraFilter, setCameraFilter] = useState("all");
+  const [demoRunning, setDemoRunning] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupMessage, setSetupMessage] = useState("");
   const [gymId, setGymId] = useState("");
@@ -68,6 +69,21 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
       zonePoints.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x * canvas.width, y * canvas.height, 6, 0, Math.PI * 2); ctx.fillStyle = "#c9ff62"; ctx.fill(); ctx.fillStyle = "#18231b"; ctx.font = "bold 12px sans-serif"; ctx.fillText(String(i + 1), x * canvas.width + 9, y * canvas.height - 7); });
     }
   }, [referenceImage, zonePoints]);
+  useEffect(() => {
+    if (!demoMode || !demoRunning) return;
+    let frame = 0;
+    const sequence: Device["occupancy"][][] = [
+      ["available", "occupied", "clearing", "available", "offline"],
+      ["occupied", "clearing", "available", "occupied", "available"],
+      ["clearing", "available", "occupied", "clearing", "available"],
+    ];
+    const timer = window.setInterval(() => {
+      const statuses = sequence[frame++ % sequence.length];
+      setDevices(current => current.map((device, index) => ({ ...device, occupancy: statuses[index % statuses.length] })));
+      setUpdated(new Date());
+    }, 2400);
+    return () => window.clearInterval(timer);
+  }, [demoMode, demoRunning]);
   const shown = useMemo(() => devices.filter(d => (filter === "all" || d.occupancy === filter) && (cameraFilter === "all" || d.camera?.id === cameraFilter)), [devices, filter, cameraFilter]);
   const counts = useMemo(() => devices.reduce((a, d) => { a[d.occupancy]++; return a; }, { available: 0, occupied: 0, clearing: 0, offline: 0 }), [devices]);
   const grouped = useMemo(() => {
@@ -108,7 +124,7 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
   }
   const title = audience === "member" ? "Finde dein freies Gerät." : audience === "gym" ? "Live Floor im Studio" : "Gymora Live Floor";
   return <div className="lf-board">
-    <header className="lf-heading"><div><p className="lf-eyebrow"><Camera size={14}/> KAMERA-ZONEN · GERÄTE-STATUS</p><h1>{title}</h1><p>{audience === "member" ? "Gerätestatus im Demo-Studio · anonym ausgewertet" : "Kamerazonen überwachen und Belegung auf einen Blick steuern."}</p></div><div className="lf-controls"><span className={`lf-connection ${connected ? "is-live" : "is-demo"}`}><i/>{connected ? "Live verbunden" : "Demo-Ansicht"}</span><span className="lf-time"><RefreshCw size={13}/> {updated.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div></header>
+    <header className="lf-heading"><div><p className="lf-eyebrow"><Camera size={14}/> KAMERA-ZONEN · GERÄTE-STATUS</p><h1>{title}</h1><p>{audience === "member" ? "Gerätestatus im Demo-Studio · anonym ausgewertet" : "Kamerazonen überwachen und Belegung auf einen Blick steuern."}</p></div><div className="lf-controls"><span className={`lf-connection ${connected ? "is-live" : "is-demo"}`}><i/>{connected ? "Live verbunden" : "Demo-Ansicht"}</span>{demoMode && <button className="lf-demo-button" onClick={() => setDemoRunning(running => !running)}>{demoRunning ? "Demo pausieren" : "Statuswechsel vorführen"}</button>}<span className="lf-time"><RefreshCw size={13}/> {updated.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div></header>
     {demoMode && <div className="lf-notice"><CircleHelp size={16}/><span><b>Beispieldaten</b> · Live-Erkennung startet, sobald Kamerastream, Zonen und Inference-Worker verbunden sind.</span></div>}
     <section className="lf-stats"><article><span>Freie Geräte</span><b>{counts.available}</b><small>Jetzt verfügbar</small></article><article><span>Belegt</span><b>{counts.occupied}</b><small>Aktuell genutzt</small></article><article><span>Bald frei</span><b>{counts.clearing}</b><small>Freigabe erkannt</small></article><article><span>Kamera offline</span><b>{cameras.filter(camera => !camera.enabled || !camera.last_seen_at || Date.now() - Date.parse(camera.last_seen_at) >= 20000).length}</b><small>von {cameras.length} Quellen · Signal prüfen</small></article></section>
     <section className="lf-camera-overview"><div className="lf-camera-overview-head"><div><p className="lf-eyebrow"><Camera size={14}/> KAMERAQUELLEN</p><h2>Alle Perspektiven im Überblick</h2></div><span>{cameras.length} Quellen · {new Set(devices.map(device => device.gym_id)).size} Studios</span></div><div className="lf-camera-cards">{cameras.map(camera => { const live = Boolean(camera.enabled && camera.last_seen_at && Date.now() - Date.parse(camera.last_seen_at) < 20000); const connectedDevices = devices.filter(device => device.camera?.id === camera.id); const zoned = connectedDevices.filter(device => device.zone_polygon?.length); return <article key={camera.id}><div><Camera size={17}/><b>{camera.name}</b><i className={live ? "online" : "offline"}/></div><p>{gyms.find(g => g.id === camera.gym_id)?.name ?? "Studio"}</p><small>{connectedDevices.length} Geräte · {connectedDevices.filter(d => d.occupancy === "available").length} frei · {connectedDevices.filter(d => d.occupancy === "occupied").length} belegt</small><button type="button" disabled={!zoned.length} onClick={() => downloadCameraConfig(camera)}>Worker-Konfiguration laden ({zoned.length} Zonen)</button></article>; })}{cameras.length === 0 && <p className="lf-empty">Noch keine Kameras eingerichtet.</p>}</div></section>
