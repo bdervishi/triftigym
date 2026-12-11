@@ -66,6 +66,8 @@ export async function POST(request: Request) {
     if (body?.action === "create_device") {
       const parsed = deviceSchema.safeParse(body);
       if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });
+      const { data: camera } = await supabase.from("gym_cameras").select("id").eq("id", parsed.data.camera_id).eq("gym_id", parsed.data.gym_id).maybeSingle();
+      if (!camera) return NextResponse.json({ error: "camera_gym_mismatch" }, { status: 400 });
       const { data, error } = await supabase.from("gym_devices").insert({ gym_id: parsed.data.gym_id, camera_id: parsed.data.camera_id, name: parsed.data.name, category: parsed.data.category, zone_polygon: parsed.data.zone_polygon, occupancy: "offline" }).select("id,name,gym_id,camera_id").single();
       if (error) return NextResponse.json({ error: "device_create_failed" }, { status: 403 });
       return NextResponse.json({ device: data }, { status: 201 });
@@ -77,13 +79,13 @@ export async function POST(request: Request) {
   try {
     const admin = createAdminSupabaseClient();
     const { camera_id, observations } = parsed.data;
-    const { data: camera, error: cameraError } = await admin.from("gym_cameras").select("id,enabled").eq("id", camera_id).single();
+    const { data: camera, error: cameraError } = await admin.from("gym_cameras").select("id,gym_id,enabled").eq("id", camera_id).single();
     if (cameraError || !camera?.enabled) return NextResponse.json({ error: "camera_not_enabled" }, { status: 403 });
     const deviceIds = [...new Set(observations.map(item => item.device_id))];
     if (deviceIds.length !== observations.length) return NextResponse.json({ error: "duplicate_device" }, { status: 400 });
-    const { data: devices, error: deviceError } = await admin.from("gym_devices").select("id,camera_id").in("id", deviceIds);
+    const { data: devices, error: deviceError } = await admin.from("gym_devices").select("id,camera_id,gym_id").in("id", deviceIds);
     if (deviceError) throw deviceError;
-    if ((devices ?? []).length !== deviceIds.length || (devices ?? []).some(device => device.camera_id !== camera_id)) {
+    if ((devices ?? []).length !== deviceIds.length || (devices ?? []).some(device => device.camera_id !== camera_id || device.gym_id !== camera.gym_id)) {
       return NextResponse.json({ error: "device_camera_mismatch" }, { status: 403 });
     }
     const observedAt = new Date().toISOString();
