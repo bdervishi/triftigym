@@ -1,0 +1,29 @@
+# Gymora Live Floor worker
+
+The worker uses Ultralytics person detection and Supervision ByteTrack to estimate whether a person is inside each configured equipment polygon. It posts only device ID, occupancy, and confidence to Gymora. It never uploads frames or tracking IDs. A camera heartbeat older than 20 seconds is displayed as offline.
+
+## Setup
+
+1. Apply `supabase/migrations/0012_live_floor.sql` (already applied in this environment per operator confirmation).
+2. Create an enabled `gym_cameras` row and matching `gym_devices` rows. Set each device's `camera_id` to that camera. Store zone polygons as normalized `[0..1]` image coordinates in `zone_polygon`.
+3. Set the same random high-entropy `LIVE_FLOOR_INGEST_TOKEN` in the Gymora server environment and the worker environment. Set `SUPABASE_SERVICE_ROLE_KEY` only on the server.
+4. Install dependencies in an isolated Python environment: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.
+5. Copy `zones.example.json`, replace camera/device UUIDs and draw each polygon in normalized frame coordinates. Keep RTSP credentials out of source files.
+6. Run from this directory:
+
+```sh
+export GYMORA_API_URL="https://your-gymora-domain"
+export LIVE_FLOOR_INGEST_TOKEN="same-secret-as-server"
+export CAMERA_RTSP_URL="rtsp://camera-address/stream"
+python worker.py --zones zones.json
+```
+
+For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed. On Gymora pages use `/admin/live-floor`, `/gym/live-floor`, and `/member/live-floor`.
+
+## Important behavior
+
+- Detection class is person (COCO class 0); zone polygons identify individual machines.
+- A person in a zone marks it occupied. After they leave, it remains `clearing` for the configured grace period, then becomes `available`.
+- `confidence` is the configured detector threshold, not a calibrated per-zone occupancy probability.
+- Validate camera angle, occlusion, and polygon placement at each site before relying on the display.
+- Ultralytics distributes its models under AGPL-3.0; review licensing for commercial deployment before shipping the worker.

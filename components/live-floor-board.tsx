@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Camera, CircleHelp, Clock3, MapPin, Monitor, RefreshCw, ShieldCheck, Signal } from "lucide-react";
 
-type Device = { id: string; name: string; category: string; occupancy: "available" | "occupied" | "clearing" | "offline"; confidence?: number | null; occupied_since?: string | null; last_observed_at?: string | null; gym?: { name?: string; city?: string } | null };
+type Device = { id: string; name: string; category: string; occupancy: "available" | "occupied" | "clearing" | "offline"; confidence?: number | null; occupied_since?: string | null; last_observed_at?: string | null; camera_online?: boolean; gym?: { name?: string; city?: string } | null };
 const demo: Device[] = [
   { id: "demo-1", name: "Laufband 01", category: "Cardio", occupancy: "occupied", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
   { id: "demo-2", name: "Laufband 02", category: "Cardio", occupancy: "available", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
@@ -27,7 +27,7 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
         if (!response.ok) throw new Error("unavailable");
         const result = await response.json();
         if (!active) return;
-        setDevices(result.devices ?? []); setConnected(true); setDemoMode(false); setUpdated(new Date());
+        setDevices(result.devices ?? []); setConnected((result.devices ?? []).some((d: Device) => d.camera_online)); setDemoMode(false); setUpdated(new Date());
       } catch { if (active) setConnected(false); }
     };
     void load(); const timer = window.setInterval(load, 5000);
