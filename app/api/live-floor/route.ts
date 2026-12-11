@@ -13,6 +13,8 @@ const ingestSchema = z.object({
     occupied_since: z.string().datetime().nullable().optional(),
   })).max(100),
 });
+const cameraSchema = z.object({ gym_id: z.string().uuid(), name: z.string().trim().min(2).max(100), source_kind: z.enum(["rtsp", "file_demo"]).default("rtsp") });
+const deviceSchema = z.object({ gym_id: z.string().uuid(), camera_id: z.string().uuid(), name: z.string().trim().min(2).max(100), category: z.string().trim().min(2).max(40), zone_polygon: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(30) });
 
 function validToken(request: Request) {
   const expected = process.env.LIVE_FLOOR_INGEST_TOKEN;
@@ -30,13 +32,17 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     const { data, error } = await supabase.from("gym_devices").select("id,gym_id,name,category,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(last_seen_at,enabled)").order("name");
     if (error) throw error;
+    const [{ data: gyms }, { data: cameras }] = await Promise.all([
+      supabase.from("gyms").select("id,name,city").order("name"),
+      supabase.from("gym_cameras").select("id,gym_id,name,enabled,last_seen_at").order("name"),
+    ]);
     const now = Date.now();
     const devices = (data ?? []).map((device) => {
       const camera = Array.isArray(device.gym_cameras) ? device.gym_cameras[0] : device.gym_cameras;
       const fresh = Boolean(camera?.enabled && camera.last_seen_at && now - Date.parse(camera.last_seen_at) < 20_000);
       return { ...device, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh };
     });
-    return NextResponse.json({ devices, source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("live floor query failed", error);
     return NextResponse.json({ error: "live_floor_unavailable" }, { status: 503 });
@@ -45,6 +51,26 @@ export async function GET() {
 
 // Camera worker sends only anonymous zone occupancy, never frames or person identifiers.
 export async function POST(request: Request) {
+  if (!request.headers.get("authorization")) {
+    const supabase = await createServerSupabaseClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    const body = await request.json().catch(() => null);
+    if (body?.action === "create_camera") {
+      const parsed = cameraSchema.safeParse(body);
+      if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });
+      const { data, error } = await supabase.from("gym_cameras").insert({ gym_id: parsed.data.gym_id, name: parsed.data.name, source_kind: parsed.data.source_kind, enabled: true }).select("id,name,gym_id,source_kind,enabled").single();
+      if (error) return NextResponse.json({ error: "camera_create_failed" }, { status: 403 });
+      return NextResponse.json({ camera: data }, { status: 201 });
+    }
+    if (body?.action === "create_device") {
+      const parsed = deviceSchema.safeParse(body);
+      if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });
+      const { data, error } = await supabase.from("gym_devices").insert({ gym_id: parsed.data.gym_id, camera_id: parsed.data.camera_id, name: parsed.data.name, category: parsed.data.category, zone_polygon: parsed.data.zone_polygon, occupancy: "offline" }).select("id,name,gym_id,camera_id").single();
+      if (error) return NextResponse.json({ error: "device_create_failed" }, { status: 403 });
+      return NextResponse.json({ device: data }, { status: 201 });
+    }
+  }
   if (!validToken(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = ingestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });

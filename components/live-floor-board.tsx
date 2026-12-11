@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Camera, CircleHelp, Clock3, MapPin, Monitor, RefreshCw, ShieldCheck, Signal } from "lucide-react";
 
 type Device = { id: string; name: string; category: string; occupancy: "available" | "occupied" | "clearing" | "offline"; confidence?: number | null; occupied_since?: string | null; last_observed_at?: string | null; camera_online?: boolean; gym?: { name?: string; city?: string } | null };
+type GymOption = { id: string; name: string; city?: string | null };
+type CameraOption = { id: string; gym_id: string; name: string };
 const demo: Device[] = [
   { id: "demo-1", name: "Laufband 01", category: "Cardio", occupancy: "occupied", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
   { id: "demo-2", name: "Laufband 02", category: "Cardio", occupancy: "available", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
@@ -19,6 +21,17 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
   const [demoMode, setDemoMode] = useState(true);
   const [updated, setUpdated] = useState(new Date());
   const [filter, setFilter] = useState("all");
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupMessage, setSetupMessage] = useState("");
+  const [gymId, setGymId] = useState("");
+  const [cameraId, setCameraId] = useState("");
+  const [cameraName, setCameraName] = useState("Trainingsfläche Kamera 1");
+  const [deviceName, setDeviceName] = useState("");
+  const [deviceCategory, setDeviceCategory] = useState("Cardio");
+  const [polygon, setPolygon] = useState("[[0.12,0.35],[0.38,0.35],[0.38,0.9],[0.12,0.9]]");
+  const [saving, setSaving] = useState(false);
+  const [gyms, setGyms] = useState<GymOption[]>([]);
+  const [cameras, setCameras] = useState<CameraOption[]>([]);
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -27,7 +40,7 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
         if (!response.ok) throw new Error("unavailable");
         const result = await response.json();
         if (!active) return;
-        setDevices(result.devices ?? []); setConnected((result.devices ?? []).some((d: Device) => d.camera_online)); setDemoMode(false); setUpdated(new Date());
+        setDevices(result.devices ?? []); setConnected((result.devices ?? []).some((d: Device) => d.camera_online)); setGyms(result.gyms ?? []); setCameras(result.cameras ?? []); setDemoMode(false); setUpdated(new Date());
       } catch { if (active) setConnected(false); }
     };
     void load(); const timer = window.setInterval(load, 5000);
@@ -35,13 +48,27 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
   }, []);
   const shown = useMemo(() => devices.filter(d => filter === "all" || d.occupancy === filter), [devices, filter]);
   const counts = useMemo(() => devices.reduce((a, d) => { a[d.occupancy]++; return a; }, { available: 0, occupied: 0, clearing: 0, offline: 0 }), [devices]);
+  async function saveSetup(action: "create_camera" | "create_device") {
+    setSaving(true); setSetupMessage("");
+    try {
+      const body = action === "create_camera" ? { action, gym_id: gymId, name: cameraName, source_kind: "rtsp" } : { action, gym_id: gymId, camera_id: cameraId, name: deviceName, category: deviceCategory, zone_polygon: JSON.parse(polygon) };
+      const response = await fetch("/api/live-floor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Speichern fehlgeschlagen");
+      if (action === "create_camera") setCameraId(result.camera.id);
+      setSetupMessage(action === "create_camera" ? `Kamera angelegt · ID ${result.camera.id}` : `Gerät „${result.device.name}“ angelegt. Zone muss noch an das Kamerabild angepasst werden.`);
+      if (action === "create_device") setDeviceName("");
+      void fetch("/api/live-floor", { cache: "no-store" }).then(r => r.json()).then(d => { setDevices(d.devices ?? []); setGyms(d.gyms ?? []); setCameras(d.cameras ?? []); });
+    } catch (error) { setSetupMessage(error instanceof Error ? error.message : "Ein Fehler ist aufgetreten"); }
+    finally { setSaving(false); }
+  }
   const title = audience === "member" ? "Finde dein freies Gerät." : audience === "gym" ? "Live Floor im Studio" : "Gymora Live Floor";
   return <div className="lf-board">
     <header className="lf-heading"><div><p className="lf-eyebrow"><Camera size={14}/> KAMERA-ZONEN · GERÄTE-STATUS</p><h1>{title}</h1><p>{audience === "member" ? "Gerätestatus im Demo-Studio · anonym ausgewertet" : "Kamerazonen überwachen und Belegung auf einen Blick steuern."}</p></div><div className="lf-controls"><span className={`lf-connection ${connected ? "is-live" : "is-demo"}`}><i/>{connected ? "Live verbunden" : "Demo-Ansicht"}</span><span className="lf-time"><RefreshCw size={13}/> {updated.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div></header>
     {demoMode && <div className="lf-notice"><CircleHelp size={16}/><span><b>Beispieldaten</b> · Live-Erkennung startet, sobald Kamerastream, Zonen und Inference-Worker verbunden sind.</span></div>}
     <section className="lf-stats"><article><span>Freie Geräte</span><b>{counts.available}</b><small>Jetzt verfügbar</small></article><article><span>Belegt</span><b>{counts.occupied}</b><small>Aktuell genutzt</small></article><article><span>Bald frei</span><b>{counts.clearing}</b><small>Freigabe erkannt</small></article><article><span>Kamera offline</span><b>{counts.offline}</b><small>Signal prüfen</small></article></section>
     <section className="lf-main-grid"><div className="lf-device-panel"><div className="lf-panel-head"><div><h2>{audience === "admin" ? "Netzwerkgeräte" : "Geräteübersicht"}</h2><p>{devices.length} Geräte · Statusaktualisierung alle 5 Sekunden</p></div><select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Geräte nach Status filtern"><option value="all">Alle Status</option><option value="available">Freie Geräte</option><option value="occupied">Belegt</option><option value="clearing">Bald frei</option><option value="offline">Offline</option></select></div><div className="lf-device-list">{shown.map(device => <article className="lf-device" key={device.id}><span className={`lf-dot ${device.occupancy}`}/><div className="lf-device-name"><b>{device.name}</b><small>{device.category}{audience === "admin" && device.gym?.name ? ` · ${device.gym.name}` : ""}</small></div><span className={`lf-status ${device.occupancy}`}>{label[device.occupancy]}</span>{device.occupancy === "occupied" && <span className="lf-duration"><Clock3 size={13}/> In Nutzung</span>}</article>)}{!shown.length && <p className="lf-empty">Keine Geräte in diesem Status.</p>}</div></div>
-      <aside className="lf-side"><article className="lf-camera-card"><div className="lf-camera-graphic"><Camera size={32}/><span className={connected ? "online" : ""}/></div><div><p className="lf-eyebrow">KAMERA-STATUS</p><h3>{connected ? "Stream verbunden" : "Noch kein Stream"}</h3><p>{connected ? "Letztes Signal gerade empfangen" : "RTSP-Quelle und Zone im Studioportal einrichten"}</p></div><Signal size={17}/></article><article className="lf-privacy"><ShieldCheck size={19}/><div><b>Datensparsam konzipiert</b><p>Nur anonyme Zonenbelegung und Zeitstempel. Keine Gesichtserkennung, keine gespeicherten Videobilder.</p></div></article>{audience !== "member" && <a href="/coach#konzept" className="lf-config-link"><Monitor size={16}/> Modulkonzept & Einrichtung <MapPin size={15}/></a>}</aside></section>
+      <aside className="lf-side"><article className="lf-camera-card"><div className="lf-camera-graphic"><Camera size={32}/><span className={connected ? "online" : ""}/></div><div><p className="lf-eyebrow">KAMERA-STATUS</p><h3>{connected ? "Stream verbunden" : "Noch kein Stream"}</h3><p>{connected ? "Letztes Signal gerade empfangen" : "RTSP-Quelle und Zone im Studioportal einrichten"}</p></div><Signal size={17}/></article><article className="lf-privacy"><ShieldCheck size={19}/><div><b>Datensparsam konzipiert</b><p>Nur anonyme Zonenbelegung und Zeitstempel. Keine Gesichtserkennung, keine gespeicherten Videobilder.</p></div></article>{audience !== "member" && <><button className="lf-config-link" onClick={() => setSetupOpen(!setupOpen)}><Monitor size={16}/> {setupOpen ? "Einrichtung schliessen" : "Kamera & Geräte einrichten"} <MapPin size={15}/></button>{setupOpen && <section className="lf-setup"><p>Einmalige Einrichtung</p><label>Studio<select value={gymId} onChange={e => { setGymId(e.target.value); setCameraId(""); }}><option value="">Studio auswählen</option>{gyms.map(g => <option key={g.id} value={g.id}>{g.name}{g.city ? ` · ${g.city}` : ""}</option>)}</select></label><label>Kamera für Gerät<select value={cameraId} onChange={e => setCameraId(e.target.value)}><option value="">Neue Kamera oder vorhandene wählen</option>{cameras.filter(c => c.gym_id === gymId).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><div className="lf-form-actions"><input aria-label="Kameraname" value={cameraName} onChange={e => setCameraName(e.target.value)} placeholder="Kameraname"/><button disabled={saving || !gymId} onClick={() => void saveSetup("create_camera")}>Kamera anlegen</button></div><label>Gerätename<input value={deviceName} onChange={e => setDeviceName(e.target.value)} placeholder="z. B. Laufband 01"/></label><label>Kategorie<input value={deviceCategory} onChange={e => setDeviceCategory(e.target.value)} placeholder="Cardio, Kraft ..."/></label><label>Zonenpolygon (normierte Bildkoordinaten)<textarea value={polygon} onChange={e => setPolygon(e.target.value)} rows={3}/></label><button disabled={saving || !gymId || !cameraId || !deviceName} onClick={() => void saveSetup("create_device")}>Gerät mit Zone speichern</button>{setupMessage && <small>{setupMessage}</small>}<small>Polygonpunkte liegen zwischen 0 und 1. Zeichnen im Videobild ist noch nicht integriert.</small></section>}</>}</aside></section>
     <footer className="lf-footer">{demoMode ? "Die Demo-Werte sind illustrativ und stammen nicht aus einer Kamera." : "Live-Werte stammen aus der Gymora-Geräte-Statusdatenbank."}</footer>
   </div>;
 }

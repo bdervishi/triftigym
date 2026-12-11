@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./marketing.css";
 import "./portal-enhancements.css";
+import "./live-floor-setup.css";
 
 export const metadata: Metadata = {
   title: { default: "Gymora — Train. Earn. Repeat.", template: "%s — Gymora" },
