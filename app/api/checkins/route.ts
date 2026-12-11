@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { checkinRequestSchema } from "@/lib/schemas/checkins";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Ungültiger Ursprung." }, { status: 403 });
+  const body = await request.json().catch(() => null);
+  const parsed = checkinRequestSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Please scan a valid gym QR code." }, { status: 400 });
+
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Please sign in to check in." }, { status: 401 });
+    const { data, error } = await supabase.rpc("process_checkin", { p_qr_token: parsed.data.qrToken, p_idempotency_key: parsed.data.idempotencyKey, p_device_latitude: parsed.data.deviceLatitude ?? null, p_device_longitude: parsed.data.deviceLongitude ?? null });
+    if (error) { console.error("checkin.process_failed", { code: error.code }); return NextResponse.json({ error: "We couldn’t validate this check-in. Please try again." }, { status: 422 }); }
+    return NextResponse.json(data, { status: 201 });
+  } catch (error) { console.error("checkin.unexpected_error", { message: error instanceof Error ? error.message : "unknown" }); return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 }); }
+}

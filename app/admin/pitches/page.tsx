@@ -1,0 +1,2 @@
+import { PitchDeckLibrary } from "@/components/pitch-deck-library";
+export default function AdminPitchesPage() { return <div className="portal-content"><section className="portal-intro"><p className="eyebrow">Gymora platform / communication</p><h2>Pitch library</h2><p>Audience-ready messages for members, gym partners and investors. Jede Version ist als Präsentation ausführbar.</p></section><PitchDeckLibrary /></div>; }

@@ -1,0 +1,40 @@
+# Abgleich mit dem ursprünglichen Master-Prompt
+
+Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollständiger Umsetzung.
+
+## Implementiert, mit eingeschränktem Prüfumfang
+
+- Supabase Auth, serverseitige Portalrollen und RLS. Persönlicher Admin eingerichtet.
+- Relationales Schema, migrationsbasierte Einrichtung, Ledger-basierte Reward-Buchung.
+- Gym-Wizard: Gym + erster Standort + Audit in einer Transaktion; Wiederholschutz und Admin-Grenze mit Rollback-Test geprüft.
+- Mitglieder-Wizard: Einladungs-API und Passwort-Einrichtung. Noch KEIN erfolgreicher Einladungs-End-to-End-Test; Serverschlüssel fehlt.
+- Tarifverwaltung: Preis, Reward, Monatslimit, Mindestdauer, Währung, Aktivierung; Audit und konkurrierende Änderungen berücksichtigt. Ein Geld-Reward pro Tag bleibt derzeit feste Sicherheitsregel.
+- Check-in/Checkout-RPC: QR-Tokenprüfung, Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger. Kamera und Gym-QR-Oberfläche fehlen.
+- Portalabfragen: Spalten gegen echte DB geprüft. Dies belegt weder sämtliche Rollen-Grenzen noch vollständige Geschäftsabläufe.
+- Admin-Vorführung getrennt von Live-Daten. Beispiele werden nicht in die produktive DB geschrieben.
+- Reward-Animation in der Vorführung, nicht an Live-Gamification angebunden.
+
+## Noch zu implementieren oder wesentlich zu vervollständigen
+
+1. **Member-Kernablauf:** echte gestaltete Dashboard-KPIs und Wallet-Summen, Tarifauswahl mit Checkout, QR-Kamera und Rückmeldung nach serverseitiger Rewardfreigabe.
+2. **Gyms:** Betreiber-/Teamzuweisung, Bearbeitung/Freigabe/Sperrung, vollständiges Partner-Onboarding inklusive Verifikation, Vertragsstatus und Auszahlungsinformationen.
+3. **QR:** tatsächliche Erzeugung und Rotation, Vollbildanzeige, Scanner mit Berechtigungs-/Fehlerbehandlung, Missbrauchsschutz.
+4. **Marketplace:** echte Detailseiten, Bilder/Storage, Ausstattung, Öffnungszeiten, Bewertungen, Filter, austauschbarer Kartenadapter.
+5. **Payments:** Checkout/Webhook-Grundgerüst vorhanden; vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
+6. **Admin:** echte KPI-Aggregation, Mitglieder-Sperrung, Membership-Verwaltung, nachvollziehbare manuelle Ledger-Korrekturen, Fraud-Entscheidungen, CMS/Globaleinstellungen.
+7. **Rewards:** erweiterte Fraud-Regeln, korrekt berechnete Streaks, Badge-/Challenge-Architektur, dynamische Kampagnen/Off-Peak-Konfiguration.
+8. **Notifications:** Ereignisverarbeitung und tatsächliche E-Mail-/Push-Zustellung.
+9. **Security:** umfassende tenantübergreifende RLS-Tests, Rate-Limits, Finanzprüfung, Wiederholung/Parallelität und Webhook-Reihenfolge.
+10. **Produktqualität:** DE/EN durchgängig, Datenschutzexport/Löschworkflow, editierbare Rechtstexte, SEO/öffentliche Gym-Seiten, mobile E2E- und Accessibility-Prüfung, Performance-Messung.
+11. **Lieferung:** GitHub-Push und Auto-Deploy-Verbindung sind noch nicht bestätigt; Präsentationen sind noch nicht im ursprünglich gewünschten Umfang ausgebaut.
+
+## Externe Voraussetzungen
+
+- Supabase-Serverschlüssel nur serverseitig, lokal und bei Vercel.
+- Stripe-Testkonto, Preise, Webhook-Secret und Connect-Konfiguration; keine Livezahlungen als Test.
+- Maps-Zugang nach Anbieterwahl; keine kostenpflichtige Beschaffung ohne Freigabe.
+- Verbindliche Betreiber-/Vertrags-/Datenschutzangaben vor öffentlicher Freigabe.
+
+## Abnahme
+
+Nicht als „fertig“ freigeben, bevor Registrierung → Abo → QR → Checkout → Reward → Ledger und Gym-Aufnahme → Prüfung → Betreiberzugriff sowie Admin-Finanzabläufe mit echten Testkonten erfolgreich getestet sind. Zukunftsfunktionen aus Abschnitt 60 sind ausdrücklich NICHT jetzt vollständig zu bauen.

@@ -1,0 +1,47 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Camera, CircleHelp, Clock3, MapPin, Monitor, RefreshCw, ShieldCheck, Signal } from "lucide-react";
+
+type Device = { id: string; name: string; category: string; occupancy: "available" | "occupied" | "clearing" | "offline"; confidence?: number | null; occupied_since?: string | null; last_observed_at?: string | null; gym?: { name?: string; city?: string } | null };
+const demo: Device[] = [
+  { id: "demo-1", name: "Laufband 01", category: "Cardio", occupancy: "occupied", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
+  { id: "demo-2", name: "Laufband 02", category: "Cardio", occupancy: "available", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
+  { id: "demo-3", name: "Beinpresse", category: "Kraft", occupancy: "clearing", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
+  { id: "demo-4", name: "Brustpresse", category: "Kraft", occupancy: "available", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
+  { id: "demo-5", name: "Bike 04", category: "Cardio", occupancy: "offline", gym: { name: "Gymora Demo Studio", city: "Dietikon" } },
+];
+const label: Record<Device["occupancy"], string> = { available: "Frei", occupied: "Belegt", clearing: "Wird bald frei", offline: "Keine Kameradaten" };
+
+export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "member" }) {
+  const [devices, setDevices] = useState<Device[]>(demo);
+  const [connected, setConnected] = useState(false);
+  const [demoMode, setDemoMode] = useState(true);
+  const [updated, setUpdated] = useState(new Date());
+  const [filter, setFilter] = useState("all");
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await fetch("/api/live-floor", { cache: "no-store" });
+        if (!response.ok) throw new Error("unavailable");
+        const result = await response.json();
+        if (!active) return;
+        setDevices(result.devices ?? []); setConnected(true); setDemoMode(false); setUpdated(new Date());
+      } catch { if (active) setConnected(false); }
+    };
+    void load(); const timer = window.setInterval(load, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+  const shown = useMemo(() => devices.filter(d => filter === "all" || d.occupancy === filter), [devices, filter]);
+  const counts = useMemo(() => devices.reduce((a, d) => { a[d.occupancy]++; return a; }, { available: 0, occupied: 0, clearing: 0, offline: 0 }), [devices]);
+  const title = audience === "member" ? "Finde dein freies Gerät." : audience === "gym" ? "Live Floor im Studio" : "Gymora Live Floor";
+  return <div className="lf-board">
+    <header className="lf-heading"><div><p className="lf-eyebrow"><Camera size={14}/> KAMERA-ZONEN · GERÄTE-STATUS</p><h1>{title}</h1><p>{audience === "member" ? "Gerätestatus im Demo-Studio · anonym ausgewertet" : "Kamerazonen überwachen und Belegung auf einen Blick steuern."}</p></div><div className="lf-controls"><span className={`lf-connection ${connected ? "is-live" : "is-demo"}`}><i/>{connected ? "Live verbunden" : "Demo-Ansicht"}</span><span className="lf-time"><RefreshCw size={13}/> {updated.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div></header>
+    {demoMode && <div className="lf-notice"><CircleHelp size={16}/><span><b>Beispieldaten</b> · Live-Erkennung startet, sobald Kamerastream, Zonen und Inference-Worker verbunden sind.</span></div>}
+    <section className="lf-stats"><article><span>Freie Geräte</span><b>{counts.available}</b><small>Jetzt verfügbar</small></article><article><span>Belegt</span><b>{counts.occupied}</b><small>Aktuell genutzt</small></article><article><span>Bald frei</span><b>{counts.clearing}</b><small>Freigabe erkannt</small></article><article><span>Kamera offline</span><b>{counts.offline}</b><small>Signal prüfen</small></article></section>
+    <section className="lf-main-grid"><div className="lf-device-panel"><div className="lf-panel-head"><div><h2>{audience === "admin" ? "Netzwerkgeräte" : "Geräteübersicht"}</h2><p>{devices.length} Geräte · Statusaktualisierung alle 5 Sekunden</p></div><select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Geräte nach Status filtern"><option value="all">Alle Status</option><option value="available">Freie Geräte</option><option value="occupied">Belegt</option><option value="clearing">Bald frei</option><option value="offline">Offline</option></select></div><div className="lf-device-list">{shown.map(device => <article className="lf-device" key={device.id}><span className={`lf-dot ${device.occupancy}`}/><div className="lf-device-name"><b>{device.name}</b><small>{device.category}{audience === "admin" && device.gym?.name ? ` · ${device.gym.name}` : ""}</small></div><span className={`lf-status ${device.occupancy}`}>{label[device.occupancy]}</span>{device.occupancy === "occupied" && <span className="lf-duration"><Clock3 size={13}/> In Nutzung</span>}</article>)}{!shown.length && <p className="lf-empty">Keine Geräte in diesem Status.</p>}</div></div>
+      <aside className="lf-side"><article className="lf-camera-card"><div className="lf-camera-graphic"><Camera size={32}/><span className={connected ? "online" : ""}/></div><div><p className="lf-eyebrow">KAMERA-STATUS</p><h3>{connected ? "Stream verbunden" : "Noch kein Stream"}</h3><p>{connected ? "Letztes Signal gerade empfangen" : "RTSP-Quelle und Zone im Studioportal einrichten"}</p></div><Signal size={17}/></article><article className="lf-privacy"><ShieldCheck size={19}/><div><b>Datensparsam konzipiert</b><p>Nur anonyme Zonenbelegung und Zeitstempel. Keine Gesichtserkennung, keine gespeicherten Videobilder.</p></div></article>{audience !== "member" && <a href="/coach#konzept" className="lf-config-link"><Monitor size={16}/> Modulkonzept & Einrichtung <MapPin size={15}/></a>}</aside></section>
+    <footer className="lf-footer">{demoMode ? "Die Demo-Werte sind illustrativ und stammen nicht aus einer Kamera." : "Live-Werte stammen aus der Gymora-Geräte-Statusdatenbank."}</footer>
+  </div>;
+}

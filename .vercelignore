@@ -1,0 +1,8 @@
+.next/
+.next-build/
+node_modules/
+.env
+.env.*
+supabase/.temp/
+coverage/
+jack-portfolio/

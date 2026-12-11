@@ -1,0 +1,17 @@
+project_id = "payfit"
+
+[auth]
+enabled = true
+site_url = "https://payfit-iota.vercel.app"
+additional_redirect_urls = ["https://payfit-iota.vercel.app/auth/callback", "https://payfit-trifti-gmbhs-projects.vercel.app/auth/callback", "http://127.0.0.1:3001/auth/callback", "https://payfit-iota.vercel.app/auth/invite", "http://127.0.0.1:3001/auth/invite", "http://localhost:3001/auth/invite"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

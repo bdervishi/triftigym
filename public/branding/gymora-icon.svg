@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title"><title id="title">GYMORA</title><defs><linearGradient id="reward" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35df89"/><stop offset="1" stop-color="#0c9c87"/></linearGradient></defs><g fill="#19232b" transform="translate(10 68)"><rect x="2" y="112" width="35" height="100" rx="17"/>
+<rect x="44" y="74" width="54" height="176" rx="21"/>
+<rect x="284" y="74" width="54" height="176" rx="21"/>
+<rect x="344" y="112" width="35" height="100" rx="17"/>
+<path fill="url(#reward)" fill-rule="evenodd" d="M133 112H248Q269 112 269 134V190Q269 212 248 212H133Q112 212 112 190V134Q112 112 133 112ZM200 138A9 9 0 0 0 200 156H238A9 9 0 0 0 238 138Z"/>
+<g fill="none" stroke="url(#reward)" stroke-width="18" stroke-linecap="round"><path d="M198 14V56M131 44L157 70M264 44L239 70"/></g></g></svg>
