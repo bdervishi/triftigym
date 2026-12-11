@@ -1,6 +1,6 @@
 # Gymora Live Floor worker
 
-The worker uses Ultralytics person detection and Supervision ByteTrack to estimate whether a person is inside each configured equipment polygon. It posts only device ID, occupancy, and confidence to Gymora. It never uploads frames or tracking IDs. A camera heartbeat older than 20 seconds is displayed as offline.
+The worker uses Ultralytics person detection and Supervision ByteTrack to estimate whether a person is inside each configured equipment polygon. It posts only device ID, occupancy, and confidence to Gymora. It never uploads frames or tracking IDs. A camera heartbeat older than 20 seconds is displayed as offline. Run one worker process and one zone file per camera source; each process can monitor several device polygons from its own camera.
 
 ## Setup
 

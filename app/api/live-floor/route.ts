@@ -30,7 +30,7 @@ export async function GET() {
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    const { data, error } = await supabase.from("gym_devices").select("id,gym_id,name,category,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(last_seen_at,enabled)").order("name");
+    const { data, error } = await supabase.from("gym_devices").select("id,gym_id,name,category,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(id,name,last_seen_at,enabled)").order("name");
     if (error) throw error;
     const [{ data: gyms }, { data: cameras }] = await Promise.all([
       supabase.from("gyms").select("id,name,city").order("name"),
@@ -40,7 +40,7 @@ export async function GET() {
     const devices = (data ?? []).map((device) => {
       const camera = Array.isArray(device.gym_cameras) ? device.gym_cameras[0] : device.gym_cameras;
       const fresh = Boolean(camera?.enabled && camera.last_seen_at && now - Date.parse(camera.last_seen_at) < 20_000);
-      return { ...device, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh };
+      return { ...device, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null };
     });
     return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
