@@ -1,0 +1,171 @@
+"""Run with: python -m unittest test_occupancy  (no camera, model or network needed)."""
+import json
+import os
+import tempfile
+import threading
+import time
+import unittest
+
+from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones
+
+DEVICE = "00000000-0000-4000-8000-000000000002"
+CAMERA = "00000000-0000-4000-8000-000000000001"
+
+
+class Response:
+    def __init__(self, status, text=""):
+        self.status_code = status
+        self.text = text
+
+
+class ZoneTrackerTest(unittest.TestCase):
+    def test_occupied_clearing_available(self):
+        zones = ZoneTracker([DEVICE], grace_seconds=10, leave_seconds=3)
+        zones.update({DEVICE: True}, 0)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "occupied")
+        since = zones.states[DEVICE]["occupied_since"]
+        zones.update({DEVICE: False}, 1)  # a missed detection does not flicker
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "occupied")
+        zones.update({DEVICE: False}, 4)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "clearing")
+        zones.update({DEVICE: True}, 5)  # back on the machine: same session continues
+        self.assertEqual(zones.states[DEVICE]["occupied_since"], since)
+        zones.update({DEVICE: False}, 9)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "clearing")
+        zones.update({DEVICE: False}, 18)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "available")
+        self.assertEqual(zones.observations(0.35), [{"device_id": DEVICE, "occupancy": "available", "confidence": None, "occupied_since": None}])
+
+    def test_untouched_device_stays_available(self):
+        zones = ZoneTracker([DEVICE])
+        zones.update({}, 100)
+        self.assertEqual(zones.observations(0.35)[0]["occupancy"], "available")
+
+
+class PublisherTest(unittest.TestCase):
+    def make(self, responses):
+        calls, logs = [], []
+
+        def post(url, body, headers, timeout):
+            calls.append((url, body, headers))
+            item = responses.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        return Publisher("https://gymora.example/", "secret", post=post, log=logs.append, min_backoff=2, max_backoff=60), calls, logs
+
+    def test_network_errors_back_off_and_recover(self):
+        publisher, calls, logs = self.make([ConnectionError("down"), ConnectionError("down"), ConnectionError("down"), Response(200)])
+        self.assertEqual(publisher.send_once({"a": 1}), 2)
+        self.assertEqual(publisher.send_once({"a": 1}), 4)
+        self.assertEqual(publisher.send_once({"a": 1}), 8)
+        self.assertEqual(publisher.send_once({"a": 1}), 0)
+        self.assertIn("reachable again", logs[-1])
+        for _ in range(8):
+            publisher._failed("still down")
+        self.assertEqual(publisher._failed("still down"), 15, "retries stay frequent during long outages")
+        self.assertEqual(calls[0][0], "https://gymora.example/api/live-floor")
+        self.assertEqual(calls[0][2], {"Authorization": "Bearer secret"})
+        self.assertEqual(len([line for line in logs if "not reachable" in line]), 1, "the same problem is logged once")
+
+    def test_server_errors_retry_and_rejections_wait_long(self):
+        publisher, _, logs = self.make([Response(503), Response(401), Response(403, "camera_not_enabled"), Response(400, "invalid_payload")])
+        self.assertEqual(publisher.send_once({}), 2)
+        self.assertEqual(publisher.send_once({}), 60)
+        self.assertEqual(publisher.send_once({}), 60)
+        self.assertEqual(publisher.send_once({}), 60)
+        self.assertTrue(any("TOKEN" in line for line in logs))
+        self.assertTrue(any("camera_not_enabled" in line for line in logs))
+
+    def test_background_thread_sends_only_newest_state_and_survives_errors(self):
+        sent, gate = [], threading.Event()
+        attempts = {"n": 0}
+
+        def post(url, body, headers, timeout):
+            attempts["n"] += 1
+            if attempts["n"] == 1:
+                gate.wait(2)
+                raise TimeoutError("slow network")
+            sent.append(body)
+            return Response(200)
+
+        publisher = Publisher("https://gymora.example", "t", post=post, log=lambda _: None, min_backoff=0.01, max_backoff=0.05)
+        publisher.start()
+        publisher.submit({"v": 1})
+        time.sleep(0.05)
+        publisher.submit({"v": 2})
+        publisher.submit({"v": 3})
+        gate.set()
+        deadline = time.time() + 2
+        while not sent and time.time() < deadline:
+            time.sleep(0.01)
+        publisher.stop()
+        self.assertEqual(sent, [{"v": 3}])
+
+
+class FakeCapture:
+    def __init__(self, frames):
+        self.frames = list(frames)
+
+    def isOpened(self):
+        return True
+
+    def read(self):
+        if self.frames:
+            return True, self.frames.pop(0)
+        return False, None
+
+    def release(self):
+        pass
+
+
+class LatestFrameReaderTest(unittest.TestCase):
+    def test_reconnects_stalled_stream_and_returns_newest_frame(self):
+        opened = []
+
+        def open_capture(source):
+            opened.append(source)
+            return FakeCapture([f"frame-{len(opened)}-a", f"frame-{len(opened)}-b"])
+
+        reader = LatestFrameReader(open_capture, "rtsp://cam", log=lambda _: None, stale_seconds=0.1, max_backoff=0.1)
+        reader._stopped.wait = lambda seconds: time.sleep(min(seconds, 0.05)) or reader._stopped.is_set()
+        reader.start()
+        deadline = time.time() + 3
+        while len(opened) < 2 and time.time() < deadline:
+            time.sleep(0.02)
+        reader.stop()
+        self.assertGreaterEqual(len(opened), 2, "stalled stream must be reopened")
+        sequence, frame = reader.latest(0)
+        self.assertTrue(frame.endswith("-b"))
+        self.assertEqual(reader.latest(sequence), (sequence, None), "the same frame is not handed out twice")
+
+
+class LoadZonesTest(unittest.TestCase):
+    def write(self, config):
+        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump(config, handle)
+        handle.close()
+        self.addCleanup(os.unlink, handle.name)
+        return handle.name
+
+    def test_valid_file(self):
+        camera, devices = load_zones(self.write({"camera_id": CAMERA, "devices": [{"device_id": DEVICE, "name": "Laufband", "polygon": [[0, 0], [1, 0], [1, 1]]}]}))
+        self.assertEqual(camera, CAMERA)
+        self.assertEqual(len(devices), 1)
+
+    def test_invalid_files(self):
+        polygon = [[0, 0], [1, 0], [1, 1]]
+        for config in [
+            {"camera_id": "nope", "devices": [{"device_id": DEVICE, "polygon": polygon}]},
+            {"camera_id": CAMERA, "devices": []},
+            {"camera_id": CAMERA, "devices": [{"device_id": DEVICE, "polygon": polygon}, {"device_id": DEVICE, "polygon": polygon}]},
+            {"camera_id": CAMERA, "devices": [{"device_id": DEVICE, "polygon": [[0, 0], [1, 1]]}]},
+            {"camera_id": CAMERA, "devices": [{"device_id": DEVICE, "polygon": [[0, 0], [640, 0], [640, 480]]}]},
+        ]:
+            with self.assertRaises(ConfigError):
+                load_zones(self.write(config))
+
+
+if __name__ == "__main__":
+    unittest.main()

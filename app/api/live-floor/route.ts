@@ -54,6 +54,7 @@ export async function GET() {
 // Camera worker sends only anonymous zone occupancy, never frames or person identifiers.
 export async function POST(request: Request) {
   if (!request.headers.get("authorization")) {
+    if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

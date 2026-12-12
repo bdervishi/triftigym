@@ -12,6 +12,7 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 - Check-in/Checkout-RPC: QR-Tokenprüfung bei Check-in und Checkout (gleicher Standort), Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger. Zu kurze Trainings verfallen ohne Prüffall, offene Trainings enden nach 5 Stunden ohne Reward, kein zweiter offener Check-in (Datenbanktest `reward_gaps_rollback.sql`).
 - Gym-QR-Anzeige (`/gym/qr`): rotierende Codes je Standort mit 60 Sekunden Übergangszeit, Vollbild; Scan per Handykamera öffnet den Check-in mit eingesetztem Code. Lokal mit Datenbanktest geprüft, noch nicht mit echten Geräten im Gym.
 - Abo-Buchung: Stripe-Preis-Verknüpfung durch Admin (bei Stripe geprüft), Tarifwahl und Checkout für Mitglieder, Schutz vor Zweitabo. Noch nicht mit Stripe-Testkonto end-to-end geprüft.
+- Live Floor (freie Geräte): Kamera-Worker übersteht Netzwerk-, Server- und Kameraausfälle (Hintergrund-Versand mit Backoff, Stream-Neuverbindung, nur neuestes Bild wird ausgewertet); Logik-Tests `live-floor-worker/test_occupancy.py`, lokal mit Testvideo und gestörtem Server geprüft, noch nicht mit echter Kamera und YOLO-Modell. Mitglieder können nach Studio filtern (Auswahl wird gemerkt).
 - Portalabfragen: Spalten gegen echte DB geprüft. Dies belegt weder sämtliche Rollen-Grenzen noch vollständige Geschäftsabläufe.
 - Admin-Vorführung getrennt von Live-Daten. Beispiele werden nicht in die produktive DB geschrieben.
 - Reward-Animation in der Vorführung, nicht an Live-Gamification angebunden.
