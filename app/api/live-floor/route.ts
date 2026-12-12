@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { timingSafeEqual } from "node:crypto";
+import { validIngestToken as validToken } from "@/lib/live-floor/token";
 import { z } from "zod";
 
 const ingestSchema = z.object({
@@ -30,15 +30,6 @@ const DEVICE_COLUMNS = "id,gym_id,camera_id,name,category,zone_polygon,max_minut
 // Before migration 0018 there is no max_minutes column: the Live Floor keeps working without the limit.
 const DEVICE_COLUMNS_LEGACY = "id,gym_id,camera_id,name,category,zone_polygon,occupancy,confidence,occupied_since,last_observed_at,updated_at,gyms(name,city),gym_cameras(id,name,last_seen_at,enabled)";
 const UNDEFINED_COLUMN = "42703";
-
-function validToken(request: Request) {
-  const expected = process.env.LIVE_FLOOR_INGEST_TOKEN;
-  const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!expected || !provided) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(provided);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export async function GET(request: Request) {
   try {

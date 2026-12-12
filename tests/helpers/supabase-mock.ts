@@ -23,10 +23,12 @@ function builder(table: string) {
   return chain;
 }
 
+export const mockClient = () => ({
+  auth: { getUser: async () => ({ data: { user: db.user } }) },
+  from: (table: string) => builder(table),
+  rpc: (...args: unknown[]) => db.rpc(...args),
+});
+
 export const serverClientMock = {
-  createServerSupabaseClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: db.user } }) },
-    from: (table: string) => builder(table),
-    rpc: (...args: unknown[]) => db.rpc(...args),
-  }),
+  createServerSupabaseClient: async () => mockClient(),
 };

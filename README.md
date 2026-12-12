@@ -49,7 +49,16 @@ Migration `0018_live_floor_zones.sql` in Supabase einspielen (ergänzt `gym_devi
 - Ampel im Live Floor und auf dem Display: grün frei, rot belegt (mit Dauer), gelb „Wird gerade frei“ oder „Sollte bald frei werden“, wenn ein Gerät länger als seine Höchstdauer belegt ist (Vorschlag: Cardio 30, Kraft 15 Minuten), grau ohne Kameradaten.
 - `/gym/display` (Eingangs-Display): Vollbildanzeige „Geräte jetzt“ für einen Bildschirm am Eingang, aktualisiert alle 5 Sekunden, nur Gerätestatus, keine Bilder von Personen.
 - Hinweisschild: Vorlage zum Ausdrucken im Zonen-Editor. Keine Rechtsberatung, vor dem Aushang prüfen lassen (nDSG, bei EU-Bezug DSGVO).
-- Nicht umgesetzt: Wiederholungen zählen und Technik-Hinweise (Pose-Erkennung). Das würde Körperdaten einzelner Personen auswerten und braucht eine eigene Einwilligung.
+
+## Wiederholungen zählen (Pose-Erkennung, freiwillig)
+
+Migration `0019_pose_sessions.sql` in Supabase einspielen. Datenbanktest: `supabase/tests/pose_sessions_rollback.sql`.
+
+- Mitglieder aktivieren die Funktion im Live Floor mit einer ausdrücklichen Einwilligung (Version `2026-12`, Text in `components/pose-coach.tsx`). Danach wählen sie Gerät und Übung und starten einen Satz. Die App zeigt die Wiederholungen live und Hinweise: Bewegung unvollständig, zu schnell, ungleichmässig.
+- Ausgewertet wird nur während eines gestarteten Satzes und nur in der Zone dieses Geräts. Ein Satz endet von selbst nach 10 Minuten ohne gezählte Bewegung oder nach 45 Minuten. Pro Mitglied und pro Gerät läuft höchstens ein Satz.
+- Gespeichert werden nur Übung, Gerät, Anzahl Wiederholungen und Hinweise. Keine Bilder, keine Körperpunkte. Nur das Mitglied sieht seine Sätze (und Gymora-Admins für Support), das Studio nicht. Widerruf in der App löscht den Verlauf.
+- Der Kamera-Worker lädt das Pose-Modell erst, wenn an seiner Kamera ein Satz läuft (`--pose-model`, abschalten mit `--no-pose`). Er erfährt nur Satz-ID, Gerät und Übung, nicht wer trainiert.
+- Grenzen: Steht eine andere Person in der Zone, kann sie mitgezählt werden. Die Schwellen sind Startwerte und müssen pro Kamerawinkel vor Ort geprüft werden. Einwilligungstext und Hinweisschild vor dem Start rechtlich prüfen lassen (Gesundheits-/Körperdaten, nDSG/DSGVO).
 
 ## Prüfung
 
