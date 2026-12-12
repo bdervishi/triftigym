@@ -10,5 +10,6 @@ export const checkinRequestSchema = z.object({
 
 export const checkoutRequestSchema = z.object({
   checkinId: z.string().uuid(),
-  qrToken: z.string().min(16).max(512).optional(),
+  // Current QR code of the check-in location: proof that the member is still in the gym.
+  qrToken: z.string().min(16).max(512),
 });

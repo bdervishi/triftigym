@@ -9,7 +9,7 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 - Gym-Wizard: Gym + erster Standort + Audit in einer Transaktion; Wiederholschutz und Admin-Grenze mit Rollback-Test geprüft.
 - Mitglieder-Wizard: Einladungs-API und Passwort-Einrichtung. Noch KEIN erfolgreicher Einladungs-End-to-End-Test; Serverschlüssel fehlt.
 - Tarifverwaltung: Preis, Reward, Monatslimit, Mindestdauer, Währung, Aktivierung; Audit und konkurrierende Änderungen berücksichtigt. Ein Geld-Reward pro Tag bleibt derzeit feste Sicherheitsregel.
-- Check-in/Checkout-RPC: QR-Tokenprüfung, Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger.
+- Check-in/Checkout-RPC: QR-Tokenprüfung bei Check-in und Checkout (gleicher Standort), Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger. Zu kurze Trainings verfallen ohne Prüffall, offene Trainings enden nach 5 Stunden ohne Reward, kein zweiter offener Check-in (Datenbanktest `reward_gaps_rollback.sql`).
 - Gym-QR-Anzeige (`/gym/qr`): rotierende Codes je Standort mit 60 Sekunden Übergangszeit, Vollbild; Scan per Handykamera öffnet den Check-in mit eingesetztem Code. Lokal mit Datenbanktest geprüft, noch nicht mit echten Geräten im Gym.
 - Abo-Buchung: Stripe-Preis-Verknüpfung durch Admin (bei Stripe geprüft), Tarifwahl und Checkout für Mitglieder, Schutz vor Zweitabo. Noch nicht mit Stripe-Testkonto end-to-end geprüft.
 - Portalabfragen: Spalten gegen echte DB geprüft. Dies belegt weder sämtliche Rollen-Grenzen noch vollständige Geschäftsabläufe.
@@ -20,7 +20,7 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 
 1. **Member-Kernablauf:** echte gestaltete Dashboard-KPIs und Wallet-Summen, Rückmeldung nach serverseitiger Rewardfreigabe; Abo-Verwaltung (Kündigung, Zahlungsmittel) über das Stripe-Kundenportal.
 2. **Gyms:** Betreiber-/Teamzuweisung, Bearbeitung/Freigabe/Sperrung, vollständiges Partner-Onboarding inklusive Verifikation, Vertragsstatus und Auszahlungsinformationen.
-3. **QR:** Missbrauchsschutz beim Checkout (Standortnachweis), Ablauf nie beendeter Check-ins, Test mit echten Geräten am Empfang.
+3. **QR:** Test mit echten Geräten am Empfang; Weitergabe eines Codes per Foto innerhalb seiner Gültigkeit (max. 3 Minuten) ist nicht ausgeschlossen.
 4. **Marketplace:** echte Detailseiten, Bilder/Storage, Ausstattung, Öffnungszeiten, Bewertungen, Filter, austauschbarer Kartenadapter.
 5. **Payments:** Checkout/Webhook-Grundgerüst vorhanden; vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
 6. **Admin:** echte KPI-Aggregation, Mitglieder-Sperrung, Membership-Verwaltung, nachvollziehbare manuelle Ledger-Korrekturen, Fraud-Entscheidungen, CMS/Globaleinstellungen.

@@ -1,22 +1,15 @@
 import { NextResponse } from "next/server";
 import { checkinRequestSchema } from "@/lib/schemas/checkins";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { checkinFailureMessages } from "@/lib/domain/checkin-messages";
 
 export const runtime = "nodejs";
-
-/** Reasons raised by process_checkin that the member can act on. */
-const checkinFailureMessages: Record<string, string> = {
-  qr_not_valid: "Dieser Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code am Empfang scannen.",
-  invalid_qr_token: "Dieser Code ist ungültig. Bitte den QR-Code am Empfang scannen.",
-  membership_not_active: "Du hast keine aktive Mitgliedschaft. Schliesse zuerst unter „Home“ ein Abo ab.",
-};
 
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Ungültiger Ursprung." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const parsed = checkinRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Bitte den QR-Code deines Gyms scannen." }, { status: 400 });
-
 
   try {
     const supabase = await createServerSupabaseClient();

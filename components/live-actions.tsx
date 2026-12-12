@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { checkoutResultMessage } from "@/lib/domain/checkin-messages";
 
 async function send(url: string, method: string, body: unknown) {
   const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -28,7 +29,8 @@ export function ReviewApplication({ id, onSaved }: { id: string; onSaved: () => 
   return <div style={{ display: "grid", gap: 8 }}><button className="button button-outline button-sm" disabled={pending} onClick={() => { if (window.confirm("Partner nach abgeschlossener Prüfung freigeben? Das Gym wird öffentlich und erhält Betreiberzugang. Konditionen und Verifikation müssen separat geklärt sein.")) void change("accepted"); }}>Freigeben</button><button className="button button-outline button-sm" disabled={pending} onClick={() => change("reviewing")}>In Prüfung</button><button className="button button-outline button-sm" disabled={pending} onClick={() => change("rejected")}>Ablehnen</button>{message && <span role="alert">{message}</span>}</div>;
 }
 
-export function TrainingActions({ onSaved }: { onSaved: () => void }) {
+/** Check-in and checkout with the gym's QR code. With a running session the same scan ends it. */
+export function TrainingActions({ openCheckinId, loading = false, onSaved }: { openCheckinId?: string; loading?: boolean; onSaved: () => void }) {
   const [token, setToken] = useState(""); const [pending, setPending] = useState(false); const [message, setMessage] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [fromQr, setFromQr] = useState(false);
@@ -41,16 +43,21 @@ export function TrainingActions({ onSaved }: { onSaved: () => void }) {
     window.history.replaceState(null, "", window.location.pathname + (params.toString() ? `?${params}` : ""));
     if (code.length >= 16 && code.length <= 512) { setToken(code); setKey(crypto.randomUUID()); setFromQr(true); }
   }, []);
-  async function checkin(event: FormEvent<HTMLFormElement>) {
+  const checkout = Boolean(openCheckinId);
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPending(true); setMessage("");
-    try { const data = await send("/api/checkins", "POST", { qrToken: token, idempotencyKey: key }); setMessage(`Check-in bei ${data.gym.name} erfasst. Der Reward ist bis zum Checkout vorgemerkt.`); setToken(""); setFromQr(false); setKey(crypto.randomUUID()); onSaved(); }
-    catch (failure) { setMessage(failure instanceof Error ? failure.message : "Check-in fehlgeschlagen."); } finally { setPending(false); }
+    try {
+      if (openCheckinId) setMessage(checkoutResultMessage(await send("/api/checkins/complete", "POST", { checkinId: openCheckinId, qrToken: token })));
+      else { const data = await send("/api/checkins", "POST", { qrToken: token, idempotencyKey: key }); setMessage(`Check-in bei ${data.gym.name} erfasst. Scanne beim Gehen den QR-Code erneut, um dein Training zu beenden.`); }
+      setToken(""); setFromQr(false); setKey(crypto.randomUUID()); onSaved();
+    } catch (failure) { setMessage(failure instanceof Error ? failure.message : checkout ? "Checkout fehlgeschlagen." : "Check-in fehlgeschlagen."); }
+    finally { setPending(false); }
   }
-  return <form className="partner-form" onSubmit={checkin} style={{ marginBottom: 24 }}><h3>Training starten</h3><label>Aktueller Zugangscode des Gyms<input value={token} onChange={event => { setToken(event.target.value); setKey(crypto.randomUUID()); }} required minLength={16} maxLength={512} autoComplete="off" /></label><p className="fine-print">{fromQr ? "Code vom QR-Scan übernommen. Tippe auf „Einchecken“, solange du im Gym bist." : "Scanne den QR-Code am Empfang mit der Kamera deines Handys – der Code wird dann automatisch eingesetzt."}</p><button className="button button-lime" disabled={pending}>{pending ? "Wird geprüft …" : "Einchecken"}</button>{message && <p role="status">{message}</p>}</form>;
-}
-
-export function CompleteTraining({ id, onSaved }: { id: string; onSaved: () => void }) {
-  const [message, setMessage] = useState(""); const [pending, setPending] = useState(false);
-  async function complete() { setPending(true); try { const data = await send("/api/checkins/complete", "POST", { checkinId: id }); setMessage(data.reward_status === "available" ? "Reward freigegeben." : "Checkout erfasst. Reward-Status wird geprüft."); onSaved(); } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Checkout fehlgeschlagen."); } finally { setPending(false); } }
-  return <div><button className="button button-outline button-sm" disabled={pending} onClick={complete}>Training beenden</button>{message && <p role="status">{message}</p>}</div>;
+  return <form className="partner-form" onSubmit={submit} style={{ marginBottom: 24 }}>
+    <h3>{checkout ? "Training beenden" : "Training starten"}</h3>
+    <label>Aktueller QR-Code des Gyms<input value={token} onChange={event => { setToken(event.target.value); setKey(crypto.randomUUID()); setFromQr(false); }} required minLength={16} maxLength={512} autoComplete="off" /></label>
+    <p className="fine-print">{fromQr ? (checkout ? "Code vom QR-Scan übernommen. Tippe auf „Auschecken“, um dein Training zu beenden." : "Code vom QR-Scan übernommen. Tippe auf „Einchecken“, solange du im Gym bist.") : checkout ? "Scanne beim Gehen den QR-Code am Empfang mit der Handykamera. Ohne Scan gibt es keinen Reward; nach 5 Stunden endet ein offenes Training automatisch." : "Scanne den QR-Code am Empfang mit der Kamera deines Handys – der Code wird dann automatisch eingesetzt."}</p>
+    <button className="button button-lime" disabled={pending || loading}>{pending ? "Wird geprüft …" : loading ? "Trainings werden geladen …" : checkout ? "Auschecken" : "Einchecken"}</button>
+    {message && <p role="status">{message}</p>}
+  </form>;
 }
