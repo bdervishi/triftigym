@@ -6,7 +6,7 @@ import threading
 import time
 import unittest
 
-from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones
+from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
 
 DEVICE = "00000000-0000-4000-8000-000000000002"
 CAMERA = "00000000-0000-4000-8000-000000000001"
@@ -40,6 +40,48 @@ class ZoneTrackerTest(unittest.TestCase):
         zones = ZoneTracker([DEVICE])
         zones.update({}, 100)
         self.assertEqual(zones.observations(0.35)[0]["occupancy"], "available")
+
+
+class SnapshotFrame:
+    shape = (720, 1280, 3)
+
+
+class SnapshotCapture:
+    def __init__(self, frames, opened=True):
+        self.frames = list(frames)
+        self.opened = opened
+        self.released = False
+
+    def isOpened(self):
+        return self.opened
+
+    def read(self):
+        if not self.frames:
+            return False, None
+        frame = self.frames.pop(0)
+        return frame is not None, frame
+
+    def release(self):
+        self.released = True
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_skips_first_frames_and_writes_one(self):
+        capture = SnapshotCapture([None, None] + [SnapshotFrame()] * 10)
+        written = []
+        size = save_snapshot(lambda source: capture, "rtsp://cam", "kamera.jpg", lambda path, frame: written.append(path) or True)
+        self.assertEqual(size, (1280, 720))
+        self.assertEqual(written, ["kamera.jpg"])
+        self.assertTrue(capture.released)
+        self.assertEqual(len(capture.frames), 6)  # stopped after six of twelve reads
+
+    def test_no_image_is_a_clear_error(self):
+        capture = SnapshotCapture([None] * 3)
+        with self.assertRaises(ConfigError):
+            save_snapshot(lambda source: capture, "rtsp://cam", "kamera.jpg", lambda path, frame: True, attempts=3)
+        self.assertTrue(capture.released)
+        with self.assertRaises(ConfigError):
+            save_snapshot(lambda source: SnapshotCapture([], opened=False), "rtsp://cam", "kamera.jpg", lambda path, frame: True)
 
 
 class PublisherTest(unittest.TestCase):

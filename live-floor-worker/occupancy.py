@@ -4,6 +4,7 @@
 * ``ZoneTracker`` turns per-frame "person in zone" flags into stable device states.
 * ``Publisher`` sends the newest state in the background; network errors never stop the worker.
 * ``LatestFrameReader`` always hands out the newest camera frame and reconnects a dropped stream.
+* ``save_snapshot`` stores one still image for drawing the zones in Gymora (never uploaded by the worker).
 """
 import json
 import threading
@@ -265,3 +266,30 @@ class LatestFrameReader:
                         pass
             self._stopped.wait(backoff)
             backoff = min(self.max_backoff, backoff * 2)
+
+
+def save_snapshot(open_capture, source, path, write_image, attempts=75):
+    """Grabs one frame and writes it to ``path`` (JPEG/PNG by extension) for the Gymora zone editor.
+
+    The first frames of an RTSP stream are often grey or half decoded, so a few are skipped.
+    Returns (width, height). Raises ConfigError when the camera delivers no frame.
+    """
+    capture = open_capture(source)
+    try:
+        if not capture.isOpened():
+            raise ConfigError(f"Camera source cannot be opened: {source}")
+        frame = None
+        for index in range(attempts):
+            ok, current = capture.read()
+            if ok and current is not None:
+                frame = current
+                if index >= 5:
+                    break
+        if frame is None:
+            raise ConfigError("The camera delivered no image. Check the RTSP URL, user and password.")
+        if not write_image(path, frame):
+            raise ConfigError(f"Snapshot cannot be written to {path}.")
+        height, width = frame.shape[:2]
+        return width, height
+    finally:
+        capture.release()

@@ -6,6 +6,8 @@ export type UsageDevice = {
   gym_id: string; gym_name: string; gym_city: string | null; camera_name: string | null;
   status: DeviceStatus;
   occupied_minutes: number; observed_minutes: number; sessions: number; longest_minutes: number;
+  // From migration 0018: limit for the traffic light and the busiest weekday hour of the period.
+  max_minutes?: number | null; peak_load?: number | null; peak_dow?: number | null; peak_hour?: number | null;
 };
 export type UsageSlot = { occupied_minutes: number; observed_minutes: number };
 export type UsageReport = {
@@ -95,6 +97,48 @@ function demoCurve(dow: number, hour: number) {
   return Math.min(0.95, (0.12 + morning + evening) * weekday);
 }
 
+export type UsageInsight = { tone: "warn" | "info"; title: string; text: string; devices: string[] };
+/** A device this full in its busiest hour makes members wait. */
+export const BOTTLENECK_LOAD = 0.85;
+/** Below this overall share (with at least 10 observed hours) a device is rarely used. */
+export const UNDERUSED_LOAD = 0.15;
+
+/**
+ * Hints for the studio: where members queue (bottleneck) and which devices hardly anyone uses.
+ * Purely descriptive, based on the busiest weekday hour per device and the overall share.
+ */
+export function usageInsights(devices: UsageDevice[]): UsageInsight[] {
+  const insights: UsageInsight[] = [];
+  const byCategory = new Map<string, UsageDevice[]>();
+  devices.forEach(device => byCategory.set(device.category, [...(byCategory.get(device.category) ?? []), device]));
+  for (const [category, items] of byCategory) {
+    const full = items.filter(device => (device.peak_load ?? 0) >= BOTTLENECK_LOAD && device.peak_dow && device.peak_hour != null)
+      .sort((a, b) => (b.peak_load ?? 0) - (a.peak_load ?? 0));
+    if (!full.length) continue;
+    const spare = items.filter(device => !full.includes(device) && (share(device, MIN_OBSERVED_MINUTES * 4) ?? 1) < 0.35);
+    const first = full[0];
+    const when = `${slotLabel(first.peak_dow!, first.peak_hour!)} zu ${formatShare(first.peak_load ?? null)} belegt`;
+    const names = full.map(device => device.name);
+    insights.push({
+      tone: "warn",
+      title: full.length > 1 ? `Engpass bei ${category}: ${names.length} Geräte` : `Engpass: ${first.name}`,
+      text: spare.length
+        ? `${names.join(", ")} ${full.length > 1 ? "sind" : "ist"} zur Spitzenzeit voll (${when}). Ähnliche Geräte sind dann oft frei: ${spare.slice(0, 3).map(device => device.name).join(", ")}. Auf dem Eingangs-Display und vor Ort darauf hinweisen.`
+        : `${names.join(", ")} ${full.length > 1 ? "sind" : "ist"} zur Spitzenzeit voll (${when}) und es gibt kein freies Ausweichgerät dieser Kategorie. Ein zusätzliches ${category}-Gerät prüfen.`,
+      devices: full.map(device => device.device_id),
+    });
+  }
+  const rare = devices.filter(device => device.observed_minutes >= 600 && (share(device) ?? 1) < UNDERUSED_LOAD)
+    .sort((a, b) => (share(a) ?? 0) - (share(b) ?? 0));
+  if (rare.length) insights.push({
+    tone: "info",
+    title: rare.length > 1 ? `${rare.length} Geräte selten genutzt` : `Selten genutzt: ${rare[0].name}`,
+    text: `${rare.slice(0, 4).map(device => `${device.name} (${formatShare(share(device))})`).join(", ")}. Standort, Beschilderung oder Einweisung prüfen, bevor das Gerät ersetzt wird.`,
+    devices: rare.map(device => device.device_id),
+  });
+  return insights;
+}
+
 export function demoUsageReport(days: number, now = new Date(), deviceFilter?: string): UsageReport {
   const daysList = Array.from({ length: days }, (_, index) => { const date = new Date(now); date.setDate(date.getDate() - (days - 1 - index)); return date; });
   const isoDow = (date: Date) => ((date.getDay() + 6) % 7) + 1;
@@ -116,7 +160,8 @@ export function demoUsageReport(days: number, now = new Date(), deviceFilter?: s
   const devices = demoDevices.map(([name, category, weight, status], index): UsageDevice => {
     const occupied = Math.round(observedPerDevice * weight * 0.8);
     const sessions = Math.max(1, Math.round(occupied / (category === "Cardio" ? 32 : 14)));
-    return { device_id: `demo-device-${index + 1}`, name, category, gym_id: "demo-gym", gym_name: "Gymora Demo Studio", gym_city: "Dietikon", camera_name: category === "Cardio" ? "Cardio · Eingang" : "Kraftbereich · Mitte", status, occupied_minutes: occupied, observed_minutes: Math.round(observedPerDevice), sessions, longest_minutes: category === "Cardio" ? 74 : 38 };
+    return { device_id: `demo-device-${index + 1}`, name, category, gym_id: "demo-gym", gym_name: "Gymora Demo Studio", gym_city: "Dietikon", camera_name: category === "Cardio" ? "Cardio · Eingang" : "Kraftbereich · Mitte", status, occupied_minutes: occupied, observed_minutes: Math.round(observedPerDevice), sessions, longest_minutes: category === "Cardio" ? 74 : 38,
+      max_minutes: category === "Cardio" ? 30 : 15, peak_load: Math.min(0.98, Number((weight * 1.45).toFixed(3))), peak_dow: 1, peak_hour: category === "Cardio" ? 18 : 19 };
   }).filter(device => !deviceFilter || device.device_id === deviceFilter);
   const scale = deviceFilter ? 1 / demoDevices.length : 1;
   return {

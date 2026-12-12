@@ -39,7 +39,17 @@ Checkout (inklusive Tarifwahl für Mitglieder) und signierte, idempotente Webhoo
 
 ## Geräte-Auslastung
 
-Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichnet aus den Meldungen des Live-Floor-Kamera-Workers Zeiträume pro Gerät auf (frei, belegt, wird frei; keine Bilder, keine Personen). Auslastung ist der Anteil der Zeit, in der die Kamera das Gerät belegt sah; Kameraausfälle über 2 Minuten zählen nicht. Daten entstehen erst ab dem Einspielen der Migration. Mitglieder sehen im Live Floor einen Hinweis, ob ein Gerät um diese Zeit meist frei ist (Durchschnitt der letzten 4 Wochen). Datenbanktest: `supabase/tests/device_usage_rollback.sql`.
+Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichnet aus den Meldungen des Live-Floor-Kamera-Workers Zeiträume pro Gerät auf (frei, belegt, wird frei; keine Bilder, keine Personen). Auslastung ist der Anteil der Zeit, in der die Kamera das Gerät belegt sah; Kameraausfälle über 2 Minuten zählen nicht. Daten entstehen erst ab dem Einspielen der Migration. Mitglieder sehen im Live Floor einen Hinweis, ob ein Gerät um diese Zeit meist frei ist (Durchschnitt der letzten 4 Wochen). Datenbanktest: `supabase/tests/device_usage_rollback.sql`. Mit Migration `0018` nennt die Auswertung zudem die Spitzenstunde jedes Geräts und zeigt Hinweise: Engpass (Gerät zur Spitzenzeit mindestens 85 % belegt, mit freiem Ausweichgerät oder dem Vorschlag, ein zusätzliches Gerät zu prüfen) und selten genutzte Geräte.
+
+## Zonen, Ampel und Eingangs-Display
+
+Migration `0018_live_floor_zones.sql` in Supabase einspielen (ergänzt `gym_devices.max_minutes` und die Auswertung; mehrfach ausführbar). Datenbanktest: `supabase/tests/live_floor_zones_rollback.sql`.
+
+- `/gym/zones` und `/admin/zones` (Zonen & Kameras): Kameras anlegen, umbenennen, löschen. Auf einem Standbild der Kamera jedes Gerät als Rechteck oder Vieleck umranden, Eckpunkte ziehen, Zonen verschieben, Name, Kategorie und Höchstdauer setzen, speichern, löschen. Das Standbild bleibt im Browser (wird nicht hochgeladen); es entsteht z. B. mit `python worker.py --snapshot kamera.jpg`. Danach die Worker-Konfiguration der Kamera laden und den Worker neu starten. Ändern dürfen Studio-Inhaber (`gym_owner`) und Admins; Manager sehen die Zonen nur.
+- Ampel im Live Floor und auf dem Display: grün frei, rot belegt (mit Dauer), gelb „Wird gerade frei“ oder „Sollte bald frei werden“, wenn ein Gerät länger als seine Höchstdauer belegt ist (Vorschlag: Cardio 30, Kraft 15 Minuten), grau ohne Kameradaten.
+- `/gym/display` (Eingangs-Display): Vollbildanzeige „Geräte jetzt“ für einen Bildschirm am Eingang, aktualisiert alle 5 Sekunden, nur Gerätestatus, keine Bilder von Personen.
+- Hinweisschild: Vorlage zum Ausdrucken im Zonen-Editor. Keine Rechtsberatung, vor dem Aushang prüfen lassen (nDSG, bei EU-Bezug DSGVO).
+- Nicht umgesetzt: Wiederholungen zählen und Technik-Hinweise (Pose-Erkennung). Das würde Körperdaten einzelner Personen auswerten und braucht eine eigene Einwilligung.
 
 ## Prüfung
 

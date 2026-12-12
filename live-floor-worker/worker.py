@@ -15,7 +15,7 @@ import signal
 import threading
 import time
 
-from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones
+from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
 
 
 class LoopingFileCapture:
@@ -48,7 +48,8 @@ class LoopingFileCapture:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--zones", required=True, help="JSON with camera_id and normalized device polygons")
+    parser.add_argument("--zones", help="JSON with camera_id and normalized device polygons (from the Gymora zone editor)")
+    parser.add_argument("--snapshot", metavar="PATH", help="save one camera frame (e.g. kamera.jpg) for drawing zones, then exit")
     parser.add_argument("--source", default=os.getenv("CAMERA_RTSP_URL", ""), help="RTSP URL or local video path")
     parser.add_argument("--model", default="yolo11n.pt")
     parser.add_argument("--confidence", type=float, default=0.35)
@@ -59,6 +60,18 @@ def main():
     parser.add_argument("--imgsz", type=int, default=640, help="inference size; smaller is faster")
     parser.add_argument("--api-url", default=os.getenv("GYMORA_API_URL", ""))
     args = parser.parse_args()
+    if args.snapshot:
+        if not args.source:
+            raise SystemExit("Set --source or CAMERA_RTSP_URL first.")
+        import cv2
+        try:
+            width, height = save_snapshot(cv2.VideoCapture, args.source, args.snapshot, cv2.imwrite)
+        except ConfigError as error:
+            raise SystemExit(str(error))
+        print(f"Snapshot saved: {args.snapshot} ({width}x{height}). Load it in Gymora under 'Zonen & Kameras'; the image stays on your computer.", flush=True)
+        return
+    if not args.zones:
+        raise SystemExit("Set --zones (worker configuration from Gymora) or use --snapshot.")
     token = os.getenv("LIVE_FLOOR_INGEST_TOKEN", "")
     if not args.source or not args.api_url or not token:
         raise SystemExit("Set --source, GYMORA_API_URL, and LIVE_FLOOR_INGEST_TOKEN first.")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryLoad, demoUsageReport, forecastHint, formatShare, heatmapHours, peakAndQuiet, share, totals, type UsageDevice } from "@/lib/portal/usage";
+import { categoryLoad, demoUsageReport, forecastHint, formatShare, heatmapHours, peakAndQuiet, share, totals, usageInsights, type UsageDevice } from "@/lib/portal/usage";
 
 const device = (name: string, category: string, occupied: number, observed: number, sessions = 1): UsageDevice => ({
   device_id: name, name, category, gym_id: "g", gym_name: "Gym", gym_city: null, camera_name: null, status: "available",
@@ -53,5 +53,26 @@ describe("device usage", () => {
     for (const item of report.devices) expect(item.occupied_minutes).toBeLessThanOrEqual(item.observed_minutes);
     expect(peakAndQuiet(report.heatmap).peak?.hour).toBeGreaterThanOrEqual(17);
     expect(demoUsageReport(7, new Date(2026, 11, 12, 20, 0), "demo-device-1").devices).toHaveLength(1);
+  });
+});
+
+describe("usage insights", () => {
+  const base = { gym_id: "g", gym_name: "G", gym_city: null, camera_name: null, status: "available" as const, sessions: 10, longest_minutes: 30 };
+  const device = (id: string, category: string, occupied: number, peak: number | null) =>
+    ({ ...base, device_id: id, name: id, category, occupied_minutes: occupied, observed_minutes: 1000, peak_load: peak, peak_dow: 1, peak_hour: 18 });
+
+  it("points to a free alternative, else suggests another device", () => {
+    const [withSpare] = usageInsights([device("Bank 1", "Kraft", 600, 0.95), device("Bank 2", "Kraft", 200, 0.5)]);
+    expect(withSpare).toMatchObject({ tone: "warn", title: "Engpass: Bank 1", devices: ["Bank 1"] });
+    expect(withSpare.text).toContain("Mo 18–19 Uhr zu 95 % belegt");
+    expect(withSpare.text).toContain("Bank 2");
+    const [noSpare] = usageInsights([device("Laufband 1", "Cardio", 700, 0.9), device("Laufband 2", "Cardio", 650, 0.88)]);
+    expect(noSpare.title).toBe("Engpass bei Cardio: 2 Geräte");
+    expect(noSpare.text).toContain("zusätzliches Cardio-Gerät prüfen");
+  });
+
+  it("flags rarely used devices and stays quiet without peaks", () => {
+    expect(usageInsights([device("Stepper", "Cardio", 50, 0.3)])).toEqual([expect.objectContaining({ tone: "info", title: "Selten genutzt: Stepper" })]);
+    expect(usageInsights([device("Rad", "Cardio", 400, null), { ...device("Neu", "Cardio", 0, null), observed_minutes: 100 }])).toEqual([]);
   });
 });

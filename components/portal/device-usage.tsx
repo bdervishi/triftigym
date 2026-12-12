@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Activity, Camera, Database } from "lucide-react";
+import { Activity, AlertTriangle, Camera, Database, Lightbulb } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
 import { DataView } from "@/components/portal/data-view";
 import type { Row, SectionConfig } from "@/components/portal/sections";
 import { BarChart, Card, EmptyState, KpiGrid, PageHeader, Progress, RankList, Segmented, Skeleton } from "@/components/portal/ui";
 import { formatDate, formatDuration, formatNumber } from "@/lib/portal/format";
 import {
-  MIN_OBSERVED_MINUTES, WEEKDAYS, categoryLoad, demoUsageReport, formatShare, heatmapHours, peakAndQuiet, share, slotLabel, totals,
+  MIN_OBSERVED_MINUTES, WEEKDAYS, categoryLoad, demoUsageReport, formatShare, heatmapHours, peakAndQuiet, share, slotLabel, totals, usageInsights, BOTTLENECK_LOAD,
   type UsageReport,
 } from "@/lib/portal/usage";
 
@@ -83,6 +83,12 @@ function DeviceDetail({ deviceId, days, presenting }: { deviceId: string; days: 
   </>;
 }
 
+function peakText(row: Row) {
+  const load = row.peak_load as number | null | undefined;
+  if (load == null || !row.peak_dow || row.peak_hour == null) return "—";
+  return `${WEEKDAYS[Number(row.peak_dow) - 1]} ${row.peak_hour} Uhr · ${formatShare(load)}`;
+}
+
 const deviceConfig = (multipleGyms: boolean): SectionConfig => ({
   title: "Geräte",
   description: "",
@@ -96,6 +102,11 @@ const deviceConfig = (multipleGyms: boolean): SectionConfig => ({
     { key: "sessions", label: "Nutzungen", kind: "number", align: "right" },
     { key: "avg_minutes", label: "Ø Nutzung", kind: "duration", align: "right" },
     { key: "longest_minutes", label: "Längste", kind: "duration", align: "right", table: false },
+    { key: "peak", label: "Spitze", kind: "custom", text: row => peakText(row), render: row => {
+      const load = row.peak_load as number | null | undefined;
+      return load == null ? <span className="ui-muted">—</span> : <span className={load >= BOTTLENECK_LOAD ? "ui-peak is-full" : "ui-peak"}>{peakText(row)}</span>;
+    } },
+    { key: "max_minutes", label: "Höchstdauer", kind: "custom", table: false, text: row => row.max_minutes ? `${row.max_minutes} Min.` : "ohne" },
     { key: "observed_minutes", label: "Kamera aktiv", kind: "duration", table: false },
     { key: "camera_name", label: "Kamera", table: false },
     { key: "status", label: "Jetzt", kind: "status", vocab: "device" },
@@ -148,7 +159,7 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
   </>;
   const header = <PageHeader eyebrow={audience === "admin" ? "Live Floor · alle Studios" : "Live Floor"} title="Geräte-Auslastung"
     description="Wie stark eure Geräte genutzt werden, anonym aus den Kamerazonen. Gezählt wird nur Zeit, in der die Kamera das Gerät sieht." actions={actions} />;
-  const liveFloor = `/${audience}/live-floor`;
+  const zonesPage = `/${audience}/zones`;
 
   if (error) {
     const notInstalled = error === "usage_not_installed";
@@ -160,8 +171,8 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
   if (!report) return <div className="ui-page">{header}<Skeleton rows={4} /></div>;
   if (!report.devices.length) {
     return <div className="ui-page">{header}<Card><EmptyState icon={<Camera size={22} />} title="Noch keine Geräte eingerichtet"
-      action={<Link className="ui-btn ui-btn-primary" href={liveFloor}><Camera size={16} />Zum Live Floor</Link>}>
-      Lege im Live Floor eine Kamera an und markiere die Gerätezonen. Sobald der Kamera-Worker sendet, entsteht hier die Auslastung.
+      action={<Link className="ui-btn ui-btn-primary" href={zonesPage}><Camera size={16} />Zonen & Kameras einrichten</Link>}>
+      Lege eine Kamera an und markiere die Geräte im Kamerabild. Sobald der Kamera-Worker sendet, entsteht hier die Auslastung.
     </EmptyState></Card></div>;
   }
 
@@ -175,6 +186,7 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
   const chart = dailyChart(report);
   const categories = categoryLoad(report.devices);
   const multipleGyms = new Set(report.devices.map(device => device.gym_id)).size > 1;
+  const insights = usageInsights(report.devices);
 
   return <div className="ui-page">
     {header}
@@ -186,6 +198,12 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
       { label: "Ruhigste Zeit", value: quiet ? `${WEEKDAYS[quiet.dow - 1]} ${quiet.hour} Uhr` : "—", tone: "good", hint: quiet ? `${formatShare(quiet.load)} belegt` : "noch zu wenig Daten" },
       { label: "Jetzt belegt", value: `${busyNow} / ${online.length}`, tone: "info", hint: top ? `Am gefragtesten: ${top.name}` : `${report.devices.length - online.length} ohne Kameradaten` },
     ]} />
+    {insights.length > 0 && <section className="ui-insights" aria-label="Hinweise zur Ausstattung">
+      {insights.map(item => <article key={item.title} className={`ui-insight tone-${item.tone}`}>
+        <span className="ui-insight-icon">{item.tone === "warn" ? <AlertTriangle size={17} /> : <Lightbulb size={17} />}</span>
+        <div><b>{item.title}</b><p>{item.text}</p></div>
+      </article>)}
+    </section>}
     <div className="ui-grid-2-1">
       <Card title="Wann es voll ist" action={<span className="ui-muted">Wochentag × Uhrzeit · {periods.find(item => item.value === period)?.label}</span>}>
         <UsageHeatmap heatmap={report.heatmap} />

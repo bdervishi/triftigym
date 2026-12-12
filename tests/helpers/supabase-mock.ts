@@ -14,7 +14,7 @@ export const db = {
 function builder(table: string) {
   const result = () => table === "profiles" ? { data: { role: db.role }, error: null } : db.tables[table] ?? { data: null, error: null };
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "not", "order", "limit", "insert", "update", "ilike", "neq", "range"]) {
+  for (const method of ["select", "eq", "in", "not", "order", "limit", "insert", "update", "delete", "ilike", "neq", "range"]) {
     chain[method] = (...args: unknown[]) => { db.calls.push({ table, method, args }); return chain; };
   }
   chain.single = async () => result();
