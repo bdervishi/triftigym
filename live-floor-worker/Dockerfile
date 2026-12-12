@@ -5,5 +5,5 @@ WORKDIR /worker
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY occupancy.py worker.py ./
+COPY occupancy.py pose.py worker.py ./
 ENTRYPOINT ["python", "worker.py"]

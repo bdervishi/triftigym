@@ -16,6 +16,7 @@ import threading
 import time
 
 from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
+from pose import PoseSessions, person_in_zone
 
 
 class LoopingFileCapture:
@@ -46,6 +47,13 @@ class LoopingFileCapture:
         self.capture.release()
 
 
+def model_people(result):
+    """(box, keypoints) per person from a YOLO pose result; keypoints as [[x, y, confidence], ...]."""
+    if result.keypoints is None or result.boxes is None:
+        return []
+    return list(zip(result.boxes.xyxy.tolist(), result.keypoints.data.tolist()))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--zones", help="JSON with camera_id and normalized device polygons (from the Gymora zone editor)")
@@ -59,6 +67,8 @@ def main():
     parser.add_argument("--max-fps", type=float, default=5, help="upper limit of analysed frames per second (CPU load)")
     parser.add_argument("--imgsz", type=int, default=640, help="inference size; smaller is faster")
     parser.add_argument("--api-url", default=os.getenv("GYMORA_API_URL", ""))
+    parser.add_argument("--pose-model", default="yolo11n-pose.pt", help="pose model for repetition counting (only runs while a member has started a set)")
+    parser.add_argument("--no-pose", action="store_true", help="never count repetitions on this camera")
     args = parser.parse_args()
     if args.snapshot:
         if not args.source:
@@ -93,6 +103,10 @@ def main():
     is_file = os.path.isfile(args.source)
     reader = LatestFrameReader((lambda source: LoopingFileCapture(cv2, source)) if is_file else cv2.VideoCapture, args.source)
     publisher = Publisher(args.api_url, token)
+    # Repetition counting runs only for sets members start in the app; without one, no pose model is loaded.
+    sessions = None if args.no_pose else PoseSessions(args.api_url, token, camera_id)
+    pose_model = None
+    zones_by_id = {device["device_id"]: device["polygon"] for device in devices}
 
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -100,6 +114,8 @@ def main():
 
     reader.start()
     publisher.start()
+    if sessions:
+        sessions.start()
     print(f"Gymora worker running for {len(devices)} zones; frames remain on this machine.", flush=True)
     polygons = {}
     sequence = 0
@@ -137,12 +153,25 @@ def main():
             now = time.monotonic()
             last_analysed = now
             zones.update(present, now)
+            with_sets = sessions.active_devices() & zones_by_id.keys() if sessions else set()
+            if with_sets:
+                try:
+                    if pose_model is None:
+                        pose_model = YOLO(args.pose_model)
+                    pose = model_people(pose_model.predict(frame, conf=args.confidence, imgsz=args.imgsz, verbose=False)[0])
+                    for device_id in with_sets:
+                        zone = [(x * width, y * height) for x, y in zones_by_id[device_id]]
+                        sessions.observe(device_id, person_in_zone(pose, zone), now)
+                except Exception as error:  # counting must never stop the occupancy display
+                    print(f"Pose frame skipped: {type(error).__name__}: {error}", flush=True)
             if now - last_publish >= args.publish_seconds:
                 publisher.submit({"camera_id": camera_id, "observations": zones.observations(args.confidence)})
                 last_publish = now
     finally:
         reader.stop()
         publisher.stop()
+        if sessions:
+            sessions.stop()
         print("Gymora worker stopped.", flush=True)
 
 

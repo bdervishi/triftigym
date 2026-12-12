@@ -41,10 +41,11 @@ export function PrivacySign({ gymName, city }: { gymName: string; city: string }
       <header><span className="zx-sign-icon" aria-hidden="true">◉</span><div><small>Hinweis</small><h3>Kameragestützte Geräteanzeige</h3></div></header>
       <p className="zx-sign-lead">In diesem Studio erkennen Kameras, <b>welche Trainingsgeräte gerade frei oder belegt sind</b>.</p>
       <ul>
-        <li><b>Nur Zahlen, keine Personen.</b> Ausgewertet wird einzig, ob sich jemand in der Zone eines Geräts befindet.</li>
+        <li><b>Nur Zahlen, keine Personen.</b> Grundsätzlich wird nur ausgewertet, ob sich jemand in der Zone eines Geräts befindet.</li>
         <li><b>Keine Gesichtserkennung, keine Aufzeichnung.</b> Die Bilder werden im Studio verarbeitet und sofort verworfen. Es werden keine Videos gespeichert.</li>
         <li><b>Gespeichert werden nur anonyme Zeiten pro Gerät</b>, z. B. „Laufband 3: 18:05–18:32 belegt“.</li>
         <li><b>Zweck:</b> freie Geräte anzeigen, Wartezeiten verkürzen und die Ausstattung planen.</li>
+        <li><b>Freiwillig: Wiederholungen zählen.</b> Nur wenn ein Mitglied in der App eingewilligt und selbst einen Satz gestartet hat, wertet die Kamera an diesem Gerät dessen Gelenkwinkel aus. Auch dann werden nur Zahlen gespeichert, sichtbar nur für das Mitglied.</li>
       </ul>
       <footer>
         <p><b>Verantwortlich:</b> {gymName}, {blank(fields.address, "Adresse")}</p>
