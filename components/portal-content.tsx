@@ -10,7 +10,7 @@ export function usePresentation() { return useContext(PresentationContext); }
 
 /** Pages that load their own live data and must render instead of the generic table view. */
 export function rendersOwnLiveData(pathname: string) {
-  return ["/admin/pitches", "/admin/leads"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname);
+  return ["/admin/pitches", "/admin/leads", "/gym/qr"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname);
 }
 
 export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member"; isAdmin: boolean; children: React.ReactNode }) {

@@ -1,0 +1,32 @@
+import { vi } from "vitest";
+
+type Result = { data: unknown; error: unknown };
+/** Shared, mutable state for a chainable Supabase client mock. Reset it in beforeEach. */
+export const db = {
+  user: { id: "user-1", email: "member@example.test" } as { id: string; email?: string } | null,
+  role: "member",
+  tables: {} as Record<string, Result>,
+  rpc: vi.fn(async (..._args: unknown[]): Promise<Result> => ({ data: null, error: null })),
+  calls: [] as Array<{ table: string; method: string; args: unknown[] }>,
+  reset() { this.user = { id: "user-1", email: "member@example.test" }; this.role = "member"; this.tables = {}; this.rpc.mockReset(); this.rpc.mockResolvedValue({ data: null, error: null }); this.calls = []; },
+};
+
+function builder(table: string) {
+  const result = () => table === "profiles" ? { data: { role: db.role }, error: null } : db.tables[table] ?? { data: null, error: null };
+  const chain: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "in", "not", "order", "limit", "insert", "update", "ilike", "neq", "range"]) {
+    chain[method] = (...args: unknown[]) => { db.calls.push({ table, method, args }); return chain; };
+  }
+  chain.single = async () => result();
+  chain.maybeSingle = async () => result();
+  chain.then = (resolve: (value: Result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result()).then(resolve, reject);
+  return chain;
+}
+
+export const serverClientMock = {
+  createServerSupabaseClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: db.user } }) },
+    from: (table: string) => builder(table),
+    rpc: (...args: unknown[]) => db.rpc(...args),
+  }),
+};

@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { ProfileForm, TrainingActions, CompleteTraining, ReviewApplication } from "@/components/live-actions";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { PlanEditor } from "@/components/plan-editor";
+import { MembershipPlans } from "@/components/membership-plans";
+import { StripePriceLink } from "@/components/stripe-price-link";
 
 type Result = { title: string; columns: string[]; rows: Record<string, unknown>[]; note?: string };
 export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
@@ -34,7 +36,8 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   return <div className={area === "member" ? "member-main" : "portal-content"}>
     <section className="portal-intro"><p className="eyebrow">GYMORA / {area === "admin" ? "VERWALTUNG" : area === "gym" ? "PARTNERPORTAL" : "MITGLIEDSCHAFT"} · LIVE</p><h2>{result?.title || "Dein Bereich"}</h2><p>{result?.note || "Echte Daten aus deinem Gymora-Konto."}</p></section>
     {area === "admin" && (section === "gyms" || section === "members") && <OnboardingWizard kind={section === "gyms" ? "gym" : "member"} onSaved={refresh} />}
-    {area === "admin" && section === "memberships" && <section className="portal-card" style={{ marginBottom: 24 }}><PlanEditor onSaved={refresh} />{result?.rows.map(plan => <article key={String(plan.id) + String(plan.updated_at)} style={{ marginTop: 20 }}><h3>{String(plan.name)}</h3><PlanEditor plan={plan} onSaved={refresh} /></article>)}</section>}
+    {area === "admin" && section === "memberships" && <section className="portal-card" style={{ marginBottom: 24 }}><PlanEditor onSaved={refresh} />{result?.rows.map(plan => <article key={String(plan.id) + String(plan.updated_at)} style={{ marginTop: 20 }}><h3>{String(plan.name)}</h3><PlanEditor plan={plan} onSaved={refresh} /><StripePriceLink planId={String(plan.id)} priceId={plan.stripe_price_id ? String(plan.stripe_price_id) : null} onSaved={refresh} /></article>)}</section>}
+    {area === "member" && section === "overview" && <MembershipPlans onChanged={refresh} />}
     {area === "member" && section === "activity" && <TrainingActions onSaved={refresh} />}
     {error ? <div role="alert" className="form-message error"><p>{error}</p><button className="button button-outline" onClick={refresh}>Erneut versuchen</button></div>
       : !result ? <p role="status">Daten werden geladen …</p>

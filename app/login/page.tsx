@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { isDemoMode } from "@/lib/demo/mode";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -23,15 +24,17 @@ export default function LoginPage() {
       }
       const supabase = createBrowserSupabaseClient();
       if (mode === "register") {
-        const partner = new URLSearchParams(window.location.search).get("next") === "/partners/onboarding";
-        const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: String(form.get("name")) }, emailRedirectTo: window.location.origin + "/auth/callback" + (partner ? "?next=%2Fpartners%2Fonboarding" : "") } });
+        const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"), "");
+        const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: String(form.get("name")) }, emailRedirectTo: window.location.origin + "/auth/callback" + (next ? `?next=${encodeURIComponent(next)}` : "") } });
         if (error) throw new Error("Die Registrierung konnte nicht abgeschlossen werden. Bitte prüfe deine Angaben.");
         setMessage("Wenn die Registrierung möglich ist, erhältst du eine E-Mail zur Bestätigung. Prüfe auch deinen Spam-Ordner.");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error || !data.user) throw new Error("Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.");
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
-        window.location.assign(new URLSearchParams(window.location.search).get("next") === "/partners/onboarding" ? "/partners/onboarding" : profile?.role === "platform_admin" ? "/admin" : ["gym_owner", "gym_manager"].includes(profile?.role ?? "") ? "/gym" : "/member");
+        // Return to the requested page (e.g. a scanned check-in link), otherwise to the role's portal.
+        const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"), "");
+        window.location.assign(next || (profile?.role === "platform_admin" ? "/admin" : ["gym_owner", "gym_manager"].includes(profile?.role ?? "") ? "/gym" : "/member"));
       }
     } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Die Anmeldung ist vorübergehend nicht verfügbar."); }
     finally { setPending(false); }

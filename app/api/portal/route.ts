@@ -22,7 +22,7 @@ const admin: Record<string, View> = {
   applications: { table: "partner_applications", columns: ["gym_name", "contact_name", "email", "phone", "city", "status"], title: "Partnerbewerbungen" },
   gyms: { table: "gyms", columns: ["name", "city", "status"], title: "Partner-Gyms" },
   members: { table: "profiles", columns: ["full_name", "email", "role"], title: "Konten" },
-  memberships: { table: "membership_plans", columns: ["name", "price", "currency", "reward_per_visit", "max_reward", "minimum_session_minutes", "max_daily_reward", "active", "updated_at"], title: "Mitgliedschaftstarife" },
+  memberships: { table: "membership_plans", columns: ["name", "price", "currency", "reward_per_visit", "max_reward", "minimum_session_minutes", "max_daily_reward", "active", "stripe_price_id", "updated_at"], title: "Mitgliedschaftstarife" },
   rewards: { table: "rewards", columns: ["user_id", "reward_date", "amount", "currency", "status"], title: "Rewards" },
   payments: { table: "stripe_events", columns: ["event_id", "type", "status", "processed_at"], title: "Zahlungsereignisse" },
   payouts: { table: "gym_payouts", columns: ["gym_id", "period_start", "amount", "currency", "status"], title: "Gym-Auszahlungen" },

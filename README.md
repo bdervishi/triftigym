@@ -26,11 +26,14 @@ Vor dem Push Projektzuordnung prüfen. Niemals einen Reset oder das Entwicklungs
 - Admin → Members → Live-Daten: Einladungs-Wizard. Benötigt `SUPABASE_SERVICE_ROLE_KEY` ausschliesslich serverseitig. Rückkehradresse `/auth/invite` in Supabase erlauben; E-Mail-Zustellung und vollständigen Einladungsablauf vor Freigabe testen.
 - Admin → Memberships → Live-Daten: Tarife erstellen/bearbeiten. Laufende Trainings behalten ihre gespeicherte Mindestdauer. Änderungen betreffen künftige Check-ins bestehender Mitglieder; Tarifdeaktivierung verhindert solche Check-ins. Verknüpfte Stripe-Preise nicht hier umstellen.
 - Mitglied → Profil: eigenen Namen und Kontosprache bearbeiten.
-- Mitglied → Aktivität: Zugangscode und Checkout; Kamerascanner noch offen.
+- Admin → Memberships → Live-Daten: Tarif mit einem monatlichen Stripe-Preis verknüpfen (`price_…`). Der Preis wird bei Stripe geprüft (aktiv, monatlich, gleicher Betrag, gleiche Währung). Erst verknüpfte, aktive Tarife sind für Mitglieder buchbar; eine Verknüpfung wird hier nicht mehr geändert.
+- Mitglied → Home: Tarifwahl und Abo-Abschluss über Stripe Checkout. Die Mitgliedschaft wird erst durch den Stripe-Webhook aktiv. Ein zweites Abo bei laufender Mitgliedschaft wird abgewiesen.
+- Gym → QR-Check-in: rotierender Check-in-Code pro Standort für Empfang, Tablet oder Bildschirm (Vollbild). Neuer Code jede Minute, gültig drei Minuten; der vorherige Code bleibt nach einer Rotation höchstens 60 Sekunden gültig. Nur freigegebene Gyms mit aktivem Standort.
+- Mitglied → Aktivität: Der QR-Code öffnet `/member/activity?code=…` und setzt den Code ein; nach einem Login führt die Anmeldung dorthin zurück. Checkout per „Training beenden“. Ein In-App-Kamerascanner ist nicht nötig (Handykamera).
 
 ## Stripe
 
-Checkout und signierte, idempotente Webhook-Verarbeitung sind angelegt, aber noch nicht vollständig abgenommen. Benötigt werden Testschlüssel, Webhook-Secret und zugeordnete wiederkehrende Stripe-Preise in den Tarifen. Connect-Auszahlungen und weitere Billing-Abläufe sind noch offen. Keine echten Zahlungen zum Testen verwenden.
+Checkout (inklusive Tarifwahl für Mitglieder) und signierte, idempotente Webhook-Verarbeitung sind angelegt, aber noch nicht end-to-end mit Testkonten abgenommen. Den Webhook-Endpunkt `/api/stripe/webhook` in Stripe für `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` und `invoice.payment_failed` einrichten. Migration `0014_plan_stripe_link_and_qr_rotation.sql` wird für Stripe-Verknüpfung und QR-Rotation benötigt. Benötigt werden Testschlüssel, Webhook-Secret und zugeordnete wiederkehrende Stripe-Preise in den Tarifen. Connect-Auszahlungen und weitere Billing-Abläufe sind noch offen. Keine echten Zahlungen zum Testen verwenden.
 
 ## Prüfung
 
