@@ -14,6 +14,8 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 - Abo-Buchung: Stripe-Preis-Verknüpfung durch Admin (bei Stripe geprüft), Tarifwahl und Checkout für Mitglieder, Schutz vor Zweitabo. Noch nicht mit Stripe-Testkonto end-to-end geprüft.
 - Live Floor (freie Geräte): Kamera-Worker übersteht Netzwerk-, Server- und Kameraausfälle (Hintergrund-Versand mit Backoff, Stream-Neuverbindung, nur neuestes Bild wird ausgewertet); Logik-Tests `live-floor-worker/test_occupancy.py`, lokal mit Testvideo und gestörtem Server geprüft, noch nicht mit echter Kamera und YOLO-Modell. Mitglieder können nach Studio filtern (Auswahl wird gemerkt).
 - Portalabfragen: Spalten gegen echte DB geprüft. Dies belegt weder sämtliche Rollen-Grenzen noch vollständige Geschäftsabläufe.
+- Portal-Oberfläche (Admin, Gym-Partner, Mitglied): einheitliches Design mit Seitenleiste bzw. Mitglieder-App-Navigation, Kennzahlen, Dashboards und Datenansichten mit Suche, Statusfiltern, Sortierung, CSV-Export und Detailansicht; je nach Bereich Tabelle, Karten, Board oder Verlauf (Auswahl wird gemerkt). Status, Beträge und Zeiten auf Deutsch statt Rohwerten. Mit Testdaten in Browser-Screenshots (Desktop und Handy) geprüft, nicht gegen die produktive DB.
+- Admins öffnen das Portal jetzt standardmässig mit Live-Daten; die Vorführung ist ein Umschalter in der Admin-Leiste.
 - Admin-Vorführung getrennt von Live-Daten. Beispiele werden nicht in die produktive DB geschrieben.
 - Reward-Animation in der Vorführung, nicht an Live-Gamification angebunden.
 

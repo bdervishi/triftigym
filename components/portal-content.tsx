@@ -15,9 +15,10 @@ export function rendersOwnLiveData(pathname: string) {
 
 export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member"; isAdmin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
-  const [demo, setDemo] = useState(isAdmin);
+  // Live data is the default; admins switch to the presentation with sample data on purpose.
+  const [demo, setDemo] = useState(false);
   useEffect(() => {
-    try { setDemo(isAdmin && sessionStorage.getItem("trifti-presentation") !== "live"); } catch { /* Safe default: admin-only presentation. */ }
+    try { setDemo(isAdmin && sessionStorage.getItem("trifti-presentation") === "demo"); } catch { /* Safe default: live data. */ }
   }, [isAdmin]);
   function switchMode() {
     const next = !demo;
@@ -25,12 +26,10 @@ export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gy
     try { sessionStorage.setItem("trifti-presentation", next ? "demo" : "live"); } catch { /* Preference is optional. */ }
   }
   const presenting = isAdmin && demo;
+  useEffect(() => { document.body.classList.toggle("ui-presenting", presenting); return () => document.body.classList.remove("ui-presenting"); }, [presenting]);
   return <PresentationContext.Provider value={presenting}>
-    {isAdmin && <><AdminRoleSwitcher /><div className="presentation-toolbar">
-      <div><strong>{presenting ? "VORFÜHRUNG · Beispieldaten" : "LIVE · Supabase-Daten"}</strong>
-        <p>{presenting ? "Fiktive Konten und Beträge. Keine Datenbankänderungen, keine Zahlungen. Nur für Administratoren sichtbar." : "Echte Kontodaten. Deine Adminrechte bleiben auch in der Gym- und Mitgliederansicht aktiv."}</p></div>
-      <button className="button button-outline" onClick={switchMode}>{presenting ? "Live-Daten öffnen" : "Vorführung öffnen"}</button>
-    </div></>}
+    {isAdmin && <AdminRoleSwitcher presenting={presenting} onToggle={switchMode} />}
+    {presenting && <div className="ui-demo-ribbon" role="note">Vorführung · Beispieldaten</div>}
     {presenting || rendersOwnLiveData(pathname) ? children : <LiveArea area={area} />}
   </PresentationContext.Provider>;
 }

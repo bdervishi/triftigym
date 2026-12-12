@@ -18,12 +18,18 @@ describe("Presentation separation", () => {
     expect(html).not.toContain("DEMO_CONTENT");
     expect(html).not.toContain("ADMIN_SWITCHER");
   });
-  it("labels admin presentations and provides a live-data switch", () => {
+  it("opens admins on live data and offers the presentation only as an explicit switch", () => {
     const html = renderToStaticMarkup(<PortalContent area="admin" isAdmin><div>DEMO_CONTENT</div></PortalContent>);
-    expect(html).toContain("DEMO_CONTENT");
-    expect(html).toContain("Live-Daten öffnen");
+    expect(html).toContain("ADMIN_SWITCHER");
+    expect(html).toContain("LIVE_ACCOUNT_DATA");
+    expect(html).not.toContain("DEMO_CONTENT");
+  });
+  it("labels the presentation as sample data without database changes", async () => {
+    const { AdminRoleSwitcher } = await vi.importActual<typeof import("@/components/admin-role-switcher")>("@/components/admin-role-switcher");
+    const html = renderToStaticMarkup(<AdminRoleSwitcher presenting onToggle={() => undefined} />);
+    expect(html).toContain("Vorführung");
     expect(html).toContain("Keine Datenbankänderungen");
-    expect(html).not.toContain("LIVE_ACCOUNT_DATA");
+    expect(html).toContain("Live");
   });
   it("clearly distinguishes presentation points from money and health", () => {
     const html = renderToStaticMarkup(<RewardJourney visits={14} demo />);

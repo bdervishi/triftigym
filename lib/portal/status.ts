@@ -1,0 +1,81 @@
+export type Tone = "good" | "warn" | "alert" | "info" | "neutral" | "accent";
+export type StatusInfo = { label: string; tone: Tone };
+
+/** All status values the portal shows, by vocabulary. Unknown values fall back to a neutral badge. */
+const vocabularies: Record<string, Record<string, StatusInfo>> = {
+  membership: {
+    active: { label: "Aktiv", tone: "good" }, trialing: { label: "Testphase", tone: "info" }, past_due: { label: "Zahlung offen", tone: "warn" },
+    paused: { label: "Pausiert", tone: "neutral" }, cancelled: { label: "Gekündigt", tone: "alert" }, expired: { label: "Abgelaufen", tone: "neutral" },
+  },
+  checkin: {
+    checked_in: { label: "Läuft", tone: "accent" }, checked_out: { label: "Abgeschlossen", tone: "good" }, invalid: { label: "Ungültig", tone: "alert" }, cancelled: { label: "Abgelaufen", tone: "neutral" },
+  },
+  reward: {
+    pending: { label: "Vorgemerkt", tone: "info" }, available: { label: "Freigegeben", tone: "good" }, held: { label: "In Prüfung", tone: "warn" },
+    reversed: { label: "Storniert", tone: "alert" }, cancelled: { label: "Verfallen", tone: "neutral" },
+  },
+  payout: {
+    pending: { label: "Geplant", tone: "info" }, available: { label: "Bereit", tone: "accent" }, in_transit: { label: "Unterwegs", tone: "warn" },
+    paid: { label: "Ausgezahlt", tone: "good" }, failed: { label: "Fehlgeschlagen", tone: "alert" }, cancelled: { label: "Abgebrochen", tone: "neutral" },
+  },
+  gym: {
+    pending: { label: "Neu", tone: "info" }, under_review: { label: "In Prüfung", tone: "warn" }, approved: { label: "Freigegeben", tone: "good" },
+    rejected: { label: "Abgelehnt", tone: "alert" }, suspended: { label: "Gesperrt", tone: "alert" },
+  },
+  application: {
+    submitted: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
+  },
+  review: {
+    open: { label: "Offen", tone: "alert" }, reviewing: { label: "In Bearbeitung", tone: "warn" }, resolved: { label: "Erledigt", tone: "good" }, dismissed: { label: "Verworfen", tone: "neutral" },
+  },
+  severity: { low: { label: "Niedrig", tone: "neutral" }, medium: { label: "Mittel", tone: "warn" }, high: { label: "Hoch", tone: "alert" }, critical: { label: "Kritisch", tone: "alert" } },
+  stripe: { received: { label: "Empfangen", tone: "info" }, processed: { label: "Verarbeitet", tone: "good" }, failed: { label: "Fehler", tone: "alert" } },
+  role: {
+    platform_admin: { label: "Administrator", tone: "accent" }, gym_owner: { label: "Gym-Inhaber", tone: "info" }, gym_manager: { label: "Gym-Team", tone: "info" }, member: { label: "Mitglied", tone: "neutral" },
+  },
+  active: { true: { label: "Aktiv", tone: "good" }, false: { label: "Inaktiv", tone: "neutral" } },
+  fraud: { clear: { label: "Unauffällig", tone: "good" }, flagged: { label: "Markiert", tone: "warn" }, blocked: { label: "Blockiert", tone: "alert" }, review: { label: "Prüfen", tone: "warn" } },
+};
+
+export type Vocabulary = keyof typeof vocabularies;
+
+export function statusInfo(vocabulary: string, value: unknown): StatusInfo {
+  const key = String(value ?? "");
+  return vocabularies[vocabulary]?.[key] ?? { label: key ? key.replaceAll("_", " ") : "—", tone: "neutral" };
+}
+
+/** Values of a vocabulary in their natural order (used for filter chips and board columns). */
+export function statusOrder(vocabulary: string) {
+  return Object.keys(vocabularies[vocabulary] ?? {});
+}
+
+const auditActions: Record<string, string> = {
+  "plan.updated": "Tarif geändert", "plan.created": "Tarif erstellt", "plan.stripe_linked": "Stripe-Preis verknüpft",
+  "checkin.created": "Check-in erfasst", "checkin.expired": "Training abgelaufen", "checkin.completed": "Training beendet",
+  "reward.cancelled": "Reward verfallen", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
+  "partner_application.reviewed": "Bewerbung bearbeitet", "partner_application.submitted": "Bewerbung eingegangen",
+  "stripe.duplicate_subscription": "Doppeltes Stripe-Abo", "stripe.subscription_unmatched": "Stripe-Abo ohne Konto",
+};
+export function auditLabel(action: unknown) {
+  const key = String(action ?? "");
+  return auditActions[key] ?? key.replaceAll(/[._]/g, " ");
+}
+
+const stripeTypes: Record<string, string> = {
+  "customer.subscription.created": "Abo abgeschlossen", "customer.subscription.updated": "Abo geändert", "customer.subscription.deleted": "Abo beendet",
+  "customer.subscription.paused": "Abo pausiert", "customer.subscription.resumed": "Abo fortgesetzt",
+  "invoice.paid": "Rechnung bezahlt", "invoice.payment_failed": "Zahlung fehlgeschlagen", "checkout.session.completed": "Checkout abgeschlossen",
+};
+export function stripeEventLabel(type: unknown) {
+  const key = String(type ?? "");
+  return stripeTypes[key] ?? key;
+}
+
+const fraudTypes: Record<string, string> = {
+  impossible_travel: "Unmögliche Reisezeit", duplicate_device: "Gerät mehrfach genutzt", short_session_pattern: "Auffällig kurze Trainings",
+  qr_reuse: "QR-Code wiederverwendet", gps_mismatch: "Standort passt nicht", flagged_checkout: "Checkout markiert",
+};
+export function fraudTypeLabel(type: unknown) {
+  const key = String(type ?? "");
+  return fraudTypes[key] ?? key.replaceAll("_", " ");
+}

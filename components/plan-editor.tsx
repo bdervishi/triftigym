@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-export function PlanEditor({ plan, onSaved }: { plan?: Record<string, unknown>; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
+/** With `embedded` the form starts open (e.g. inside a drawer); cancelling or saving calls `onClose`. */
+export function PlanEditor({ plan, onSaved, embedded = false, onClose }: { plan?: Record<string, unknown>; onSaved: () => void; embedded?: boolean; onClose?: () => void }) {
+  const [open, setOpen] = useState(embedded);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  const [id, setId] = useState("");
+  const [id, setId] = useState(() => embedded ? String(plan?.id || crypto.randomUUID()) : "");
   const field = (name: string, label: string, value: unknown, max = 100000, step = "0.01") => <label>{label}<input type="number" name={name} min={name === "minutes" ? 1 : 0} max={max} step={step} required defaultValue={String(value ?? "")} /></label>;
   if (!open) return <button className="button button-outline" onClick={() => { setId(String(plan?.id || crypto.randomUUID())); setMessage(""); setOpen(true); }}>{plan ? "Tarif bearbeiten" : "+ Tarif erstellen"}</button>;
   return <form className="partner-form" onSubmit={async event => {
@@ -19,11 +20,11 @@ export function PlanEditor({ plan, onSaved }: { plan?: Record<string, unknown>; 
       }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setOpen(false); onSaved();
+      setOpen(false); onSaved(); onClose?.();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Speicherung fehlgeschlagen."); }
     finally { setPending(false); }
   }}>
-    <h3>{plan ? "Tarif bearbeiten" : "Neuer Tarif"}</h3>
+    {!embedded && <h3>{plan ? "Tarif bearbeiten" : "Neuer Tarif"}</h3>}
     <label>Name<input name="name" defaultValue={String(plan?.name || "")} required minLength={2} maxLength={120} /></label>
     {field("price", "Monatspreis", plan?.price)}
     {field("reward", "Reward pro gültigem Tag", plan?.reward_per_visit)}
@@ -35,6 +36,6 @@ export function PlanEditor({ plan, onSaved }: { plan?: Record<string, unknown>; 
     <p>Ein Tarif ohne Stripe-Verknüpfung ist noch nicht online buchbar. Änderungen an Stripe-Preisen benötigen einen separaten Abrechnungswechsel.</p>
     {message && <p role="alert">{message}</p>}
     <button className="button button-lime" disabled={pending}>{pending ? "Wird gespeichert …" : "Tarif speichern"}</button>
-    <button type="button" className="text-action" disabled={pending} onClick={() => setOpen(false)}>Abbrechen</button>
+    <button type="button" className="text-action" disabled={pending} onClick={() => embedded ? onClose?.() : setOpen(false)}>Abbrechen</button>
   </form>;
 }

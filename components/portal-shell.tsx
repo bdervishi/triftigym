@@ -1,24 +1,64 @@
 "use client";
 
-import { BarChart3, Building2, ChartNoAxesCombined, CreditCard, Flag, LayoutDashboard, MapPin, ReceiptText, Settings, ShieldAlert, Users, WalletCards, Camera, QrCode } from "lucide-react";
+import { BarChart3, Building2, Camera, ChevronRight, ClipboardCheck, CreditCard, Flag, LayoutDashboard, Menu, QrCode, ReceiptText, ScrollText, ShieldAlert, Store, Target, TrendingUp, Users, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { AccountActions } from "@/components/account-actions";
 import { isDemoMode } from "@/lib/demo/mode";
 
-const iconMap = { LayoutDashboard, Users, MapPin, WalletCards, ReceiptText, Settings, Building2, CreditCard, ShieldAlert, BarChart3, ChartNoAxesCombined, Flag, Camera, QrCode };
-const gymItems = [
-  ["Dashboard", "/gym", "LayoutDashboard"], ["Live Floor", "/gym/live-floor", "Camera"], ["QR-Check-in", "/gym/qr", "QrCode"], ["Check-ins", "/gym/checkins", "MapPin"], ["Members", "/gym/members", "Users"], ["Revenue", "/gym/revenue", "ChartNoAxesCombined"], ["Payouts", "/gym/payouts", "WalletCards"], ["Gym profile", "/gym/profile", "Building2"], ["Settings", "/gym/settings", "Settings"],
-] as const;
-const adminItems = [
-  ["Dashboard", "/admin", "LayoutDashboard"], ["Live Floor", "/admin/live-floor", "Camera"], ["Pitches", "/admin/pitches", "Flag"], ["Akquise & Leads", "/admin/leads", "Building2"], ["Gyms", "/admin/gyms", "Building2"], ["Members", "/admin/members", "Users"], ["Memberships", "/admin/memberships", "CreditCard"], ["Rewards", "/admin/rewards", "WalletCards"], ["Payments", "/admin/payments", "ReceiptText"], ["Payouts", "/admin/payouts", "ChartNoAxesCombined"], ["Fraud", "/admin/fraud", "ShieldAlert"], ["Analytics", "/admin/analytics", "BarChart3"], ["Settings", "/admin/settings", "Settings"],
-] as const;
+type NavItem = { label: string; href: string; icon: LucideIcon };
+type NavGroup = { label: string; items: NavItem[] };
+
+const adminNav: NavGroup[] = [
+  { label: "Überblick", items: [{ label: "Übersicht", href: "/admin", icon: LayoutDashboard }, { label: "Analytics", href: "/admin/analytics", icon: BarChart3 }, { label: "Live Floor", href: "/admin/live-floor", icon: Camera }] },
+  { label: "Partner & Mitglieder", items: [{ label: "Bewerbungen", href: "/admin/applications", icon: ClipboardCheck }, { label: "Gyms", href: "/admin/gyms", icon: Building2 }, { label: "Konten", href: "/admin/members", icon: Users }, { label: "Tarife", href: "/admin/memberships", icon: CreditCard }] },
+  { label: "Finanzen", items: [{ label: "Rewards", href: "/admin/rewards", icon: WalletCards }, { label: "Zahlungen", href: "/admin/payments", icon: ReceiptText }, { label: "Auszahlungen", href: "/admin/payouts", icon: TrendingUp }] },
+  { label: "Wachstum", items: [{ label: "Akquise & Leads", href: "/admin/leads", icon: Target }, { label: "Pitches", href: "/admin/pitches", icon: Flag }] },
+  { label: "Sicherheit", items: [{ label: "Prüffälle", href: "/admin/fraud", icon: ShieldAlert }, { label: "Systemprotokoll", href: "/admin/settings", icon: ScrollText }] },
+];
+const gymNav: NavGroup[] = [
+  { label: "Studio", items: [{ label: "Übersicht", href: "/gym", icon: LayoutDashboard }, { label: "QR-Check-in", href: "/gym/qr", icon: QrCode }, { label: "Live Floor", href: "/gym/live-floor", icon: Camera }] },
+  { label: "Mitglieder", items: [{ label: "Check-ins", href: "/gym/checkins", icon: ClipboardCheck }, { label: "Mitglieder", href: "/gym/members", icon: UsersRound }] },
+  { label: "Finanzen", items: [{ label: "Umsatz", href: "/gym/revenue", icon: TrendingUp }, { label: "Auszahlungen", href: "/gym/payouts", icon: WalletCards }] },
+  { label: "Einstellungen", items: [{ label: "Gym-Profil", href: "/gym/profile", icon: Store }, { label: "Team", href: "/gym/settings", icon: Users }] },
+];
+
+export function portalNav(kind: "gym" | "admin") { return kind === "gym" ? gymNav : adminNav; }
+
+function isActive(href: string, pathname: string, kind: string) {
+  return href === `/${kind}` ? pathname === href || pathname === `${href}/` : pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function PortalShell({ kind, children }: { kind: "gym" | "admin"; children: React.ReactNode }) {
   const pathname = usePathname();
-  const items = kind === "gym" ? gymItems : adminItems;
-  return <div className="portal"><aside className="portal-aside"><Brand href={kind === "gym" ? "/gym" : "/admin"} /><nav className="portal-nav" aria-label={`${kind} navigation`}>
-    {items.map(([label, href, icon]) => { const Icon = iconMap[icon]; const active = href === `/${kind}` ? pathname === href : pathname.startsWith(href); return <Link className={active ? "active" : ""} href={href} key={href}><Icon /><span>{label}</span></Link>; })}
-  </nav><p className="portal-bottom">{kind === "admin" ? "GYMORA PLATFORM\nOperated by Trifti GmbH" : "URBAN ATHLETICS\nPartner since 2026"}</p></aside>
-    <main className="portal-main"><header className="portal-header"><h1>{kind === "admin" ? "Gymora Platform" : "Gymora Partnerportal"}</h1><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className={`status ${isDemoMode ? "warn" : "good"}`}>{isDemoMode ? "Demo" : "Verbunden"}</span><Link href="/" className="text-link">Zur Website ↗</Link></div></header><nav className="portal-mobile-nav" aria-label="Mobile Portalnavigation">{items.map(([label, href]) => <Link key={href} href={href} className={pathname === href ? "active" : ""}>{label}</Link>)}</nav>{children}</main></div>;
+  const groups = portalNav(kind);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  const current = groups.flatMap(group => group.items.map(item => ({ ...item, group: group.label }))).find(item => isActive(item.href, pathname, kind));
+  return <div className={`ui-shell ${open ? "is-nav-open" : ""}`}>
+    <aside className="ui-side" aria-label={kind === "admin" ? "Verwaltung" : "Partnerportal"}>
+      <div className="ui-side-brand"><Brand href={kind === "gym" ? "/gym" : "/admin"} /><span className="ui-side-tag">{kind === "admin" ? "Admin" : "Partner"}</span>
+        <button className="ui-icon-button ui-side-close" onClick={() => setOpen(false)} aria-label="Menü schliessen"><X size={18} /></button></div>
+      <nav className="ui-side-nav">
+        {groups.map(group => <div key={group.label} className="ui-side-group"><p>{group.label}</p>
+          {group.items.map(item => { const Icon = item.icon; const active = isActive(item.href, pathname, kind); return <Link key={item.href} href={item.href} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}><Icon size={17} /><span>{item.label}</span></Link>; })}
+        </div>)}
+      </nav>
+      <div className="ui-side-foot">
+        <span className={`ui-env ${isDemoMode ? "is-demo" : ""}`}><i /><span className="ui-env-live">{isDemoMode ? "Demo-Modus" : "Live verbunden"}</span><span className="ui-env-presenting">Vorführung</span></span>
+        <div className="ui-side-links"><Link href="/">Website</Link><AccountActions /></div>
+        <small>Gymora · Trifti GmbH</small>
+      </div>
+    </aside>
+    <button className="ui-scrim" aria-label="Menü schliessen" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
+    <div className="ui-main">
+      <header className="ui-topbar">
+        <button className="ui-icon-button ui-menu-button" onClick={() => setOpen(true)} aria-label="Menü öffnen"><Menu size={20} /></button>
+        <nav className="ui-crumbs" aria-label="Pfad"><span>{kind === "admin" ? "Verwaltung" : "Partnerportal"}</span>{current && <><ChevronRight size={14} aria-hidden="true" /><span>{current.group}</span><ChevronRight size={14} aria-hidden="true" /><b>{current.label}</b></>}</nav>
+      </header>
+      <main className="ui-content" id="inhalt">{children}</main>
+    </div>
+  </div>;
 }

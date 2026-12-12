@@ -1,21 +1,28 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { Building2, Eye, Shield, UserRound } from "lucide-react";
 
 /** Navigation only: authorization always uses the authenticated server role. */
-export function AdminRoleSwitcher() {
+export function AdminRoleSwitcher({ presenting, onToggle }: { presenting?: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const area = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/gym") ? "gym" : "member";
-  return (
-    <aside aria-label="Admin-Testansicht" style={{ padding: "16px 24px", background: "#15241d", color: "#fff", borderBottom: "2px solid #c5f562", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-      <label htmlFor="admin-view">Admin · Ansicht wechseln</label>
-      <select id="admin-view" value={area} onChange={event => router.push(`/${event.target.value}`)} style={{ background: "#fff", color: "#15241d", padding: "10px 14px", borderRadius: 6, fontSize: 16 }}>
-        <option value="admin">Administration</option>
-        <option value="gym">Gym-Partner</option>
-        <option value="member">Mitglied</option>
-      </select>
-      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>Ansichtswechsel, kein Login als andere Person.</p>
-    </aside>
-  );
+  const views = [
+    { value: "admin", label: "Verwaltung", icon: <Shield size={14} /> },
+    { value: "gym", label: "Gym-Partner", icon: <Building2 size={14} /> },
+    { value: "member", label: "Mitglied", icon: <UserRound size={14} /> },
+  ];
+  return <aside className="ui-adminbar" aria-label="Admin-Werkzeuge">
+    <div className="ui-adminbar-group"><span className="ui-adminbar-label">Ansicht</span>
+      <div className="ui-segmented is-dark" role="radiogroup" aria-label="Ansicht wechseln">{views.map(view => <button key={view.value} type="button" role="radio" aria-checked={area === view.value} className={area === view.value ? "is-active" : ""} onClick={() => router.push(`/${view.value}`)}>{view.icon}<span>{view.label}</span></button>)}</div>
+    </div>
+    {onToggle && <div className="ui-adminbar-group"><span className="ui-adminbar-label">Daten</span>
+      <div className="ui-segmented is-dark" role="radiogroup" aria-label="Datenquelle">
+        <button type="button" role="radio" aria-checked={!presenting} className={!presenting ? "is-active" : ""} onClick={() => presenting && onToggle()}><i className="ui-live-dot" aria-hidden="true" /><span>Live</span></button>
+        <button type="button" role="radio" aria-checked={Boolean(presenting)} className={presenting ? "is-active" : ""} onClick={() => !presenting && onToggle()}><Eye size={14} /><span>Vorführung</span></button>
+      </div>
+    </div>}
+    <p className="ui-adminbar-note">{presenting ? "Vorführung mit fiktiven Beispieldaten. Keine Datenbankänderungen, keine Zahlungen." : "Echte Daten. Ansichtswechsel ist kein Login als andere Person."}</p>
+  </aside>;
 }
