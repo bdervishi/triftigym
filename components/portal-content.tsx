@@ -8,6 +8,11 @@ import { LiveArea } from "@/components/live-area";
 const PresentationContext = createContext(false);
 export function usePresentation() { return useContext(PresentationContext); }
 
+/** Pages that load their own live data and must render instead of the generic table view. */
+export function rendersOwnLiveData(pathname: string) {
+  return ["/admin/pitches", "/admin/leads"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname);
+}
+
 export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member"; isAdmin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const [demo, setDemo] = useState(isAdmin);
@@ -26,6 +31,6 @@ export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gy
         <p>{presenting ? "Fiktive Konten und Beträge. Keine Datenbankänderungen, keine Zahlungen. Nur für Administratoren sichtbar." : "Echte Kontodaten. Deine Adminrechte bleiben auch in der Gym- und Mitgliederansicht aktiv."}</p></div>
       <button className="button button-outline" onClick={switchMode}>{presenting ? "Live-Daten öffnen" : "Vorführung öffnen"}</button>
     </div></>}
-    {presenting || ["/admin/pitches", "/admin/leads"].includes(pathname) ? children : <LiveArea area={area} />}
+    {presenting || rendersOwnLiveData(pathname) ? children : <LiveArea area={area} />}
   </PresentationContext.Provider>;
 }

@@ -28,6 +28,7 @@ export const demoActivity = [
 export const memberNav = [
   { href: "/member", label: "Home", icon: "Home" },
   { href: "/member/gyms", label: "Gyms", icon: "MapPin" },
+  { href: "/member/live-floor", label: "Live Floor", icon: "Camera" },
   { href: "/member/activity", label: "Activity", icon: "Activity" },
   { href: "/member/rewards", label: "Rewards", icon: "WalletCards" },
   { href: "/member/profile", label: "Profile", icon: "UserRound" },

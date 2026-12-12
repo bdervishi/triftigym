@@ -1,11 +1,11 @@
 "use client";
 
-import { Activity, Home, MapPin, UserRound, WalletCards } from "lucide-react";
+import { Activity, Camera, Home, MapPin, UserRound, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memberNav } from "@/lib/demo/data";
 
-const icons = { Home, MapPin, Activity, WalletCards, UserRound };
+const icons = { Home, MapPin, Camera, Activity, WalletCards, UserRound };
 
 export function MemberNav() {
   const pathname = usePathname();

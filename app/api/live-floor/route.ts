@@ -38,9 +38,11 @@ export async function GET() {
     ]);
     const now = Date.now();
     const devices = (data ?? []).map((device) => {
-      const camera = Array.isArray(device.gym_cameras) ? device.gym_cameras[0] : device.gym_cameras;
+      const { gym_cameras: cameraJoin, gyms: gymJoin, ...rest } = device;
+      const camera = Array.isArray(cameraJoin) ? cameraJoin[0] : cameraJoin;
+      const gym = Array.isArray(gymJoin) ? gymJoin[0] : gymJoin;
       const fresh = Boolean(camera?.enabled && camera.last_seen_at && now - Date.parse(camera.last_seen_at) < 20_000);
-      return { ...device, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null };
+      return { ...rest, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null, gym: gym ? { name: gym.name, city: gym.city } : null };
     });
     return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
