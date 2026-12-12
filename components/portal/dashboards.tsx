@@ -143,6 +143,7 @@ export function GymDashboard() {
         <div className="ui-quick-list">
           <QuickLink href="/gym/qr" icon={<QrCode size={18} />} title="QR-Check-in" text="Code am Empfang anzeigen" />
           <QuickLink href="/gym/live-floor" icon={<Camera size={18} />} title="Live Floor" text="Freie und belegte Geräte" />
+          <QuickLink href="/gym/usage" icon={<Activity size={18} />} title="Geräte-Auslastung" text="Spitzenzeiten und gefragte Geräte" />
           <QuickLink href="/gym/members" icon={<UserPlus size={18} />} title="Mitglieder" text={`${formatNumber(uniqueMembers)} aktiv in 30 Tagen`} />
           <QuickLink href="/gym/payouts" icon={<WalletCards size={18} />} title="Auszahlungen" text={next ? `${formatMoney(next.amount, next.currency)} geplant` : "Übersicht"} />
         </div>

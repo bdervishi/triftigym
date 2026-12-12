@@ -34,6 +34,7 @@ const vocabularies: Record<string, Record<string, StatusInfo>> = {
     platform_admin: { label: "Administrator", tone: "accent" }, gym_owner: { label: "Gym-Inhaber", tone: "info" }, gym_manager: { label: "Gym-Team", tone: "info" }, member: { label: "Mitglied", tone: "neutral" },
   },
   active: { true: { label: "Aktiv", tone: "good" }, false: { label: "Inaktiv", tone: "neutral" } },
+  device: { available: { label: "Frei", tone: "good" }, occupied: { label: "Belegt", tone: "info" }, clearing: { label: "Wird frei", tone: "warn" }, offline: { label: "Keine Kameradaten", tone: "neutral" } },
   fraud: { clear: { label: "Unauffällig", tone: "good" }, flagged: { label: "Markiert", tone: "warn" }, blocked: { label: "Blockiert", tone: "alert" }, review: { label: "Prüfen", tone: "warn" } },
 };
 

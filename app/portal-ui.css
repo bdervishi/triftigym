@@ -493,3 +493,27 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
   .ui-chips button { flex: none; }
   .ui-adminbar { padding: 10px 12px; gap: 8px 14px; }
 }
+
+/* ---------- device usage (Auslastung) ---------- */
+.ui-heatmap-wrap { overflow-x: auto; }
+.ui-heatmap { display: grid; gap: 3px; min-width: 520px; align-items: center; }
+.ui-heatmap-hour { font-size: 10.5px; color: var(--ui-faint); text-align: left; font-variant-numeric: tabular-nums; height: 14px; }
+.ui-heatmap-day { font-size: 12px; font-weight: 620; color: var(--ui-muted); }
+.ui-heatmap-cell { --load: 0; display: block; height: 24px; border-radius: 5px;
+  background: color-mix(in srgb, var(--ui-teal) calc(8% + var(--load) * 92%), #eef7f3);
+  box-shadow: inset 0 0 0 1px rgba(23, 33, 42, .03); transition: transform .12s; }
+.ui-heatmap-cell:hover { transform: scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ui-teal); position: relative; z-index: 1; }
+.ui-heatmap-cell.is-empty { background: repeating-linear-gradient(135deg, var(--ui-line-2) 0 4px, #f8f9f8 4px 8px); }
+.ui-heatmap-legend { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--ui-muted); }
+.ui-heatmap-legend i { width: 120px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--ui-teal) 8%, #eef7f3), var(--ui-teal)); }
+.ui-heatmap-legend em { margin-left: auto; font-style: normal; color: var(--ui-faint); }
+.ui-load { display: inline-grid; grid-template-columns: 90px auto; align-items: center; gap: 10px; }
+.ui-load b { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 40px; }
+.ui-note { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: var(--ui-info-bg); color: #1f3f78; font-size: 13.5px; line-height: 1.5; }
+.ui-note svg { flex: none; margin-top: 2px; }
+.ui-footnote { margin: 14px 2px 0; font-size: 12.5px; color: var(--ui-muted); line-height: 1.5; max-width: 820px; }
+.ui-page > .ui-card + .ui-card { margin-top: 16px; }
+.lf-device-hint { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ui-teal-ink, #087462); font-weight: 600; }
+.lf-device-hint.is-busy { color: #a86a12; }
+@media (max-width: 640px) { .ui-load { grid-template-columns: 60px auto; } .ui-heatmap-legend em { display: none; } }
+.ui-subhead { margin: 22px 0 12px; padding-top: 16px; border-top: 1px solid var(--ui-line-2); font-size: 14px; font-weight: 650; }

@@ -25,7 +25,7 @@ function validToken(request: Request) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -44,7 +44,13 @@ export async function GET() {
       const fresh = Boolean(camera?.enabled && camera.last_seen_at && now - Date.parse(camera.last_seen_at) < 20_000);
       return { ...rest, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null, gym: gym ? { name: gym.name, city: gym.city } : null };
     });
-    return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
+    // Typical load per hour (aggregated over 4 weeks). Optional: missing before migration 0017, then simply left out.
+    let forecast: Record<string, { hour: number; load: number }[]> = {};
+    if (new URL(request.url).searchParams.get("forecast") === "1") {
+      const { data: typical, error: forecastError } = await supabase.rpc("device_busy_forecast");
+      if (!forecastError && typical && typeof typical === "object") forecast = typical as typeof forecast;
+    }
+    return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], forecast, source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("live floor query failed", error);
     return NextResponse.json({ error: "live_floor_unavailable" }, { status: 503 });
