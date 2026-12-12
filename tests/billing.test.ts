@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "./helpers/supabase-mock";
+import { stripePriceMismatch } from "@/lib/domain/billing";
+
+const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn() }));
+vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
+vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create } }, prices: { retrieve: stripe.retrieve } }) }));
+import { POST as checkout } from "@/app/api/billing/checkout/route";
+import { POST as link } from "@/app/api/admin/plans/stripe-link/route";
+
+const planId = "a0bce1a3-8080-4d6a-a6d0-f45ff642a780";
+const monthly = { active: true, type: "recurring", currency: "chf", unit_amount: 15000, recurring: { interval: "month", interval_count: 1 } };
+const post = (path: string, body: unknown, origin = "https://gymora.example") => new Request(`https://gymora.example${path}`, { method: "POST", headers: { origin }, body: JSON.stringify(body) });
+
+beforeEach(() => {
+  db.reset(); stripe.create.mockReset(); stripe.retrieve.mockReset();
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example/");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("Stripe price verification", () => {
+  it("accepts an active monthly price with the plan's amount and currency", () => {
+    expect(stripePriceMismatch(monthly, { price: "150.00", currency: "CHF" })).toBeNull();
+  });
+  it("rejects inactive, one-off, yearly, wrong-currency and wrong-amount prices", () => {
+    expect(stripePriceMismatch({ ...monthly, active: false }, { price: 150, currency: "CHF" })).toMatch(/nicht aktiv/);
+    expect(stripePriceMismatch({ ...monthly, type: "one_time", recurring: null }, { price: 150, currency: "CHF" })).toMatch(/wiederkehrend/);
+    expect(stripePriceMismatch({ ...monthly, recurring: { interval: "year", interval_count: 1 } }, { price: 150, currency: "CHF" })).toMatch(/monatlich/);
+    expect(stripePriceMismatch({ ...monthly, currency: "eur" }, { price: 150, currency: "CHF" })).toMatch(/Währung/);
+    expect(stripePriceMismatch({ ...monthly, unit_amount: 14900 }, { price: 150, currency: "CHF" })).toMatch(/Betrag/);
+  });
+});
+
+describe("Membership checkout", () => {
+  it("refuses to start without the public app address or Stripe key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(503);
+    expect(stripe.create).not.toHaveBeenCalled();
+  });
+  it("rejects cross-origin requests and anonymous users", async () => {
+    expect((await checkout(post("/api/billing/checkout", { planId }, "https://evil.example"))).status).toBe(403);
+    db.user = null;
+    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(401);
+  });
+  it("does not sell a second subscription to a member with a current membership", async () => {
+    db.tables.memberships = { data: [{ id: "m-1" }], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(409);
+    expect(stripe.create).not.toHaveBeenCalled();
+  });
+  it("does not offer plans without a Stripe price", async () => {
+    db.tables.memberships = { data: [], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: null }, error: null };
+    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(409);
+  });
+  it("creates a subscription checkout carrying user and plan for the webhook", async () => {
+    db.tables.memberships = { data: [], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+    stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/1" });
+    const response = await checkout(post("/api/billing/checkout", { planId }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: "https://checkout.stripe.test/s/1" });
+    const session = stripe.create.mock.calls[0][0];
+    expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1" } } });
+  });
+});
+
+describe("Linking plans to Stripe prices", () => {
+  const body = { planId, stripePriceId: "price_123456789" };
+  it("is limited to platform admins", async () => {
+    for (const role of ["member", "gym_owner", "gym_manager"]) {
+      db.role = role;
+      expect((await link(post("/api/admin/plans/stripe-link", body))).status).toBe(403);
+    }
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+  it("rejects prices that do not match the plan", async () => {
+    db.role = "platform_admin";
+    db.tables.membership_plans = { data: { price: 150, currency: "CHF", stripe_price_id: null }, error: null };
+    stripe.retrieve.mockResolvedValue({ ...monthly, unit_amount: 9900 });
+    const response = await link(post("/api/admin/plans/stripe-link", body));
+    expect(response.status).toBe(422);
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+  it("rejects unknown prices and malformed ids", async () => {
+    db.role = "platform_admin";
+    db.tables.membership_plans = { data: { price: 150, currency: "CHF", stripe_price_id: null }, error: null };
+    stripe.retrieve.mockRejectedValue(new Error("No such price"));
+    expect((await link(post("/api/admin/plans/stripe-link", body))).status).toBe(422);
+    expect((await link(post("/api/admin/plans/stripe-link", { planId, stripePriceId: "prod_123456789" }))).status).toBe(400);
+  });
+  it("links a verified price through the audited database function", async () => {
+    db.role = "platform_admin";
+    db.tables.membership_plans = { data: { price: 150, currency: "CHF", stripe_price_id: null }, error: null };
+    stripe.retrieve.mockResolvedValue(monthly);
+    expect((await link(post("/api/admin/plans/stripe-link", body))).status).toBe(200);
+    expect(db.rpc).toHaveBeenCalledWith("admin_link_stripe_price", { p_plan_id: planId, p_price_id: "price_123456789" });
+  });
+});

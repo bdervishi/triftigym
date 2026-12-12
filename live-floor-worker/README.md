@@ -24,10 +24,21 @@ For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed
 
 Copy `compose.example.yaml` to `compose.yaml`, create `zones/cardio.json` and `zones/strength.json` from each camera's downloaded worker configuration, then set `GYMORA_API_URL`, `LIVE_FLOOR_INGEST_TOKEN`, `CAMERA_CARDIO_RTSP_URL`, and `CAMERA_STRENGTH_RTSP_URL` in the host environment (or a protected, untracked `.env`). Start both independent workers with `docker compose -f compose.yaml up -d --build`. Each camera has its own stream, camera ID, heartbeat, and device zones; they share only the local model cache.
 
+## Reliability
+
+- Network errors, timeouts and server errors never stop the worker. It keeps analysing and sends the newest state in the background, retrying every 2, 4, 8 and at most 15 seconds. A rejected token (401), a disabled camera (403) or an outdated zone file (400) is logged once and retried every 60 seconds.
+- Only the newest camera frame is analysed (`--max-fps`, default 5), so the shown state does not lag behind a slow CPU. A stalled RTSP stream is reopened automatically. Smaller `--imgsz` values (e.g. 480) reduce CPU load further.
+- While no fresh frame is analysed, nothing is sent, so Gymora shows the camera as offline after 20 seconds instead of an outdated state.
+- `GYMORA_API_URL` must use `https://` (only `http://localhost` is allowed for local tests), so the ingest token is never sent unencrypted.
+- The zone file is checked at start (UUIDs, no duplicate devices, normalised points). Download it again after changing zones in Gymora.
+- `SIGTERM` (e.g. `docker compose down`) stops the worker cleanly.
+
+Logic tests without camera, model or network: `python -m unittest test_occupancy`.
+
 ## Important behavior
 
 - Detection class is person (COCO class 0); zone polygons identify individual machines.
-- A person in a zone marks it occupied. After they leave, it remains `clearing` for the configured grace period, then becomes `available`.
+- A person in a zone marks it occupied. Short detection gaps up to `--leave-seconds` (default 3) are ignored. After that the device is `clearing` for `--grace-seconds` (default 12), then `available`. If the person comes back while it is clearing, the session continues.
 - `confidence` is the configured detector threshold, not a calibrated per-zone occupancy probability.
 - Validate camera angle, occlusion, and polygon placement at each site before relying on the display.
 - Ultralytics distributes its models under AGPL-3.0; review licensing for commercial deployment before shipping the worker.

@@ -9,22 +9,27 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 - Gym-Wizard: Gym + erster Standort + Audit in einer Transaktion; Wiederholschutz und Admin-Grenze mit Rollback-Test geprüft.
 - Mitglieder-Wizard: Einladungs-API und Passwort-Einrichtung. Noch KEIN erfolgreicher Einladungs-End-to-End-Test; Serverschlüssel fehlt.
 - Tarifverwaltung: Preis, Reward, Monatslimit, Mindestdauer, Währung, Aktivierung; Audit und konkurrierende Änderungen berücksichtigt. Ein Geld-Reward pro Tag bleibt derzeit feste Sicherheitsregel.
-- Check-in/Checkout-RPC: QR-Tokenprüfung, Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger. Kamera und Gym-QR-Oberfläche fehlen.
+- Check-in/Checkout-RPC: QR-Tokenprüfung bei Check-in und Checkout (gleicher Standort), Mitgliedschaft, Monatsbudget, Tageslimit, gespeicherte Mindestdauer, Ledger. Zu kurze Trainings verfallen ohne Prüffall, offene Trainings enden nach 5 Stunden ohne Reward, kein zweiter offener Check-in (Datenbanktest `reward_gaps_rollback.sql`).
+- Gym-QR-Anzeige (`/gym/qr`): rotierende Codes je Standort mit 60 Sekunden Übergangszeit, Vollbild; Scan per Handykamera öffnet den Check-in mit eingesetztem Code. Lokal mit Datenbanktest geprüft, noch nicht mit echten Geräten im Gym.
+- Abo-Buchung: Stripe-Preis-Verknüpfung durch Admin (bei Stripe geprüft), Tarifwahl und Checkout für Mitglieder, Schutz vor Zweitabo. Noch nicht mit Stripe-Testkonto end-to-end geprüft.
+- Live Floor (freie Geräte): Kamera-Worker übersteht Netzwerk-, Server- und Kameraausfälle (Hintergrund-Versand mit Backoff, Stream-Neuverbindung, nur neuestes Bild wird ausgewertet); Logik-Tests `live-floor-worker/test_occupancy.py`, lokal mit Testvideo und gestörtem Server geprüft, noch nicht mit echter Kamera und YOLO-Modell. Mitglieder können nach Studio filtern (Auswahl wird gemerkt).
 - Portalabfragen: Spalten gegen echte DB geprüft. Dies belegt weder sämtliche Rollen-Grenzen noch vollständige Geschäftsabläufe.
+- Portal-Oberfläche (Admin, Gym-Partner, Mitglied): einheitliches Design mit Seitenleiste bzw. Mitglieder-App-Navigation, Kennzahlen, Dashboards und Datenansichten mit Suche, Statusfiltern, Sortierung, CSV-Export und Detailansicht; je nach Bereich Tabelle, Karten, Board oder Verlauf (Auswahl wird gemerkt). Status, Beträge und Zeiten auf Deutsch statt Rohwerten. Mit Testdaten in Browser-Screenshots (Desktop und Handy) geprüft, nicht gegen die produktive DB.
+- Admins öffnen das Portal jetzt standardmässig mit Live-Daten; die Vorführung ist ein Umschalter in der Admin-Leiste.
 - Admin-Vorführung getrennt von Live-Daten. Beispiele werden nicht in die produktive DB geschrieben.
 - Reward-Animation in der Vorführung, nicht an Live-Gamification angebunden.
 
 ## Noch zu implementieren oder wesentlich zu vervollständigen
 
-1. **Member-Kernablauf:** echte gestaltete Dashboard-KPIs und Wallet-Summen, Tarifauswahl mit Checkout, QR-Kamera und Rückmeldung nach serverseitiger Rewardfreigabe.
+1. **Member-Kernablauf:** echte gestaltete Dashboard-KPIs und Wallet-Summen, Rückmeldung nach serverseitiger Rewardfreigabe; Abo-Verwaltung (Kündigung, Zahlungsmittel) über das Stripe-Kundenportal.
 2. **Gyms:** Betreiber-/Teamzuweisung, Bearbeitung/Freigabe/Sperrung, vollständiges Partner-Onboarding inklusive Verifikation, Vertragsstatus und Auszahlungsinformationen.
-3. **QR:** tatsächliche Erzeugung und Rotation, Vollbildanzeige, Scanner mit Berechtigungs-/Fehlerbehandlung, Missbrauchsschutz.
+3. **QR:** Test mit echten Geräten am Empfang; Weitergabe eines Codes per Foto innerhalb seiner Gültigkeit (max. 3 Minuten) ist nicht ausgeschlossen.
 4. **Marketplace:** echte Detailseiten, Bilder/Storage, Ausstattung, Öffnungszeiten, Bewertungen, Filter, austauschbarer Kartenadapter.
-5. **Payments:** Checkout/Webhook-Grundgerüst vorhanden; vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
+5. **Payments:** Checkout und Webhook-Synchronisation vorhanden (Reihenfolge, Tarifwechsel, neue API-Payloads und Doppel-Abos abgesichert, Migration 0016); vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
 6. **Admin:** echte KPI-Aggregation, Mitglieder-Sperrung, Membership-Verwaltung, nachvollziehbare manuelle Ledger-Korrekturen, Fraud-Entscheidungen, CMS/Globaleinstellungen.
 7. **Rewards:** erweiterte Fraud-Regeln, korrekt berechnete Streaks, Badge-/Challenge-Architektur, dynamische Kampagnen/Off-Peak-Konfiguration.
 8. **Notifications:** Ereignisverarbeitung und tatsächliche E-Mail-/Push-Zustellung.
-9. **Security:** umfassende tenantübergreifende RLS-Tests, Rate-Limits, Finanzprüfung, Wiederholung/Parallelität und Webhook-Reihenfolge.
+9. **Security:** umfassende tenantübergreifende RLS-Tests, Rate-Limits, Finanzprüfung, Wiederholung/Parallelität.
 10. **Produktqualität:** DE/EN durchgängig, Datenschutzexport/Löschworkflow, editierbare Rechtstexte, SEO/öffentliche Gym-Seiten, mobile E2E- und Accessibility-Prüfung, Performance-Messung.
 11. **Lieferung:** GitHub-Push und Auto-Deploy-Verbindung sind noch nicht bestätigt; Präsentationen sind noch nicht im ursprünglich gewünschten Umfang ausgebaut.
 

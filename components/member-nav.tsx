@@ -1,19 +1,20 @@
 "use client";
 
-import { Activity, Home, MapPin, UserRound, WalletCards } from "lucide-react";
+import { Activity, Camera, Home, MapPin, UserRound, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memberNav } from "@/lib/demo/data";
 
-const icons = { Home, MapPin, Activity, WalletCards, UserRound };
+const icons = { Home, MapPin, Camera, Activity, WalletCards, UserRound };
 
-export function MemberNav() {
+/** "bottom" is the thumb bar on phones, "top" the inline navigation on wider screens. */
+export function MemberNav({ variant = "bottom" }: { variant?: "bottom" | "top" }) {
   const pathname = usePathname();
-  return <nav className="bottom-nav" aria-label="Member navigation"><div className="bottom-nav-inner">
-    {memberNav.map((item) => {
-      const Icon = icons[item.icon as keyof typeof icons];
-      const active = item.href === "/member" ? pathname === item.href : pathname.startsWith(item.href);
-      return <Link href={item.href} className={`nav-item ${active ? "active" : ""}`} key={item.href}><Icon /><span>{item.label}</span></Link>;
-    })}
-  </div></nav>;
+  const links = memberNav.map((item) => {
+    const Icon = icons[item.icon as keyof typeof icons];
+    const active = item.href === "/member" ? pathname === item.href : pathname.startsWith(item.href);
+    return <Link href={item.href} className={`mx-nav-item ${active ? "is-active" : ""}`} aria-current={active ? "page" : undefined} key={item.href}><Icon /><span>{item.label}</span></Link>;
+  });
+  if (variant === "top") return <nav className="mx-nav-top" aria-label="Mitgliederbereich">{links}</nav>;
+  return <nav className="mx-nav-bottom" aria-label="Mitgliederbereich"><div>{links}</div></nav>;
 }

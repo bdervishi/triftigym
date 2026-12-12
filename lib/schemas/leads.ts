@@ -22,7 +22,7 @@ export const leadFields = z.object({
 }).strict();
 export const createLeadSchema = leadFields;
 export const updateLeadSchema = leadFields.extend({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_updated_at: z.string().datetime({ offset: true }),
   mark_contacted: z.boolean().optional().default(false),
 }).strict().refine(value => !value.mark_contacted || value.status === "contacted", "Kontakt kann nur mit Status Kontaktiert gespeichert werden.");

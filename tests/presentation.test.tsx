@@ -1,27 +1,35 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { PortalContent } from "@/components/portal-content";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PortalContent, rendersOwnLiveData } from "@/components/portal-content";
 import { RewardJourney } from "@/components/reward-journey";
 
 vi.stubGlobal("React", React);
-vi.mock("next/navigation", () => ({ usePathname: () => "/member", useRouter: () => ({ push: vi.fn() }) }));
+let pathname = "/member";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/live-area", () => ({ LiveArea: () => <div>LIVE_ACCOUNT_DATA</div> }));
 vi.mock("@/components/admin-role-switcher", () => ({ AdminRoleSwitcher: () => <div>ADMIN_SWITCHER</div> }));
 
 describe("Presentation separation", () => {
+  afterEach(() => { pathname = "/member"; });
   it("does not expose the presentation or switcher to ordinary members", () => {
     const html = renderToStaticMarkup(<PortalContent area="member" isAdmin={false}><div>DEMO_CONTENT</div></PortalContent>);
     expect(html).toContain("LIVE_ACCOUNT_DATA");
     expect(html).not.toContain("DEMO_CONTENT");
     expect(html).not.toContain("ADMIN_SWITCHER");
   });
-  it("labels admin presentations and provides a live-data switch", () => {
+  it("opens admins on live data and offers the presentation only as an explicit switch", () => {
     const html = renderToStaticMarkup(<PortalContent area="admin" isAdmin><div>DEMO_CONTENT</div></PortalContent>);
-    expect(html).toContain("DEMO_CONTENT");
-    expect(html).toContain("Live-Daten öffnen");
+    expect(html).toContain("ADMIN_SWITCHER");
+    expect(html).toContain("LIVE_ACCOUNT_DATA");
+    expect(html).not.toContain("DEMO_CONTENT");
+  });
+  it("labels the presentation as sample data without database changes", async () => {
+    const { AdminRoleSwitcher } = await vi.importActual<typeof import("@/components/admin-role-switcher")>("@/components/admin-role-switcher");
+    const html = renderToStaticMarkup(<AdminRoleSwitcher presenting onToggle={() => undefined} />);
+    expect(html).toContain("Vorführung");
     expect(html).toContain("Keine Datenbankänderungen");
-    expect(html).not.toContain("LIVE_ACCOUNT_DATA");
+    expect(html).toContain("Live");
   });
   it("clearly distinguishes presentation points from money and health", () => {
     const html = renderToStaticMarkup(<RewardJourney visits={14} demo />);
@@ -29,5 +37,17 @@ describe("Presentation separation", () => {
     expect(html).toContain("keine Gesundheitsmessung");
     expect(html).toContain("kein Geldguthaben");
     expect(html).toContain("Animation vorführen");
+  });
+  it("renders the Live Floor page for ordinary members and gym staff instead of the generic table", () => {
+    for (const [area, path] of [["member", "/member/live-floor"], ["gym", "/gym/live-floor"], ["admin", "/admin/live-floor"]] as const) {
+      pathname = path;
+      const html = renderToStaticMarkup(<PortalContent area={area} isAdmin={false}><div>LIVE_FLOOR_BOARD</div></PortalContent>);
+      expect(html).toContain("LIVE_FLOOR_BOARD");
+      expect(html).not.toContain("LIVE_ACCOUNT_DATA");
+    }
+  });
+  it("keeps all other portal pages on live account data", () => {
+    for (const path of ["/member", "/member/rewards", "/gym/checkins", "/admin/gyms", "/member/live-floor-extra"]) expect(rendersOwnLiveData(path)).toBe(false);
+    for (const path of ["/admin/leads", "/admin/pitches", "/member/live-floor", "/gym/live-floor/"]) expect(rendersOwnLiveData(path)).toBe(true);
   });
 });

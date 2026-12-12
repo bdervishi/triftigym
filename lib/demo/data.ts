@@ -26,11 +26,12 @@ export const demoActivity = [
 ];
 
 export const memberNav = [
-  { href: "/member", label: "Home", icon: "Home" },
+  { href: "/member", label: "Start", icon: "Home" },
   { href: "/member/gyms", label: "Gyms", icon: "MapPin" },
-  { href: "/member/activity", label: "Activity", icon: "Activity" },
-  { href: "/member/rewards", label: "Rewards", icon: "WalletCards" },
-  { href: "/member/profile", label: "Profile", icon: "UserRound" },
+  { href: "/member/live-floor", label: "Geräte", icon: "Camera" },
+  { href: "/member/activity", label: "Trainings", icon: "Activity" },
+  { href: "/member/rewards", label: "Wallet", icon: "WalletCards" },
+  { href: "/member/profile", label: "Profil", icon: "UserRound" },
 ];
 
 export const gymMetrics = [

@@ -5,16 +5,16 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 const ingestSchema = z.object({
-  camera_id: z.string().uuid(),
+  camera_id: z.guid(),
   observations: z.array(z.object({
-    device_id: z.string().uuid(),
+    device_id: z.guid(),
     occupancy: z.enum(["available", "occupied", "clearing", "offline"]),
     confidence: z.number().min(0).max(1).optional(),
     occupied_since: z.string().datetime().nullable().optional(),
   })).max(100),
 });
-const cameraSchema = z.object({ gym_id: z.string().uuid(), name: z.string().trim().min(2).max(100), source_kind: z.enum(["rtsp", "file_demo"]).default("rtsp") });
-const deviceSchema = z.object({ gym_id: z.string().uuid(), camera_id: z.string().uuid(), name: z.string().trim().min(2).max(100), category: z.string().trim().min(2).max(40), zone_polygon: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(30) });
+const cameraSchema = z.object({ gym_id: z.guid(), name: z.string().trim().min(2).max(100), source_kind: z.enum(["rtsp", "file_demo"]).default("rtsp") });
+const deviceSchema = z.object({ gym_id: z.guid(), camera_id: z.guid(), name: z.string().trim().min(2).max(100), category: z.string().trim().min(2).max(40), zone_polygon: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(30) });
 
 function validToken(request: Request) {
   const expected = process.env.LIVE_FLOOR_INGEST_TOKEN;
@@ -38,9 +38,11 @@ export async function GET() {
     ]);
     const now = Date.now();
     const devices = (data ?? []).map((device) => {
-      const camera = Array.isArray(device.gym_cameras) ? device.gym_cameras[0] : device.gym_cameras;
+      const { gym_cameras: cameraJoin, gyms: gymJoin, ...rest } = device;
+      const camera = Array.isArray(cameraJoin) ? cameraJoin[0] : cameraJoin;
+      const gym = Array.isArray(gymJoin) ? gymJoin[0] : gymJoin;
       const fresh = Boolean(camera?.enabled && camera.last_seen_at && now - Date.parse(camera.last_seen_at) < 20_000);
-      return { ...device, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null };
+      return { ...rest, occupancy: fresh ? device.occupancy : "offline", camera_online: fresh, camera: camera ? { id: camera.id, name: camera.name } : null, gym: gym ? { name: gym.name, city: gym.city } : null };
     });
     return NextResponse.json({ devices, gyms: gyms ?? [], cameras: cameras ?? [], source: "supabase" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -52,6 +54,7 @@ export async function GET() {
 // Camera worker sends only anonymous zone occupancy, never frames or person identifiers.
 export async function POST(request: Request) {
   if (!request.headers.get("authorization")) {
+    if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
