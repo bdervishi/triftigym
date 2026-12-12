@@ -47,7 +47,7 @@ describe("Presentation separation", () => {
     }
   });
   it("keeps all other portal pages on live account data", () => {
-    for (const path of ["/member", "/member/rewards", "/gym/checkins", "/admin/gyms", "/member/live-floor-extra"]) expect(rendersOwnLiveData(path)).toBe(false);
-    for (const path of ["/admin/leads", "/admin/pitches", "/member/live-floor", "/gym/live-floor/"]) expect(rendersOwnLiveData(path)).toBe(true);
+    for (const path of ["/member", "/member/rewards", "/gym/checkins", "/admin/gyms", "/member/live-floor-extra", "/member/zones", "/gym/zones/extra"]) expect(rendersOwnLiveData(path)).toBe(false);
+    for (const path of ["/admin/leads", "/admin/pitches", "/member/live-floor", "/gym/live-floor/", "/gym/zones", "/admin/display", "/gym/usage"]) expect(rendersOwnLiveData(path)).toBe(true);
   });
 });

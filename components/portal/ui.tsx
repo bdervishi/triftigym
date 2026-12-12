@@ -35,8 +35,8 @@ export function Sparkline({ values }: { values: number[] }) {
 }
 
 /** Simple accessible bar chart; labels are shown sparsely so dense series stay readable. */
-export function BarChart({ data, height = 160, format = (value: number) => String(value), labelEvery = 1, highlightLast = true }: { data: { label: string; value: number; title?: string }[]; height?: number; format?: (value: number) => string; labelEvery?: number; highlightLast?: boolean }) {
-  const max = Math.max(1, ...data.map(item => item.value));
+export function BarChart({ data, height = 160, format = (value: number) => String(value), labelEvery = 1, highlightLast = true, max: fixedMax }: { data: { label: string; value: number; title?: string }[]; height?: number; format?: (value: number) => string; labelEvery?: number; highlightLast?: boolean; max?: number }) {
+  const max = fixedMax ?? Math.max(1, ...data.map(item => item.value));
   return <div className="ui-bars" style={{ height }} role="img" aria-label={data.map(item => `${item.title ?? item.label}: ${format(item.value)}`).join(", ")}>
     {data.map((item, index) => <div key={index} className={`ui-bar ${highlightLast && index === data.length - 1 ? "is-current" : ""}`} title={`${item.title ?? item.label}: ${format(item.value)}`}>
       <span className="ui-bar-fill" style={{ height: `${Math.max(item.value ? 4 : 0, (item.value / max) * 100)}%` }} />
@@ -46,8 +46,8 @@ export function BarChart({ data, height = 160, format = (value: number) => Strin
 }
 
 /** Horizontal ranking bars (e.g. check-ins per gym). */
-export function RankList({ items, format = (value: number) => String(value) }: { items: { label: string; value: number; sub?: string }[]; format?: (value: number) => string }) {
-  const max = Math.max(1, ...items.map(item => item.value));
+export function RankList({ items, format = (value: number) => String(value), max: fixedMax }: { items: { label: string; value: number; sub?: string }[]; format?: (value: number) => string; max?: number }) {
+  const max = fixedMax ?? Math.max(1, ...items.map(item => item.value));
   if (!items.length) return <p className="ui-muted">Noch keine Daten.</p>;
   return <ol className="ui-rank">{items.map(item => <li key={item.label}><div><b>{item.label}</b>{item.sub && <small>{item.sub}</small>}</div><span className="ui-rank-track"><i style={{ width: `${(item.value / max) * 100}%` }} /></span><em>{format(item.value)}</em></li>)}</ol>;
 }

@@ -5,20 +5,26 @@ The worker uses Ultralytics person detection and Supervision ByteTrack to estima
 ## Setup
 
 1. Apply `supabase/migrations/0012_live_floor.sql` (already applied in this environment per operator confirmation).
-2. Create an enabled `gym_cameras` row and matching `gym_devices` rows. Set each device's `camera_id` to that camera. Store zone polygons as normalized `[0..1]` image coordinates in `zone_polygon`.
+2. In Gymora open **Zonen & Kameras** (`/gym/zones`, admins `/admin/zones`; migration `0018_live_floor_zones.sql` adds the limit per device) and add one camera per stream.
 3. Set the same random high-entropy `LIVE_FLOOR_INGEST_TOKEN` in the Gymora server environment and the worker environment. Set `SUPABASE_SERVICE_ROLE_KEY` only on the server.
 4. Install dependencies in an isolated Python environment: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.
-5. Copy `zones.example.json`, replace camera/device UUIDs and draw each polygon in normalized frame coordinates. Keep RTSP credentials out of source files.
+5. Take a still image from the camera's point of view and draw the zones on it:
+
+   ```sh
+   CAMERA_RTSP_URL="rtsp://camera-address/stream" python worker.py --snapshot kamera.jpg
+   ```
+
+   Load `kamera.jpg` in the zone editor (it stays in the browser, nothing is uploaded), outline each device with the rectangle or polygon tool, give it a name, a category and optionally a maximum duration, and save. Outline the floor area where a person stands or sits while training: the worker counts a device as occupied when the feet of a person are inside its zone. Then download the **Worker-Konfiguration** of that camera (`gymora-zones-<camera>.json`). Keep RTSP credentials out of source files.
 6. Run from this directory:
 
 ```sh
 export GYMORA_API_URL="https://your-gymora-domain"
 export LIVE_FLOOR_INGEST_TOKEN="same-secret-as-server"
 export CAMERA_RTSP_URL="rtsp://camera-address/stream"
-python worker.py --zones zones.json
+python worker.py --zones gymora-zones-<camera>.json
 ```
 
-For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed. On Gymora pages use `/admin/live-floor`, `/gym/live-floor`, and `/member/live-floor`.
+For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed. On Gymora pages use `/admin/live-floor`, `/gym/live-floor`, and `/member/live-floor`. The entrance screen for a TV is `/gym/display` (device states only, no images).
 
 ## Multiple cameras on one edge host
 
