@@ -22,11 +22,11 @@ Stand: 9. September 2026. Dies ist eine Abnahmeliste, keine Behauptung vollstän
 2. **Gyms:** Betreiber-/Teamzuweisung, Bearbeitung/Freigabe/Sperrung, vollständiges Partner-Onboarding inklusive Verifikation, Vertragsstatus und Auszahlungsinformationen.
 3. **QR:** Test mit echten Geräten am Empfang; Weitergabe eines Codes per Foto innerhalb seiner Gültigkeit (max. 3 Minuten) ist nicht ausgeschlossen.
 4. **Marketplace:** echte Detailseiten, Bilder/Storage, Ausstattung, Öffnungszeiten, Bewertungen, Filter, austauschbarer Kartenadapter.
-5. **Payments:** Checkout/Webhook-Grundgerüst vorhanden; vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
+5. **Payments:** Checkout und Webhook-Synchronisation vorhanden (Reihenfolge, Tarifwechsel, neue API-Payloads und Doppel-Abos abgesichert, Migration 0016); vollständige Subscription-, Kundenportal-, Rechnungs-, Kündigungs-, Fehler-, Refund- und Connect/Payout-Abläufe offen bzw. nicht end-to-end getestet.
 6. **Admin:** echte KPI-Aggregation, Mitglieder-Sperrung, Membership-Verwaltung, nachvollziehbare manuelle Ledger-Korrekturen, Fraud-Entscheidungen, CMS/Globaleinstellungen.
 7. **Rewards:** erweiterte Fraud-Regeln, korrekt berechnete Streaks, Badge-/Challenge-Architektur, dynamische Kampagnen/Off-Peak-Konfiguration.
 8. **Notifications:** Ereignisverarbeitung und tatsächliche E-Mail-/Push-Zustellung.
-9. **Security:** umfassende tenantübergreifende RLS-Tests, Rate-Limits, Finanzprüfung, Wiederholung/Parallelität und Webhook-Reihenfolge.
+9. **Security:** umfassende tenantübergreifende RLS-Tests, Rate-Limits, Finanzprüfung, Wiederholung/Parallelität.
 10. **Produktqualität:** DE/EN durchgängig, Datenschutzexport/Löschworkflow, editierbare Rechtstexte, SEO/öffentliche Gym-Seiten, mobile E2E- und Accessibility-Prüfung, Performance-Messung.
 11. **Lieferung:** GitHub-Push und Auto-Deploy-Verbindung sind noch nicht bestätigt; Präsentationen sind noch nicht im ursprünglich gewünschten Umfang ausgebaut.
 
