@@ -5,16 +5,16 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 const ingestSchema = z.object({
-  camera_id: z.string().uuid(),
+  camera_id: z.guid(),
   observations: z.array(z.object({
-    device_id: z.string().uuid(),
+    device_id: z.guid(),
     occupancy: z.enum(["available", "occupied", "clearing", "offline"]),
     confidence: z.number().min(0).max(1).optional(),
     occupied_since: z.string().datetime().nullable().optional(),
   })).max(100),
 });
-const cameraSchema = z.object({ gym_id: z.string().uuid(), name: z.string().trim().min(2).max(100), source_kind: z.enum(["rtsp", "file_demo"]).default("rtsp") });
-const deviceSchema = z.object({ gym_id: z.string().uuid(), camera_id: z.string().uuid(), name: z.string().trim().min(2).max(100), category: z.string().trim().min(2).max(40), zone_polygon: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(30) });
+const cameraSchema = z.object({ gym_id: z.guid(), name: z.string().trim().min(2).max(100), source_kind: z.enum(["rtsp", "file_demo"]).default("rtsp") });
+const deviceSchema = z.object({ gym_id: z.guid(), camera_id: z.guid(), name: z.string().trim().min(2).max(100), category: z.string().trim().min(2).max(40), zone_polygon: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(30) });
 
 function validToken(request: Request) {
   const expected = process.env.LIVE_FLOOR_INGEST_TOKEN;

@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe";
 import { stripePriceMismatch } from "@/lib/domain/billing";
 
-const schema = z.object({ planId: z.string().uuid(), stripePriceId: z.string().trim().regex(/^price_[A-Za-z0-9]{8,100}$/) }).strict();
+const schema = z.object({ planId: z.guid(), stripePriceId: z.string().trim().regex(/^price_[A-Za-z0-9]{8,100}$/) }).strict();
 
 /** Links a plan to a verified monthly Stripe price, which makes it bookable for members. */
 export async function POST(request: Request) {

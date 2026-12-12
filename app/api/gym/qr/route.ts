@@ -8,7 +8,7 @@ import { QR_REFRESH_SECONDS, QR_VALID_SECONDS } from "@/lib/domain/billing";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const STAFF_ROLES = ["platform_admin", "gym_owner", "gym_manager"];
-const issueSchema = z.object({ locationId: z.string().uuid() }).strict();
+const issueSchema = z.object({ locationId: z.guid() }).strict();
 
 async function staff() {
   const db = await createServerSupabaseClient();

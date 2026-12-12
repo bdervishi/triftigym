@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-const schema = z.object({ id: z.string().uuid(), status: z.enum(["reviewing", "rejected", "accepted"]) });
+const schema = z.object({ id: z.guid(), status: z.enum(["reviewing", "rejected", "accepted"]) });
 export async function PATCH(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Ungültiger Ursprung." }, { status: 403 });
   const parsed = schema.safeParse(await request.json().catch(() => null));

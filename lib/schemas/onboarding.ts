@@ -1,6 +1,6 @@
 import { z } from "zod";
 export const gymOnboardingSchema = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.guid(),
   name: z.string().trim().min(2).max(120),
   address: z.string().trim().min(3).max(200),
   city: z.string().trim().min(2).max(100),

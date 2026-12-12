@@ -4,7 +4,7 @@ import { getStripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CURRENT_MEMBERSHIP_STATUSES } from "@/lib/domain/billing";
 
-const checkoutSchema = z.object({ planId: z.string().uuid() }).strict();
+const checkoutSchema = z.object({ planId: z.guid() }).strict();
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Ungültiger Ursprung." }, { status: 403 });
   const parsed = checkoutSchema.safeParse(await request.json().catch(() => null));
