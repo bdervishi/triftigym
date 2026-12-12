@@ -1,6 +1,11 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Members see enabled cameras of approved gyms (heartbeat for device freshness), nothing else, and cannot change them.
 begin;
+do $$ begin
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='gym_cameras' and policyname='gym_cameras_member_read') then
+    raise exception 'Migration 0013_live_floor_member_camera_read.sql is not applied: policy gym_cameras_member_read missing';
+  end if;
+end $$;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('a1111111-1111-4111-8111-111111111111','lf-member@example.test','{}'),
  ('a2222222-2222-4222-8222-222222222222','lf-owner@example.test','{}');
@@ -18,14 +23,15 @@ insert into public.gym_devices(gym_id,camera_id,name,occupancy) values
 set local role authenticated;
 set local request.jwt.claim.sub='a1111111-1111-4111-8111-111111111111';
 do $$ begin
-  if (select array_agg(id::text) from public.gym_cameras) is distinct from array['c1111111-1111-4111-8111-111111111111'] then
+  if (select array_agg(id::text order by id) from public.gym_cameras where gym_id in ('b1111111-1111-4111-8111-111111111111','b2222222-2222-4222-8222-222222222222'))
+     is distinct from array['c1111111-1111-4111-8111-111111111111'] then
     raise exception 'Member must see exactly the enabled camera of the approved gym';
   end if;
-  if (select count(*) from public.gym_devices d join public.gym_cameras c on c.id = d.camera_id where c.last_seen_at is not null) <> 1 then
+  if (select count(*) from public.gym_devices d join public.gym_cameras c on c.id = d.camera_id where c.last_seen_at is not null and d.gym_id='b1111111-1111-4111-8111-111111111111') <> 1 then
     raise exception 'Member must see the device together with its camera heartbeat';
   end if;
-  update public.gym_cameras set enabled=false, name='hijacked';
-  if exists(select 1 from public.gym_cameras where name='hijacked' or not enabled) then raise exception 'Member changed a camera'; end if;
+  update public.gym_cameras set enabled=false, name='hijacked' where id='c1111111-1111-4111-8111-111111111111';
+  if not exists(select 1 from public.gym_cameras where id='c1111111-1111-4111-8111-111111111111' and enabled and name='Approved enabled') then raise exception 'Member changed a camera'; end if;
   begin
     insert into public.gym_cameras(gym_id,name,enabled) values('b1111111-1111-4111-8111-111111111111','Member camera',true);
     raise exception 'Member created a camera';
