@@ -16,8 +16,7 @@ insert into public.gym_qr_tokens(gym_id,location_id,token_hash,valid_until) valu
 insert into public.memberships(user_id,plan_id,status) values
  ('91111111-1111-4111-8111-111111111111','93333333-3333-4333-8333-333333333333','active'),
  ('92222222-2222-4222-8222-222222222222','93333333-3333-4333-8333-333333333333','active');
-create temporary table rg(name text primary key, id uuid) on commit drop;
-grant all on rg to authenticated;
+-- IDs are passed between steps as transaction-local settings (no temp tables: not visible in every SQL client).
 
 do $$ begin
   if to_regprocedure('public.complete_checkin(uuid)') is not null then raise exception 'Checkout without QR code must no longer exist'; end if;
@@ -29,13 +28,13 @@ set local request.jwt.claim.sub='91111111-1111-4111-8111-111111111111';
 -- First session: check in at Nord, a second check-in is refused while it runs.
 do $$ declare r jsonb; begin
   r := public.process_checkin(repeat('n',43), gen_random_uuid());
-  insert into rg values('first', (r->'checkin'->>'id')::uuid);
+  perform set_config('rg.first', ((r->'checkin'->>'id')::uuid)::text, true);
   if r->'reward'->>'status' <> 'pending' then raise exception 'Expected pending reward: %', r; end if;
   begin perform public.process_checkin(repeat('n',43), gen_random_uuid()); raise exception 'Second open check-in allowed';
   exception when raise_exception then if sqlerrm <> 'checkin_already_open' then raise; end if; end;
 end $$;
 -- Checkout needs the current code of the same location.
-do $$ declare v uuid := (select id from rg where name='first'); begin
+do $$ declare v uuid := current_setting('rg.first')::uuid; begin
   begin perform public.complete_checkin(v, repeat('x',43)); raise exception 'Unknown code accepted';
   exception when raise_exception then if sqlerrm <> 'qr_not_valid' then raise; end if; end;
   begin perform public.complete_checkin(v, repeat('s',43)); raise exception 'Code of another location accepted';
@@ -45,9 +44,9 @@ end $$;
 
 -- 10 minutes in: too short. The reward is cancelled, no review case, and the day stays open.
 reset role;
-update public.checkins set checked_in_at = now() - interval '10 minutes' where id = (select id from rg where name='first');
+update public.checkins set checked_in_at = now() - interval '10 minutes' where id = current_setting('rg.first')::uuid;
 set local role authenticated;
-do $$ declare r jsonb; v uuid := (select id from rg where name='first'); begin
+do $$ declare r jsonb; v uuid := current_setting('rg.first')::uuid; begin
   r := public.complete_checkin(v, repeat('n',43));
   if r->>'reward_status' <> 'cancelled' or r->>'reason' <> 'session_too_short' then raise exception 'Expected cancelled short session: %', r; end if;
   if (select status from public.rewards where checkin_id=v) <> 'cancelled' then raise exception 'Short-session reward not cancelled'; end if;
@@ -59,13 +58,13 @@ end $$;
 -- Second session the same day: gets a fresh reward (not flagged) and pays out after 60 minutes.
 do $$ declare r jsonb; begin
   r := public.process_checkin(repeat('n',43), gen_random_uuid());
-  insert into rg values('second', (r->'checkin'->>'id')::uuid);
+  perform set_config('rg.second', ((r->'checkin'->>'id')::uuid)::text, true);
   if r->'reward'->>'status' <> 'pending' then raise exception 'Later valid session must still earn: %', r; end if;
 end $$;
 reset role;
-update public.checkins set checked_in_at = now() - interval '60 minutes' where id = (select id from rg where name='second');
+update public.checkins set checked_in_at = now() - interval '60 minutes' where id = current_setting('rg.second')::uuid;
 set local role authenticated;
-do $$ declare r jsonb; v uuid := (select id from rg where name='second'); begin
+do $$ declare r jsonb; v uuid := current_setting('rg.second')::uuid; begin
   r := public.complete_checkin(v, repeat('n',43));
   if r->>'reward_status' <> 'available' or (r->>'amount')::numeric <> 5 then raise exception 'Expected paid reward: %', r; end if;
   if (select count(*) from public.wallet_transactions where reference_id = (select id from public.rewards where checkin_id=v)) <> 1 then raise exception 'Missing ledger entry'; end if;
@@ -75,12 +74,12 @@ end $$;
 set local request.jwt.claim.sub='92222222-2222-4222-8222-222222222222';
 do $$ declare r jsonb; begin
   r := public.process_checkin(repeat('n',43), gen_random_uuid());
-  insert into rg values('forgotten', (r->'checkin'->>'id')::uuid);
+  perform set_config('rg.forgotten', ((r->'checkin'->>'id')::uuid)::text, true);
 end $$;
 reset role;
-update public.checkins set checked_in_at = now() - interval '6 hours' where id = (select id from rg where name='forgotten');
+update public.checkins set checked_in_at = now() - interval '6 hours' where id = current_setting('rg.forgotten')::uuid;
 set local role authenticated;
-do $$ declare r jsonb; v uuid := (select id from rg where name='forgotten'); begin
+do $$ declare r jsonb; v uuid := current_setting('rg.forgotten')::uuid; begin
   r := public.process_checkin(repeat('n',43), gen_random_uuid());
   if r->'reward'->>'status' <> 'pending' then raise exception 'New check-in after a forgotten one must earn again: %', r; end if;
   if (select status from public.checkins where id=v) <> 'cancelled' then raise exception 'Forgotten check-in not expired'; end if;
