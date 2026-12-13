@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ORDER_STATUSES } from "@/lib/camera/orders";
 import { purgeOrderPhotos } from "@/lib/camera/photos";
+import { cameraVatPercent } from "@/lib/camera/vat";
 
 // Camera package: catalogue, studio requests and the order pipeline. Runs with the caller's session;
 // RLS limits studios to their own orders, and only platform admins may quote, plan and edit the catalogue.
@@ -112,6 +113,7 @@ export async function GET() {
     events: events.data ?? [],
     gyms,
     phase2,
+    vat_percent: cameraVatPercent(),
     ...(extra ? { installer: extra.installer, installers: extra.installers, acceptances: extra.acceptances, alerts: extra.alerts, photo_counts: extra.photoCounts } : {}),
   });
 }

@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getStripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { cameraTaxMode } from "@/lib/camera/vat";
+import { swissVatRateId } from "@/lib/camera/vat-stripe";
 
 // Monthly fee of a camera package: the studio owner starts a Stripe Checkout in subscription mode. Price comes from
 // the accepted quote (price_data), not from a Stripe price object. The webhook recognises these sessions and
 // subscriptions by metadata.kind = 'camera_package' and keeps them away from member subscriptions.
+// The quote is a net price: Swiss VAT is added on top (STRIPE_CAMERA_TAX_MODE, see lib/camera/vat.ts), and the
+// billing address is required so Stripe's invoices name the studio as recipient.
 const schema = z.object({ order_id: z.guid() }).strict();
 const RPC_ERRORS: Record<string, number> = { not_authenticated: 401, not_found: 404, owner_required: 403, not_accepted: 409, billing_active: 409, no_monthly_price: 409 };
 const MISSING = new Set(["42883", "PGRST202", "42P01", "PGRST205"]);
@@ -33,7 +37,10 @@ export async function POST(request: Request) {
   try {
     const base = appUrl.replace(/\/+$/, "");
     const metadata = { kind: "camera_package", order_id: order.order_id, gym_id: order.gym_id };
-    const session = await getStripe().checkout.sessions.create({
+    const stripe = getStripe();
+    const tax = cameraTaxMode();
+    const taxRateId = tax === "rate" ? await swissVatRateId(stripe) : null;
+    const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{
         quantity: 1,
@@ -42,8 +49,14 @@ export async function POST(request: Request) {
           unit_amount: Math.round(Number(order.quote_monthly) * 100),
           recurring: { interval: "month" },
           product_data: { name: `Gymora Kamera-Paket ${order.package_name}`, ...(order.gym_name ? { description: order.gym_name } : {}) },
+          ...(tax === "automatic" ? { tax_behavior: "exclusive" as const } : {}),
         },
+        ...(taxRateId ? { tax_rates: [taxRateId] } : {}),
       }],
+      ...(tax === "automatic" ? { automatic_tax: { enabled: true } } : {}),
+      billing_address_collection: "required",
+      // An existing customer keeps the address entered here, so later invoices carry it too.
+      ...(order.stripe_customer_id ? { customer_update: { address: "auto" as const } } : {}),
       client_reference_id: order.order_id,
       ...(order.stripe_customer_id ? { customer: order.stripe_customer_id } : { customer_email: user.email }),
       success_url: `${base}/gym/kameras?billing=success`,

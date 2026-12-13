@@ -1,4 +1,5 @@
 import type { Tone } from "@/lib/portal/status";
+import { CH_VAT_PERCENT } from "@/lib/camera/vat";
 
 export const ORDER_STATUSES = ["requested", "quoted", "accepted", "site_visit", "installation", "installed", "live", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -44,6 +45,8 @@ export type CameraData = {
   available: boolean; admin: boolean; packages: CameraPackage[]; models: CameraModel[]; orders: CameraOrder[]; events: OrderEvent[]; gyms: CameraGym[];
   /** Migration 0021 applied: installers, photos, acceptance protocol, billing, alerts. */
   phase2?: boolean; installer?: boolean; installers?: Installer[]; acceptances?: Acceptance[]; alerts?: CameraAlert[]; photo_counts?: Record<string, number>;
+  /** Swiss VAT added to the monthly fee at checkout, null when none is charged (STRIPE_CAMERA_TAX_MODE=none). */
+  vat_percent?: number | null;
 };
 
 export const BILLING_INFO: Record<BillingStatus, { label: string; tone: Tone }> = {
@@ -186,7 +189,7 @@ export function demoCameraData(): CameraData {
     { id: "demo-alert-1", gym_id: "demo-gym-4", camera_id: "demo-cam-7", camera_name: "Freihantel", gym_name: "Move Luzern", started_at: iso(0, 7), resolved_at: null, email_sent: true },
     { id: "demo-alert-2", gym_id: "demo-gym-4", camera_id: "demo-cam-6", camera_name: "Cardio", gym_name: "Move Luzern", started_at: iso(-3, 6), resolved_at: iso(-3, 8), email_sent: true },
   ];
-  return { available: true, admin: true, packages, models, orders, events, gyms, phase2: true, installer: false, installers, acceptances, alerts, photo_counts: { "demo-order-2": 3 } };
+  return { available: true, admin: true, packages, models, orders, events, gyms, phase2: true, installer: false, installers, acceptances, alerts, photo_counts: { "demo-order-2": 3 }, vat_percent: CH_VAT_PERCENT };
 }
 
 /** Sketch pictures for the presentation mode (no real studio photos in demo data). */

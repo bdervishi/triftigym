@@ -4,10 +4,10 @@ import { db, mockClient } from "./helpers/supabase-mock";
 
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
 vi.mock("@/lib/supabase/admin", async () => ({ createAdminSupabaseClient: () => (mockClient)() }));
-const checkoutCreate = vi.hoisted(() => vi.fn());
+const { checkoutCreate, taxList, taxCreate } = vi.hoisted(() => ({ checkoutCreate: vi.fn(), taxList: vi.fn(), taxCreate: vi.fn() }));
 vi.mock("@/lib/stripe", async () => {
   const actual = await vi.importActual<typeof import("@/lib/stripe")>("@/lib/stripe");
-  return { getStripe: () => ({ ...actual.getStripe(), checkout: { sessions: { create: checkoutCreate } } }) };
+  return { getStripe: () => ({ ...actual.getStripe(), checkout: { sessions: { create: checkoutCreate } }, taxRates: { list: taxList, create: taxCreate } }) };
 });
 
 import { GET, POST } from "@/app/api/camera-orders/route";
@@ -16,6 +16,8 @@ import { POST as CHECKOUT } from "@/app/api/camera-orders/checkout/route";
 import { GET as CRON } from "@/app/api/cron/camera-health/route";
 import { POST as WEBHOOK } from "@/app/api/stripe/webhook/route";
 import { isCameraPackageEvent } from "@/lib/camera/billing";
+import { cameraTaxMode, cameraVatPercent, monthlyFee, withVat } from "@/lib/camera/vat";
+import { resetSwissVatRateCache } from "@/lib/camera/vat-stripe";
 import { billingPossible, checksPassed, demoCameraData, demoPhotos } from "@/lib/camera/orders";
 
 const order = "c1111111-1111-4111-8111-111111111111";
@@ -28,6 +30,9 @@ const check = { camera: "Kraft", stream_stable: true, zones_visible: true, no_ta
 beforeEach(() => {
   db.reset();
   checkoutCreate.mockReset();
+  taxList.mockReset().mockResolvedValue({ data: [] });
+  taxCreate.mockReset().mockResolvedValue({ id: "txr_new" });
+  resetSwissVatRateCache();
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -229,6 +234,91 @@ describe("camera package checkout", () => {
       metadata: { kind: "camera_package", order_id: order }, subscription_data: { metadata: { kind: "camera_package", order_id: order } },
     });
     expect(session.line_items[0].price_data).toEqual({ currency: "chf", unit_amount: 14950, recurring: { interval: "month" }, product_data: { name: "Gymora Kamera-Paket Standard", description: "Atlas" } });
+    expect(session.line_items[0].tax_rates).toEqual(["txr_new"]);
+    expect(session).toMatchObject({ billing_address_collection: "required" });
+    expect(session.customer_update).toBeUndefined();
+  });
+
+  const accepted = (customer: string | null = null) => db.rpc.mockResolvedValueOnce({ data: { order_id: order, gym_id: "g1", gym_name: "Atlas", package_name: "Standard", quote_monthly: 149, quote_currency: "CHF", stripe_customer_id: customer }, error: null });
+
+  it("adds Swiss VAT 8.1 % as an exclusive tax rate, created once and then reused", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
+    checkoutCreate.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    accepted();
+    expect((await start()).status).toBe(200);
+    expect(taxCreate).toHaveBeenCalledWith(expect.objectContaining({ percentage: 8.1, inclusive: false, country: "CH", jurisdiction: "CH", tax_type: "vat", display_name: "MWST", metadata: { gymora: "ch_vat_standard" } }));
+    accepted("cus_1");
+    expect((await start()).status).toBe(200);
+    expect(taxList).toHaveBeenCalledTimes(1);
+    expect(taxCreate).toHaveBeenCalledTimes(1);
+    const second = checkoutCreate.mock.calls[1][0];
+    expect(second).toMatchObject({ customer: "cus_1", customer_update: { address: "auto" }, line_items: [{ tax_rates: ["txr_new"] }] });
+    expect(second.automatic_tax).toBeUndefined();
+  });
+
+  it("reuses an existing Gymora VAT rate or the configured one", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
+    checkoutCreate.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    taxList.mockResolvedValueOnce({ data: [
+      { id: "txr_other", percentage: 8.1, country: "CH", metadata: {} },
+      { id: "txr_old", percentage: 7.7, country: "CH", metadata: { gymora: "ch_vat_standard" } },
+      { id: "txr_found", percentage: 8.1, country: "CH", metadata: { gymora: "ch_vat_standard" } },
+    ] });
+    accepted();
+    await start();
+    expect(checkoutCreate.mock.calls[0][0].line_items[0].tax_rates).toEqual(["txr_found"]);
+    expect(taxCreate).not.toHaveBeenCalled();
+
+    resetSwissVatRateCache();
+    vi.stubEnv("STRIPE_CAMERA_TAX_RATE_ID", "txr_configured");
+    accepted();
+    await start();
+    expect(checkoutCreate.mock.calls[1][0].line_items[0].tax_rates).toEqual(["txr_configured"]);
+    expect(taxList).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses Stripe Tax in automatic mode and no tax in mode none", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
+    checkoutCreate.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    vi.stubEnv("STRIPE_CAMERA_TAX_MODE", "automatic");
+    accepted("cus_1");
+    await start();
+    const automatic = checkoutCreate.mock.calls[0][0];
+    expect(automatic).toMatchObject({ automatic_tax: { enabled: true }, customer_update: { address: "auto" }, billing_address_collection: "required" });
+    expect(automatic.line_items[0].price_data.tax_behavior).toBe("exclusive");
+    expect(automatic.line_items[0].tax_rates).toBeUndefined();
+
+    vi.stubEnv("STRIPE_CAMERA_TAX_MODE", "none");
+    accepted();
+    await start();
+    const none = checkoutCreate.mock.calls[1][0];
+    expect(none.automatic_tax).toBeUndefined();
+    expect(none.line_items[0].tax_rates).toBeUndefined();
+    expect(none.line_items[0].price_data.tax_behavior).toBeUndefined();
+    expect(taxList).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when the tax rate cannot be set up", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    taxList.mockRejectedValueOnce(new Error("stripe down"));
+    accepted();
+    const response = await start();
+    expect([response.status, (await response.json()).error]).toEqual([502, "checkout_failed"]);
+    expect(checkoutCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Swiss VAT helpers", () => {
+  it("reads the tax mode and shows net and gross monthly amounts", () => {
+    expect([cameraTaxMode(undefined), cameraTaxMode(" Automatic "), cameraTaxMode("none"), cameraTaxMode("weird")]).toEqual(["rate", "automatic", "none", "rate"]);
+    expect([cameraVatPercent("rate"), cameraVatPercent("automatic"), cameraVatPercent("none")]).toEqual([8.1, 8.1, null]);
+    expect([withVat(149, 8.1), withVat(79, 8.1), withVat(279, 8.1), withVat(149.5, 8.1)]).toEqual([161.07, 85.4, 301.6, 161.61]);
+    const text = monthlyFee(149, "CHF", 8.1);
+    expect(text).toContain("zzgl. 8,1 % MWST");
+    expect(text).toMatch(/161\.07 pro Monat inkl\. MWST\.$/);
+    expect(monthlyFee(149, "CHF", null)).toMatch(/149 pro Monat\.$/);
+    expect(monthlyFee(null, "CHF", 8.1)).toBe("Monatlicher Betrag gemäss Angebot.");
   });
 });
 
