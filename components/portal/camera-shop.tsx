@@ -8,6 +8,7 @@ import { Badge, Card, Drawer, EmptyState, PageHeader, Skeleton } from "@/compone
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
 import { AcceptanceSign, AlertBanner, BillingBadge, OrderPhotos, PhotoPicker, uploadOrderPhotos } from "@/components/portal/camera-phase2";
 import { formatDate, formatMoney } from "@/lib/portal/format";
+import { monthlyFee } from "@/lib/camera/vat";
 import {
   ERROR_TEXT, ORDER_STEPS, STATUS_INFO, billingPossible, isOpen, nextStep, photosEditable, stepIndex, suggestPackage,
   type CameraData, type CameraGym, type CameraOrder, type CameraPackage, type OrderEvent,
@@ -233,7 +234,7 @@ function OrderStatus({ order, data, gym, busy, presenting, onRespond, onSign, on
     </dl>}
 
     {data.phase2 && owner && billingPossible(order) && <div className="cp-billing">
-      <div><b>Monatliches Abo</b><span>{formatMoney(order.quote_monthly, order.quote_currency)} pro Monat, exkl. MWST. Bezahlt wird über die sichere Zahlungsseite von Stripe; Laufzeit gemäss Vertrag.</span></div>
+      <div><b>Monatliches Abo</b><span>{monthlyFee(order.quote_monthly, order.quote_currency, data.vat_percent)} Bezahlt wird über die sichere Zahlungsseite von Stripe; Laufzeit gemäss Vertrag.</span></div>
       <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => onSubscribe(order)}><CreditCard size={16} />{order.billing_status === "pending" ? "Abo abschliessen (fortsetzen)" : "Abo abschliessen"}</button>
     </div>}
     {data.phase2 && order.billing_status === "past_due" && <p className="cp-flash tone-alert">Die letzte Zahlung ist fehlgeschlagen. Bitte Zahlungsmittel in der E-Mail von Stripe prüfen.</p>}
@@ -296,3 +297,4 @@ function RequestDrawer({ form, setForm, gyms, packages, busy, onSubmit, files, s
     </form>
   </Drawer>;
 }
+
