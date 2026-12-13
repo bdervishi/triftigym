@@ -14,7 +14,7 @@ import math
 import threading
 import time
 
-# COCO-17 keypoint indices as returned by YOLO pose models.
+# COCO-17 keypoint indices (models.MediaPipePose maps its landmarks to these).
 KEYPOINTS = {
     "left_shoulder": 5, "right_shoulder": 6, "left_elbow": 7, "right_elbow": 8,
     "left_wrist": 9, "right_wrist": 10, "left_hip": 11, "right_hip": 12,
@@ -156,19 +156,25 @@ def point_in_polygon(point, polygon):
     return inside
 
 
-def person_in_zone(people, polygon):
+def person_in_zone(boxes, polygon, estimate, limit=3, min_confidence=0.5):
     """Keypoints of the largest person whose feet are in the zone, or None.
 
-    people: list of (box (x1, y1, x2, y2), keypoints) in pixels; polygon in pixels.
+    boxes: detected people (x1, y1, x2, y2) in pixels; polygon in pixels; estimate(box) -> keypoints or None.
+    Only the ``limit`` largest boxes that reach the zone are estimated, largest first, so a set costs at most
+    a few pose runs per frame. A person stands in the zone when the bottom centre of their box does (the same
+    test as for occupancy) or their visible ankles do (someone seated whose legs reach past the zone).
     """
-    best, best_area = None, 0.0
-    for box, keypoints in people:
-        if not point_in_polygon(foot_point(keypoints, box), polygon):
+    xs = [x for x, _ in polygon]
+    ys = [y for _, y in polygon]
+    near = [box for box in boxes if box[0] <= max(xs) and box[2] >= min(xs) and box[1] <= max(ys) and box[3] >= min(ys)]
+    near.sort(key=lambda box: (box[2] - box[0]) * (box[3] - box[1]), reverse=True)
+    for box in near[:limit]:
+        keypoints = estimate(box)
+        if keypoints is None:
             continue
-        area = (box[2] - box[0]) * (box[3] - box[1])
-        if area > best_area:
-            best, best_area = keypoints, area
-    return best
+        if point_in_polygon(((box[0] + box[2]) / 2, box[3]), polygon) or point_in_polygon(foot_point(keypoints, box, min_confidence), polygon):
+            return keypoints
+    return None
 
 
 class PoseSessions:
@@ -177,7 +183,8 @@ class PoseSessions:
     Gymora only hands out session id, device and exercise; never who trains.
     """
 
-    def __init__(self, api_url, token, camera_id, get=None, post=None, log=print, interval=3.0):
+    def __init__(self, api_url, token, camera_id, get=None, post=None, log=print, interval=3.0, min_confidence=0.5):
+        self.min_confidence = min_confidence
         self.url = api_url.rstrip("/") + "/api/live-floor/pose"
         self.headers = {"Authorization": f"Bearer {token}"}
         self.camera_id = camera_id
@@ -242,7 +249,7 @@ class PoseSessions:
             counters = [counter for device, counter in self.counters.values() if device == device_id]
         if not counters or keypoints is None:
             return None
-        left, right = joint_angles(keypoints, counters[0].spec["joint"])
+        left, right = joint_angles(keypoints, counters[0].spec["joint"], self.min_confidence)
         return counters[0].update(left, right, now)
 
     def pending_updates(self):

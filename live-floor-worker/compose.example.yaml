@@ -9,7 +9,6 @@ services:
       CAMERA_RTSP_URL: ${CAMERA_CARDIO_RTSP_URL}
     volumes:
       - ./zones/cardio.json:/zones/cardio.json:ro
-      - gymora-model-cache:/root/.cache/ultralytics
 
   camera-strength:
     build: .
@@ -21,7 +20,3 @@ services:
       CAMERA_RTSP_URL: ${CAMERA_STRENGTH_RTSP_URL}
     volumes:
       - ./zones/strength.json:/zones/strength.json:ro
-      - gymora-model-cache:/root/.cache/ultralytics
-
-volumes:
-  gymora-model-cache:

@@ -15,6 +15,7 @@ import signal
 import threading
 import time
 
+from models import POSE_MIN_VISIBILITY, MediaPipePose, ModelError, YoloxDetector, resolve_model
 from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
 from pose import PoseSessions, person_in_zone
 
@@ -47,27 +48,20 @@ class LoopingFileCapture:
         self.capture.release()
 
 
-def model_people(result):
-    """(box, keypoints) per person from a YOLO pose result; keypoints as [[x, y, confidence], ...]."""
-    if result.keypoints is None or result.boxes is None:
-        return []
-    return list(zip(result.boxes.xyxy.tolist(), result.keypoints.data.tolist()))
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--zones", help="JSON with camera_id and normalized device polygons (from the Gymora zone editor)")
     parser.add_argument("--snapshot", metavar="PATH", help="save one camera frame (e.g. kamera.jpg) for drawing zones, then exit")
     parser.add_argument("--source", default=os.getenv("CAMERA_RTSP_URL", ""), help="RTSP URL or local video path")
-    parser.add_argument("--model", default="yolo11n.pt")
+    parser.add_argument("--model", default="yolox_s.onnx",
+                        help="YOLOX ONNX detector: yolox_s.onnx (default), yolox_tiny.onnx (faster, weaker on distant people) or a local path")
+    parser.add_argument("--threads", type=int, default=0, help="CPU threads for detection (0 = all cores)")
     parser.add_argument("--confidence", type=float, default=0.35)
     parser.add_argument("--grace-seconds", type=float, default=12, help="'clearing' duration before a device counts as free")
     parser.add_argument("--leave-seconds", type=float, default=3, help="seconds without a person before a device counts as 'clearing'")
     parser.add_argument("--publish-seconds", type=float, default=2)
     parser.add_argument("--max-fps", type=float, default=5, help="upper limit of analysed frames per second (CPU load)")
-    parser.add_argument("--imgsz", type=int, default=640, help="inference size; smaller is faster")
     parser.add_argument("--api-url", default=os.getenv("GYMORA_API_URL", ""))
-    parser.add_argument("--pose-model", default="yolo11n-pose.pt", help="pose model for repetition counting (only runs while a member has started a set)")
     parser.add_argument("--no-pose", action="store_true", help="never count repetitions on this camera")
     args = parser.parse_args()
     if args.snapshot:
@@ -95,16 +89,18 @@ def main():
     import cv2
     import numpy as np
     import supervision as sv
-    from ultralytics import YOLO
 
-    model = YOLO(args.model)
+    try:
+        model = YoloxDetector(resolve_model(args.model), threads=args.threads or None)
+    except ModelError as error:
+        raise SystemExit(str(error))
     tracker = sv.ByteTrack()
     zones = ZoneTracker([device["device_id"] for device in devices], grace_seconds=args.grace_seconds, leave_seconds=args.leave_seconds)
     is_file = os.path.isfile(args.source)
     reader = LatestFrameReader((lambda source: LoopingFileCapture(cv2, source)) if is_file else cv2.VideoCapture, args.source)
     publisher = Publisher(args.api_url, token)
     # Repetition counting runs only for sets members start in the app; without one, no pose model is loaded.
-    sessions = None if args.no_pose else PoseSessions(args.api_url, token, camera_id)
+    sessions = None if args.no_pose else PoseSessions(args.api_url, token, camera_id, min_confidence=POSE_MIN_VISIBILITY)
     pose_model = None
     zones_by_id = {device["device_id"]: device["polygon"] for device in devices}
 
@@ -139,8 +135,10 @@ def main():
                         device["device_id"]: np.asarray([[int(x * width), int(y * height)] for x, y in device["polygon"]], dtype="int32")
                         for device in devices
                     }}
-                result = model.predict(frame, classes=[0], conf=args.confidence, imgsz=args.imgsz, verbose=False)[0]
-                detections = tracker.update_with_detections(sv.Detections.from_ultralytics(result))
+                boxes, scores = model(frame, confidence=args.confidence)
+                detections = tracker.update_with_detections(
+                    sv.Detections(xyxy=boxes, confidence=scores, class_id=np.zeros(len(boxes), dtype=int))
+                )
                 foot_points = detections.get_anchors_coordinates(anchor=sv.Position.BOTTOM_CENTER)
                 shapes = polygons[(width, height)]
                 present = {
@@ -157,11 +155,19 @@ def main():
             if with_sets:
                 try:
                     if pose_model is None:
-                        pose_model = YOLO(args.pose_model)
-                    pose = model_people(pose_model.predict(frame, conf=args.confidence, imgsz=args.imgsz, verbose=False)[0])
+                        pose_model = MediaPipePose()
+                    people = boxes.tolist()
+                    estimated = {}  # one pose run per person and frame, even if they reach several zones
+
+                    def estimate(box):
+                        if tuple(box) not in estimated:
+                            estimated[tuple(box)] = pose_model(frame, box)
+                        return estimated[tuple(box)]
+
                     for device_id in with_sets:
                         zone = [(x * width, y * height) for x, y in zones_by_id[device_id]]
-                        sessions.observe(device_id, person_in_zone(pose, zone), now)
+                        keypoints = person_in_zone(people, zone, estimate, min_confidence=POSE_MIN_VISIBILITY)
+                        sessions.observe(device_id, keypoints, now)
                 except Exception as error:  # counting must never stop the occupancy display
                     print(f"Pose frame skipped: {type(error).__name__}: {error}", flush=True)
             if now - last_publish >= args.publish_seconds:

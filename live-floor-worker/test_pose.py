@@ -83,18 +83,46 @@ class RepCounterTest(unittest.TestCase):
 class ZoneTest(unittest.TestCase):
     def test_picks_the_largest_person_standing_in_the_zone(self):
         zone = [(100, 100), (300, 100), (300, 300), (100, 300)]
-        def person(x1, y1, x2, y2, ankles=None):
-            keypoints = [[0, 0, 0.0]] * 17
-            if ankles:
-                keypoints = list(keypoints)
-                keypoints[15] = keypoints[16] = [ankles[0], ankles[1], 0.9]
-            return ((x1, y1, x2, y2), keypoints)
-        outside = person(400, 0, 500, 290)
-        small = person(150, 200, 180, 250)
-        large = person(120, 0, 280, 400, ankles=(200, 280))  # box ends below the zone, feet inside
-        self.assertIs(person_in_zone([outside, small, large], zone), large[1])
-        self.assertIs(person_in_zone([outside, small], zone), small[1])
-        self.assertIsNone(person_in_zone([outside], zone))
+        no_ankles = [[0, 0, 0.0]] * 17
+        ankles = list(no_ankles)
+        ankles[15] = ankles[16] = [200, 280, 0.9]
+        outside = (400, 0, 500, 290)
+        small = (150, 200, 180, 250)
+        large = (120, 0, 280, 400)  # box ends below the zone, feet inside
+        poses = {outside: no_ankles, small: list(no_ankles), large: ankles}
+        calls = []
+
+        def estimate(box):
+            calls.append(tuple(box))
+            return poses[tuple(box)]
+
+        self.assertIs(person_in_zone([outside, small, large], zone, estimate), ankles)
+        self.assertEqual(calls, [large])  # largest first; people outside the zone are never estimated
+        self.assertIs(person_in_zone([outside, small], zone, estimate), poses[small])
+        self.assertIsNone(person_in_zone([outside], zone, estimate))
+
+    def test_skips_people_without_pose_or_with_feet_outside(self):
+        zone = [(100, 100), (300, 100), (300, 300), (100, 300)]
+        leaning_in = (250, 50, 400, 320)  # reaches the zone, box bottom and ankles outside
+        feet_outside = [[0, 0, 0.0]] * 17
+        feet_outside = list(feet_outside)
+        feet_outside[15] = feet_outside[16] = [380, 285, 0.9]
+        seated = (150, 150, 220, 260)
+        poses = {leaning_in: feet_outside, seated: None}
+        self.assertIsNone(person_in_zone([leaning_in, seated], zone, lambda box: poses[tuple(box)]))
+        # low-visibility ankles fall back to the bottom centre of the box, which is inside here
+        faint = list(feet_outside)
+        faint[15] = faint[16] = [380, 285, 0.2]
+        self.assertIs(person_in_zone([(150, 50, 250, 290)], zone, lambda box: faint, min_confidence=0.3), faint)
+        # box bottom inside counts even when the (uncertain) ankles are estimated outside, as for occupancy
+        self.assertIs(person_in_zone([(150, 50, 250, 290)], zone, lambda box: feet_outside), feet_outside)
+
+    def test_limits_pose_runs_per_frame(self):
+        zone = [(0, 0), (100, 0), (100, 100), (0, 100)]
+        boxes = [(i, i, 50 + i * 2, 50 + i * 2) for i in range(6)]
+        calls = []
+        person_in_zone(boxes, zone, lambda box: calls.append(box), limit=3)
+        self.assertEqual(len(calls), 3)
 
 
 class Response:

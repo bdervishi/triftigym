@@ -57,7 +57,7 @@ Migration `0019_pose_sessions.sql` in Supabase einspielen. Datenbanktest: `supab
 - Mitglieder aktivieren die Funktion im Live Floor mit einer ausdrücklichen Einwilligung (Version `2026-12`, Text in `components/pose-coach.tsx`). Danach wählen sie Gerät und Übung und starten einen Satz. Die App zeigt die Wiederholungen live und Hinweise: Bewegung unvollständig, zu schnell, ungleichmässig.
 - Ausgewertet wird nur während eines gestarteten Satzes und nur in der Zone dieses Geräts. Ein Satz endet von selbst nach 10 Minuten ohne gezählte Bewegung oder nach 45 Minuten. Pro Mitglied und pro Gerät läuft höchstens ein Satz.
 - Gespeichert werden nur Übung, Gerät, Anzahl Wiederholungen und Hinweise. Keine Bilder, keine Körperpunkte. Nur das Mitglied sieht seine Sätze (und Gymora-Admins für Support), das Studio nicht. Widerruf in der App löscht den Verlauf.
-- Der Kamera-Worker lädt das Pose-Modell erst, wenn an seiner Kamera ein Satz läuft (`--pose-model`, abschalten mit `--no-pose`). Er erfährt nur Satz-ID, Gerät und Übung, nicht wer trainiert.
+- Der Kamera-Worker lädt das Pose-Modell (MediaPipe Pose, Apache-2.0) erst, wenn an seiner Kamera ein Satz läuft (abschalten mit `--no-pose`). Er erfährt nur Satz-ID, Gerät und Übung, nicht wer trainiert.
 - Grenzen: Steht eine andere Person in der Zone, kann sie mitgezählt werden. Die Schwellen sind Startwerte und müssen pro Kamerawinkel vor Ort geprüft werden. Einwilligungstext und Hinweisschild vor dem Start rechtlich prüfen lassen (Gesundheits-/Körperdaten, nDSG/DSGVO).
 
 ## Kamera-Paket (Angebot an Studios)
