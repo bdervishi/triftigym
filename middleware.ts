@@ -16,4 +16,5 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/member/:path*", "/gym/:path*", "/admin/:path*"] };
+// /installateur only needs a session here; its layout checks the installer membership (lib/auth.ts requireInstaller).
+export const config = { matcher: ["/member/:path*", "/gym/:path*", "/admin/:path*", "/installateur/:path*"] };

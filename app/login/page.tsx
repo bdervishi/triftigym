@@ -34,7 +34,9 @@ export default function LoginPage() {
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
         // Return to the requested page (e.g. a scanned check-in link), otherwise to the role's portal.
         const next = safeRedirectPath(new URLSearchParams(window.location.search).get("next"), "");
-        window.location.assign(next || (profile?.role === "platform_admin" ? "/admin" : ["gym_owner", "gym_manager"].includes(profile?.role ?? "") ? "/gym" : "/member"));
+        // Members of an installer company land in the installer area (is_installer is false or missing otherwise).
+        const installer = profile?.role === "member" && !next ? (await supabase.rpc("is_installer")).data === true : false;
+        window.location.assign(next || (profile?.role === "platform_admin" ? "/admin" : ["gym_owner", "gym_manager"].includes(profile?.role ?? "") ? "/gym" : installer ? "/installateur" : "/member"));
       }
     } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Die Anmeldung ist vorübergehend nicht verfügbar."); }
     finally { setPending(false); }

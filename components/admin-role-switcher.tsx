@@ -1,17 +1,18 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, Eye, Shield, UserRound } from "lucide-react";
+import { Building2, Eye, HardHat, Shield, UserRound } from "lucide-react";
 
 /** Navigation only: authorization always uses the authenticated server role. */
 export function AdminRoleSwitcher({ presenting, onToggle }: { presenting?: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
-  const area = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/gym") ? "gym" : "member";
+  const area = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/gym") ? "gym" : pathname.startsWith("/installateur") ? "installateur" : "member";
   const views = [
     { value: "admin", label: "Verwaltung", icon: <Shield size={14} /> },
     { value: "gym", label: "Gym-Partner", icon: <Building2 size={14} /> },
     { value: "member", label: "Mitglied", icon: <UserRound size={14} /> },
+    { value: "installateur", label: "Installateur", icon: <HardHat size={14} /> },
   ];
   return <aside className="ui-adminbar" aria-label="Admin-Werkzeuge">
     <div className="ui-adminbar-group"><span className="ui-adminbar-label">Ansicht</span>

@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Cctv, Check, Database, EyeOff, Lock, MonitorPlay, ShieldCheck, SquareDashedMousePointer, Wrench } from "lucide-react";
+import { ArrowRight, Cctv, Check, CreditCard, Database, EyeOff, Lock, MonitorPlay, ShieldCheck, SquareDashedMousePointer, Wrench } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
 import { Badge, Card, Drawer, EmptyState, PageHeader, Skeleton } from "@/components/portal/ui";
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
+import { AcceptanceSign, AlertBanner, BillingBadge, OrderPhotos, PhotoPicker, uploadOrderPhotos } from "@/components/portal/camera-phase2";
 import { formatDate, formatMoney } from "@/lib/portal/format";
 import {
-  ORDER_STEPS, STATUS_INFO, isOpen, nextStep, stepIndex, suggestPackage,
+  ERROR_TEXT, ORDER_STEPS, STATUS_INFO, billingPossible, isOpen, nextStep, photosEditable, stepIndex, suggestPackage,
   type CameraData, type CameraGym, type CameraOrder, type CameraPackage, type OrderEvent,
 } from "@/lib/camera/orders";
 
@@ -30,8 +31,17 @@ export function CameraShop() {
   const { data, error, reload } = useCameraData(presenting);
   const [gymId, setGymId] = useState("");
   const [form, setForm] = useState<Form | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [flash, setFlash] = useState<Flash>(null);
   const [busy, setBusy] = useState(false);
+
+  // Back from Stripe Checkout.
+  useEffect(() => {
+    const billing = new URLSearchParams(window.location.search).get("billing");
+    if (billing === "success") setFlash({ tone: "good", text: "Danke! Das Abo ist abgeschlossen. Der Status wird aktualisiert, sobald Stripe die Zahlung bestätigt." });
+    if (billing === "cancelled") setFlash({ tone: "alert", text: "Abo nicht abgeschlossen. Es wurde nichts belastet." });
+    if (billing) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   useEffect(() => {
     if (!data?.gyms.length) return;
@@ -56,6 +66,7 @@ export function CameraShop() {
 
   function openForm(packageId: string) {
     setFlash(null);
+    setFiles([]);
     setForm(emptyForm(gym?.id ?? "", packageId));
   }
 
@@ -64,18 +75,50 @@ export function CameraShop() {
     if (presenting) { setForm(null); setFlash({ tone: "good", text: "Vorführung: Die Anfrage wurde nicht gesendet." }); return; }
     setBusy(true);
     try {
-      await sendCameraAction({
+      const created = await sendCameraAction({
         action: "request", gym_id: form.gym_id, package_id: form.package_id, device_count: Number(form.device_count),
         floor_area_m2: numberOrNull(form.floor_area_m2), ceiling_height_m: numberOrNull(form.ceiling_height_m),
         network_ready: form.network_ready, display_wanted: form.display_wanted, pose_wanted: form.pose_wanted,
         preferred_period: form.preferred_period, contact_name: form.contact_name, contact_phone: form.contact_phone, message: form.message,
       });
       setForm(null);
-      setFlash({ tone: "good", text: "Danke! Die Anfrage ist bei Gymora eingegangen. Du siehst den Stand oben auf dieser Seite." });
+      let photoNote = "";
+      if (files.length && created.order_id) {
+        try { await uploadOrderPhotos(created.order_id, files); } catch (failure) { photoNote = ` ${failure instanceof Error ? failure.message : ERROR_TEXT.photo_upload_failed} Du kannst die Fotos unten in der Anfrage nochmals hinzufügen.`; }
+      }
+      setFiles([]);
+      setFlash({ tone: photoNote ? "alert" : "good", text: `Danke! Die Anfrage ist bei Gymora eingegangen. Du siehst den Stand oben auf dieser Seite.${photoNote}` });
       await reload();
     } catch (failure) {
       setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Senden fehlgeschlagen." });
     } finally { setBusy(false); }
+  }
+
+  async function sign(order: CameraOrder, name: string) {
+    if (!window.confirm("Abnahme verbindlich bestätigen? Danach ist das Kamera-Paket live.")) return;
+    if (presenting) { setFlash({ tone: "good", text: "Vorführung: nichts gespeichert." }); return; }
+    setBusy(true);
+    try {
+      await sendCameraAction({ action: "acceptance_sign", order_id: order.id, signed_name: name });
+      setFlash({ tone: "good", text: "Abnahme bestätigt. Das Kamera-Paket ist jetzt live." });
+      await reload();
+    } catch (failure) {
+      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+    } finally { setBusy(false); }
+  }
+
+  async function subscribe(order: CameraOrder) {
+    if (presenting) { setFlash({ tone: "good", text: "Vorführung: Hier öffnet sich die sichere Zahlungsseite von Stripe." }); return; }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/camera-orders/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_id: order.id }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.url) throw new Error(ERROR_TEXT[result.error] ?? "Die Zahlung konnte nicht gestartet werden. Bitte erneut versuchen.");
+      window.location.assign(result.url);
+    } catch (failure) {
+      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Die Zahlung konnte nicht gestartet werden." });
+      setBusy(false);
+    }
   }
 
   async function respond(order: CameraOrder, decision: "accept" | "decline" | "withdraw") {
@@ -98,7 +141,8 @@ export function CameraShop() {
       {data.gyms.map(item => <option key={item.id} value={item.id}>{item.name}{item.city ? ` · ${item.city}` : ""}</option>)}
     </select></label></div>}
     {flash && <p className={`cp-flash tone-${flash.tone}`} role="status">{flash.text}</p>}
-    {current && <OrderStatus order={current} data={data} gym={gym} busy={busy} onRespond={respond} />}
+    {data.alerts && <AlertBanner alerts={data.alerts.filter(alert => alert.gym_id === (gym?.id ?? current?.gym_id))} />}
+    {current && <OrderStatus order={current} data={data} gym={gym} busy={busy} presenting={presenting} onRespond={respond} onSign={sign} onSubscribe={subscribe} />}
 
     <section className="cp-packages" aria-label="Pakete">
       {packages.map(item => <PackageCard key={item.id} item={item} current={current?.package_id === item.id && blocked}
@@ -134,7 +178,7 @@ export function CameraShop() {
       <p className="cp-models-note">Eigene Kameras? Geeignet sind Netzwerkkameras mit RTSP-Stream (H.264, mindestens 1080p) und PoE, die ohne Hersteller-Cloud laufen. Sprich uns vor dem Kauf an.</p>
     </Card>
 
-    <RequestDrawer form={form} setForm={setForm} gyms={data.gyms} packages={packages} busy={busy} onSubmit={submit} />
+    <RequestDrawer form={form} setForm={setForm} gyms={data.gyms} packages={packages} busy={busy} onSubmit={submit} files={data.phase2 ? files : null} setFiles={setFiles} />
   </div>;
 }
 
@@ -150,20 +194,27 @@ function PackageCard({ item, current, disabled, onRequest }: { item: CameraPacka
   </article>;
 }
 
-function OrderStatus({ order, data, gym, busy, onRespond }: { order: CameraOrder; data: CameraData; gym: CameraGym | null; busy: boolean; onRespond: (order: CameraOrder, decision: "accept" | "decline" | "withdraw") => void }) {
+function OrderStatus({ order, data, gym, busy, presenting, onRespond, onSign, onSubscribe }: {
+  order: CameraOrder; data: CameraData; gym: CameraGym | null; busy: boolean; presenting: boolean;
+  onRespond: (order: CameraOrder, decision: "accept" | "decline" | "withdraw") => void; onSign: (order: CameraOrder, name: string) => void; onSubscribe: (order: CameraOrder) => void;
+}) {
   const info = STATUS_INFO[order.status];
   const pack = data.packages.find(item => item.id === order.package_id);
   const index = stepIndex(order.status);
   const owner = Boolean(gym?.owner || data.admin);
   const history = data.events.filter(event => event.order_id === order.id && !event.internal);
-  return <Card className="cp-status" title={<span className="cp-status-title">Deine Anfrage: {pack?.name ?? order.package_id}<Badge tone={info.tone}>{info.label}</Badge></span>}
+  const acceptance = data.acceptances?.find(item => item.order_id === order.id) ?? null;
+  const billingShown = data.phase2 && order.billing_status && (order.billing_status !== "none" || stepIndex(order.status) >= stepIndex("accepted"));
+  return <Card className="cp-status" title={<span className="cp-status-title">Deine Anfrage: {pack?.name ?? order.package_id}<Badge tone={info.tone}>{info.label}</Badge>{billingShown && <BillingBadge status={order.billing_status} />}</span>}
     action={<small className="cp-muted">gesendet am {formatDate(order.created_at)}</small>}>
     {index >= 0 && <ol className="cp-steps" aria-label="Fortschritt">
       {ORDER_STEPS.map((step, position) => <li key={step} className={position < index ? "is-done" : position === index ? "is-current" : ""} aria-current={position === index ? "step" : undefined}>
         <i>{position < index ? <Check size={12} /> : position + 1}</i><span>{STEP_SHORT[step]}</span>
       </li>)}
     </ol>}
-    <p className="cp-next">{nextStep(order, owner)}</p>
+    <p className="cp-next">{data.phase2 && order.status === "installed" && acceptance && !acceptance.signed_at
+      ? owner ? "Das Abnahmeprotokoll liegt vor. Bitte prüfen und unterschreiben; danach ist das Paket live." : "Das Abnahmeprotokoll liegt vor. Unterschreiben kann der Studio-Inhaber."
+      : nextStep(order, owner)}</p>
 
     {order.status === "quoted" && <div className="cp-quote">
       <div><span>Einrichtung einmalig</span><b>{formatMoney(order.quote_setup, order.quote_currency)}</b></div>
@@ -180,6 +231,15 @@ function OrderStatus({ order, data, gym, busy, onRespond }: { order: CameraOrder
       {order.installation_at && <><dt>Montage</dt><dd>{formatDate(order.installation_at)}</dd></>}
       {order.installer_name && <><dt>Installation</dt><dd>{order.installer_name}</dd></>}
     </dl>}
+
+    {data.phase2 && owner && billingPossible(order) && <div className="cp-billing">
+      <div><b>Monatliches Abo</b><span>{formatMoney(order.quote_monthly, order.quote_currency)} pro Monat, exkl. MWST. Bezahlt wird über die sichere Zahlungsseite von Stripe; Laufzeit gemäss Vertrag.</span></div>
+      <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => onSubscribe(order)}><CreditCard size={16} />{order.billing_status === "pending" ? "Abo abschliessen (fortsetzen)" : "Abo abschliessen"}</button>
+    </div>}
+    {data.phase2 && order.billing_status === "past_due" && <p className="cp-flash tone-alert">Die letzte Zahlung ist fehlgeschlagen. Bitte Zahlungsmittel in der E-Mail von Stripe prüfen.</p>}
+
+    {data.phase2 && (order.status === "installed" || (order.status === "live" && acceptance)) && <AcceptanceSign order={order} acceptance={acceptance} canSign={owner} busy={busy} onSign={name => onSign(order, name)} />}
+    {data.phase2 && photosEditable(order.status) && <OrderPhotos orderId={order.id} presenting={presenting} />}
 
     {(order.status === "installed" || order.status === "live") && <div className="cp-actions">
       <Link className="ui-btn ui-btn-primary" href="/gym/zones"><SquareDashedMousePointer size={16} />Zonen &amp; Kameras öffnen</Link>
@@ -200,7 +260,10 @@ function History({ events }: { events: OrderEvent[] }) {
   </ul></details>;
 }
 
-function RequestDrawer({ form, setForm, gyms, packages, busy, onSubmit }: { form: Form | null; setForm: (form: Form | null) => void; gyms: CameraGym[]; packages: CameraPackage[]; busy: boolean; onSubmit: () => void }) {
+function RequestDrawer({ form, setForm, gyms, packages, busy, onSubmit, files, setFiles }: {
+  form: Form | null; setForm: (form: Form | null) => void; gyms: CameraGym[]; packages: CameraPackage[]; busy: boolean; onSubmit: () => void;
+  files: File[] | null; setFiles: (files: File[]) => void;
+}) {
   const devices = Number(form?.device_count) || 0;
   const suggestion = useMemo(() => devices > 0 ? suggestPackage(packages, devices) : null, [devices, packages]);
   if (!form) return null;
@@ -208,7 +271,7 @@ function RequestDrawer({ form, setForm, gyms, packages, busy, onSubmit }: { form
   const chosen = packages.find(item => item.id === form.package_id);
   const valid = form.gym_id && chosen && devices >= 1 && devices <= 500 && form.contact_name.trim().length >= 2 && /^[+0-9 ()/.-]{5,40}$/.test(form.contact_phone.trim());
   return <Drawer open title="Kamera-Paket anfragen" subtitle="Unverbindlich. Gymora meldet sich mit einem Festpreis-Angebot." onClose={() => setForm(null)}
-    footer={<div className="zx-form-actions"><button type="button" className="ui-btn ui-btn-primary" disabled={!valid || busy} onClick={onSubmit}><Wrench size={16} />{busy ? "Wird gesendet…" : "Anfrage senden"}</button><button type="button" className="ui-btn ui-btn-ghost" onClick={() => setForm(null)}>Abbrechen</button></div>}>
+    footer={<div className="zx-form-actions"><button type="button" className="ui-btn ui-btn-primary" disabled={!valid || busy} onClick={onSubmit}><Wrench size={16} />{busy ? (files?.length ? "Wird gesendet, Fotos laden hoch…" : "Wird gesendet…") : "Anfrage senden"}</button><button type="button" className="ui-btn ui-btn-ghost" onClick={() => setForm(null)}>Abbrechen</button></div>}>
     <form className="zx-form cp-form" onSubmit={event => { event.preventDefault(); if (valid) onSubmit(); }}>
       {gyms.length > 1 && <label>Studio<select value={form.gym_id} onChange={event => set("gym_id", event.target.value)}>{gyms.map(gym => <option key={gym.id} value={gym.id}>{gym.name}</option>)}</select></label>}
       <label>Paket<select value={form.package_id} onChange={event => set("package_id", event.target.value)}>{packages.map(item => <option key={item.id} value={item.id}>{item.name}: {item.cameras} Kameras, bis {item.max_devices} Geräte</option>)}</select></label>
@@ -229,6 +292,7 @@ function RequestDrawer({ form, setForm, gyms, packages, busy, onSubmit }: { form
         <label>Telefon<input required type="tel" value={form.contact_phone} maxLength={40} onChange={event => set("contact_phone", event.target.value)} autoComplete="tel" placeholder="+41 …" /></label>
       </div>
       <label>Nachricht (optional)<textarea rows={3} value={form.message} maxLength={2000} onChange={event => set("message", event.target.value)} placeholder="Besonderheiten der Fläche, Bereiche, Fragen" /></label>
+      {files && <fieldset><legend>Fotos (optional)</legend><PhotoPicker files={files} onChange={setFiles} /></fieldset>}
     </form>
   </Drawer>;
 }

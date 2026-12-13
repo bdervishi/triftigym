@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Cctv, ClipboardList, Database, Inbox, Package, Plus, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, Cctv, ClipboardList, Database, HardHat, Inbox, Link2, Package, Plus, Save, Trash2, UserMinus } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
 import { Badge, Card, DefinitionList, Drawer, EmptyState, KpiGrid, PageHeader, Segmented, Skeleton } from "@/components/portal/ui";
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
-import { formatDate, formatMoney, formatRelative } from "@/lib/portal/format";
-import { ORDER_STATUSES, STATUS_INFO, type CameraModel, type CameraOrder, type CameraPackage, type OrderEvent, type OrderStatus } from "@/lib/camera/orders";
+import { AcceptanceEditor, AlertBanner, BillingBadge, OrderPhotos } from "@/components/portal/camera-phase2";
+import { formatDate, formatDateTime, formatMoney, formatRelative } from "@/lib/portal/format";
+import { ORDER_STATUSES, STATUS_INFO, type Acceptance, type CameraAlert, type CameraModel, type CameraOrder, type CameraPackage, type Installer, type OrderEvent, type OrderStatus } from "@/lib/camera/orders";
 
-type Tab = "orders" | "packages" | "models";
+type Tab = "orders" | "packages" | "models" | "installers" | "alerts";
+type Act = (body: Record<string, unknown>, success: string) => Promise<boolean>;
 type Flash = { tone: "good" | "alert"; text: string } | null;
 const IN_PROGRESS: OrderStatus[] = ["accepted", "site_visit", "installation", "installed"];
 const yesNo = (value: boolean) => value ? "Ja" : "Nein";
@@ -55,6 +57,7 @@ export function CameraOrdersAdmin() {
   const monthly = data.orders.filter(order => order.status === "live").reduce((sum, order) => sum + Number(order.quote_monthly ?? 0), 0);
   const visible = data.orders.filter(order => filter === "all" ? true : filter === "open" ? order.status !== "live" && order.status !== "cancelled" : order.status === filter);
   const selected = data.orders.find(order => order.id === selectedId) ?? null;
+  const openAlerts = (data.alerts ?? []).filter(alert => !alert.resolved_at).length;
 
   return <div className="ui-page cp-page">
     {header}
@@ -65,10 +68,16 @@ export function CameraOrdersAdmin() {
       { label: "Live", value: count(["live"]), hint: `${formatMoney(monthly, data.packages[0]?.currency ?? "CHF")} pro Monat`, tone: "good" },
     ]} />
     {flash && <p className={`cp-flash tone-${flash.tone}`} role="status">{flash.text}</p>}
+    {data.alerts && <AlertBanner alerts={data.alerts} showGym />}
+    {!data.phase2 && <p className="cp-flash tone-alert">Installateure, Fotos, Abnahmeprotokoll, Abo und Störungsmeldungen brauchen die Migration <code>0021_camera_phase2.sql</code>.</p>}
     <Segmented label="Bereich" value={tab} onChange={setTab} options={[
       { value: "orders", label: "Aufträge", icon: <ClipboardList size={15} /> },
       { value: "packages", label: "Pakete & Preise", icon: <Package size={15} /> },
       { value: "models", label: "Geprüfte Kameras", icon: <Cctv size={15} /> },
+      ...(data.phase2 ? [
+        { value: "installers" as Tab, label: "Installateure", icon: <HardHat size={15} /> },
+        { value: "alerts" as Tab, label: `Störungen${openAlerts ? ` (${openAlerts})` : ""}`, icon: <AlertTriangle size={15} /> },
+      ] : []),
     ]} />
 
     {tab === "orders" && <Card flush className="cp-orders">
@@ -77,7 +86,7 @@ export function CameraOrdersAdmin() {
         {ORDER_STATUSES.map(status => <option key={status} value={status}>{STATUS_INFO[status].label}</option>)}
       </select></div><span className="ui-toolbar-spacer" /><small className="cp-muted">{visible.length} von {data.orders.length}</small></div>
       {visible.length ? <div className="ui-table-wrap"><table className="ui-table">
-        <thead><tr><th>Studio</th><th>Paket</th><th>Status</th><th className="is-right">Geräte</th><th className="is-right">Angebot</th><th>Nächster Termin</th><th>Eingang</th></tr></thead>
+        <thead><tr><th>Studio</th><th>Paket</th><th>Status</th><th className="is-right">Geräte</th><th className="is-right">Angebot</th><th>Nächster Termin</th>{data.phase2 && <><th>Installateur</th><th>Abo</th></>}<th>Eingang</th></tr></thead>
         <tbody>{visible.map(order => <tr key={order.id} onClick={() => setSelectedId(order.id)} tabIndex={0} onKeyDown={event => { if (event.key === "Enter") setSelectedId(order.id); }}>
           <td><b>{order.gym?.name ?? "Studio"}</b>{order.gym?.city ? <small className="cp-muted"> · {order.gym.city}</small> : null}</td>
           <td>{data.packages.find(item => item.id === order.package_id)?.name ?? order.package_id}</td>
@@ -85,6 +94,7 @@ export function CameraOrdersAdmin() {
           <td className="is-right">{order.device_count}</td>
           <td className="is-right">{order.quote_setup != null ? `${formatMoney(order.quote_setup, order.quote_currency)} + ${formatMoney(order.quote_monthly, order.quote_currency)}/Mt.` : "—"}</td>
           <td>{nextDate(order)}</td>
+          {data.phase2 && <><td>{order.installer_name || <span className="cp-muted">—</span>}</td><td>{order.billing_status && order.billing_status !== "none" ? <BillingBadge status={order.billing_status} /> : <span className="cp-muted">—</span>}</td></>}
           <td>{formatRelative(order.created_at)}</td>
         </tr>)}</tbody>
       </table></div> : <EmptyState icon={<Inbox size={22} />} title="Keine Aufträge">{filter === "open" ? "Zurzeit gibt es keine offenen Anfragen." : "Für diesen Filter gibt es keine Aufträge."}</EmptyState>}
@@ -92,18 +102,26 @@ export function CameraOrdersAdmin() {
 
     {tab === "packages" && <div className="cp-admin-packages">{data.packages.map(item => <PackageEditor key={item.id} item={item} onSave={changes => act({ action: "package_update", package_id: item.id, ...changes }, `${item.name} gespeichert.`)} />)}</div>}
     {tab === "models" && <ModelList models={data.models} act={act} />}
+    {tab === "installers" && data.phase2 && <InstallerList installers={data.installers ?? []} orders={data.orders} act={act} />}
+    {tab === "alerts" && data.phase2 && <AlertList alerts={data.alerts ?? []} />}
 
-    {selected && <OrderDrawer key={selected.id} order={selected} packages={data.packages} events={data.events.filter(event => event.order_id === selected.id)} onClose={() => setSelectedId(null)} act={act} />}
+    {selected && <OrderDrawer key={selected.id} order={selected} packages={data.packages} events={data.events.filter(event => event.order_id === selected.id)} onClose={() => setSelectedId(null)} act={act}
+      phase2={Boolean(data.phase2)} installers={data.installers ?? []} acceptance={data.acceptances?.find(item => item.order_id === selected.id) ?? null} presenting={presenting} />}
   </div>;
 }
 
-function OrderDrawer({ order, packages, events, onClose, act }: { order: CameraOrder; packages: CameraPackage[]; events: OrderEvent[]; onClose: () => void; act: (body: Record<string, unknown>, success: string) => Promise<boolean> }) {
+function OrderDrawer({ order, packages, events, onClose, act, phase2, installers, acceptance, presenting }: {
+  order: CameraOrder; packages: CameraPackage[]; events: OrderEvent[]; onClose: () => void; act: Act;
+  phase2: boolean; installers: Installer[]; acceptance: Acceptance | null; presenting: boolean;
+}) {
   const pack = packages.find(item => item.id === order.package_id);
   const [status, setStatus] = useState<OrderStatus>(order.status);
   const [setup, setSetup] = useState(order.quote_setup != null ? String(order.quote_setup) : pack ? String(pack.setup_price) : "");
   const [monthly, setMonthly] = useState(order.quote_monthly != null ? String(order.quote_monthly) : pack ? String(pack.monthly_price) : "");
   const [note, setNote] = useState(order.quote_note);
   const [installer, setInstaller] = useState(order.installer_name);
+  const [installerId, setInstallerId] = useState(order.installer_id ?? "");
+  const pickInstaller = phase2 && installers.length > 0;
   const [visit, setVisit] = useState(toLocal(order.site_visit_at));
   const [install, setInstall] = useState(toLocal(order.installation_at));
   const [message, setMessage] = useState("");
@@ -114,9 +132,11 @@ function OrderDrawer({ order, packages, events, onClose, act }: { order: CameraO
 
   async function save() {
     setBusy(true);
-    await act({
+    // The assigned company gets access first; its name then follows on the order.
+    const assigned = !pickInstaller || installerId === (order.installer_id ?? "") || await act({ action: "admin_assign", order_id: order.id, installer_id: installerId || null }, "Installateur zugewiesen.");
+    if (assigned) await act({
       action: "admin_update", order_id: order.id, status, quote_setup: priceOrNull(setup), quote_monthly: priceOrNull(monthly), quote_note: note,
-      installer_name: installer, site_visit_at: fromLocal(visit), installation_at: fromLocal(install),
+      ...(pickInstaller ? {} : { installer_name: installer }), site_visit_at: fromLocal(visit), installation_at: fromLocal(install),
     }, "Auftrag gespeichert.");
     setBusy(false);
   }
@@ -137,7 +157,10 @@ function OrderDrawer({ order, packages, events, onClose, act }: { order: CameraO
         { label: "Display / Wiederholungszähler", value: `${yesNo(order.display_wanted)} / ${yesNo(order.pose_wanted)}` },
         { label: "Wunschzeitraum", value: order.preferred_period || "—" },
         ...(order.message ? [{ label: "Nachricht", value: order.message }] : []),
+        ...(order.site ? [{ label: "Adresse", value: [order.site.address, [order.site.postal_code, order.site.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—" }] : []),
+        ...(phase2 ? [{ label: "Abo", value: <BillingBadge status={order.billing_status ?? "none"} /> }] : []),
       ]} />
+      {phase2 && <OrderPhotos orderId={order.id} presenting={presenting} />}
     </section>
     <section className="cp-drawer-section"><h3>Angebot und Planung</h3>
       <div className="zx-form cp-form">
@@ -147,13 +170,22 @@ function OrderDrawer({ order, packages, events, onClose, act }: { order: CameraO
           <label>Software pro Monat ({order.quote_currency})<input inputMode="decimal" value={monthly} onChange={event => setMonthly(event.target.value)} /></label>
         </div>
         <label>Hinweis zum Angebot (sieht das Studio)<textarea rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
-        <label>Installationspartner<input maxLength={120} value={installer} onChange={event => setInstaller(event.target.value)} /></label>
+        {pickInstaller
+          ? <label>Installateur (erhält Zugang zum Auftrag)<select value={installerId} onChange={event => setInstallerId(event.target.value)}>
+            <option value="">Noch keiner</option>
+            {installers.filter(item => item.active || item.id === installerId).map(item => <option key={item.id} value={item.id}>{item.name}{item.active ? "" : " (inaktiv)"}{item.members.length ? "" : " · noch kein Konto"}</option>)}
+          </select></label>
+          : <label>Installationspartner<input maxLength={120} value={installer} onChange={event => setInstaller(event.target.value)} /></label>}
         <div className="cp-form-row is-two">
           <label>Begehung<input type="datetime-local" value={visit} onChange={event => setVisit(event.target.value)} /></label>
           <label>Montage<input type="datetime-local" value={install} onChange={event => setInstall(event.target.value)} /></label>
         </div>
       </div>
     </section>
+    {phase2 && (order.status === "installed" || acceptance) && <section className="cp-drawer-section"><h3>Abnahmeprotokoll</h3>
+      <AcceptanceEditor order={order} acceptance={acceptance} cameras={packages.find(item => item.id === order.package_id)?.cameras ?? 1} busy={busy}
+        onSave={async (checks, notes) => { setBusy(true); await act({ action: "acceptance_prepare", order_id: order.id, checks, notes }, "Protokoll gespeichert. Der Inhaber kann es im Portal unterschreiben."); setBusy(false); }} />
+    </section>}
     <section className="cp-drawer-section"><h3>Verlauf und Notizen</h3>
       <div className="zx-form cp-form">
         <label>Neue Notiz<textarea rows={2} maxLength={2000} value={message} onChange={event => setMessage(event.target.value)} placeholder="z. B. Installateur hat den Termin bestätigt" /></label>
@@ -223,5 +255,60 @@ function ModelList({ models, act }: { models: CameraModel[]; act: (body: Record<
       <label>Hinweis<input value={draft.notes} maxLength={500} placeholder="z. B. für Deckenmontage, Infrarot abschaltbar" onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label>
       <div className="zx-form-actions"><button type="submit" className="ui-btn ui-btn-primary" disabled={!valid}><Plus size={16} />Kamera hinzufügen</button></div>
     </form>
+  </Card>;
+}
+
+function InstallerList({ installers, orders, act }: { installers: Installer[]; orders: CameraOrder[]; act: Act }) {
+  const [draft, setDraft] = useState({ name: "", contact_email: "", phone: "" });
+  const [emails, setEmails] = useState<Record<string, string>>({});
+  const valid = draft.name.trim().length >= 2 && (draft.contact_email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contact_email));
+  return <div className="cp-installers">
+    <p className="cp-muted">Ein Installateur ist eine Firma. Verknüpfte Konten sehen unter <code>/installateur</code> nur die Aufträge, die ihrer Firma zugewiesen sind: Studio, Adresse, Kontakt, Termine und Fotos, aber keine Preise.</p>
+    {installers.map(item => {
+      const open = orders.filter(order => order.installer_id === item.id && order.status !== "live" && order.status !== "cancelled").length;
+      const email = emails[item.id] ?? "";
+      return <Card key={item.id} title={<span className="cp-status-title">{item.name}{!item.active && <Badge tone="neutral">inaktiv</Badge>}</span>} action={<small className="cp-muted">{open} offene Aufträge</small>}>
+        <DefinitionList items={[
+          { label: "E-Mail", value: item.contact_email ? <a href={`mailto:${item.contact_email}`}>{item.contact_email}</a> : "—" },
+          { label: "Telefon", value: item.phone || "—" },
+        ]} />
+        <ul className="cp-members">{item.members.length ? item.members.map(member => <li key={member.user_id}>
+          <span><b>{member.name || member.email}</b>{member.name && <small className="cp-muted"> · {member.email}</small>}</span>
+          <button type="button" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label={`${member.email} entfernen`} onClick={() => { if (window.confirm(`Zugang von ${member.email} entfernen?`)) void act({ action: "installer_unlink", installer_id: item.id, user_id: member.user_id }, "Zugang entfernt."); }}><UserMinus size={15} /></button>
+        </li>) : <li className="cp-muted">Noch kein Konto verknüpft.</li>}</ul>
+        <form className="zx-form cp-form cp-link-form" onSubmit={async event => { event.preventDefault(); if (email && await act({ action: "installer_link", installer_id: item.id, email }, `${email} verknüpft.`)) setEmails({ ...emails, [item.id]: "" }); }}>
+          <label>Konto verknüpfen (E-Mail eines registrierten Kontos)<input type="email" value={email} maxLength={200} onChange={event => setEmails({ ...emails, [item.id]: event.target.value })} placeholder="techniker@firma.ch" /></label>
+          <div className="zx-form-actions">
+            <button type="submit" className="ui-btn ui-btn-primary" disabled={!email}><Link2 size={16} />Verknüpfen</button>
+            <label className="cp-check"><input type="checkbox" checked={item.active} onChange={event => void act({ action: "installer_update", installer_id: item.id, active: event.target.checked }, event.target.checked ? "Installateur aktiviert." : "Installateur deaktiviert. Seine Konten sehen keine Aufträge mehr.")} />Aktiv</label>
+          </div>
+        </form>
+      </Card>;
+    })}
+    <Card title="Neuer Installateur">
+      <form className="zx-form cp-form" onSubmit={async event => { event.preventDefault(); if (valid && await act({ action: "installer_create", ...draft }, `${draft.name} angelegt.`)) setDraft({ name: "", contact_email: "", phone: "" }); }}>
+        <div className="cp-form-row">
+          <label>Firma<input value={draft.name} maxLength={120} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="Montage Partner AG" /></label>
+          <label>E-Mail<input type="email" value={draft.contact_email} maxLength={200} onChange={event => setDraft({ ...draft, contact_email: event.target.value })} /></label>
+          <label>Telefon<input type="tel" value={draft.phone} maxLength={40} onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
+        </div>
+        <div className="zx-form-actions"><button type="submit" className="ui-btn ui-btn-primary" disabled={!valid}><Plus size={16} />Installateur anlegen</button></div>
+      </form>
+    </Card>
+  </div>;
+}
+
+function AlertList({ alerts }: { alerts: CameraAlert[] }) {
+  if (!alerts.length) return <Card><EmptyState icon={<AlertTriangle size={22} />} title="Keine Störungen">In den letzten 30 Tagen war keine Kamera länger als 30 Minuten offline.</EmptyState></Card>;
+  return <Card flush title="Störungen der letzten 30 Tage" action={<small className="cp-muted">Prüfung alle 15 Minuten</small>}>
+    <div className="ui-table-wrap"><table className="ui-table">
+      <thead><tr><th>Studio</th><th>Kamera</th><th>Status</th><th>Seit</th><th>Behoben</th><th>E-Mail</th></tr></thead>
+      <tbody>{alerts.map(alert => <tr key={alert.id}>
+        <td><b>{alert.gym_name || "Studio"}</b></td><td>{alert.camera_name}</td>
+        <td>{alert.resolved_at ? <Badge tone="good">behoben</Badge> : <Badge tone="alert">offline</Badge>}</td>
+        <td>{formatDateTime(alert.started_at)}</td><td>{alert.resolved_at ? formatDateTime(alert.resolved_at) : "—"}</td>
+        <td>{alert.email_sent ? "gesendet" : <span className="cp-muted">nur Portal</span>}</td>
+      </tr>)}</tbody>
+    </table></div>
   </Card>;
 }
