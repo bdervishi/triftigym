@@ -10,10 +10,10 @@ export function usePresentation() { return useContext(PresentationContext); }
 
 /** Pages that load their own live data and must render instead of the generic table view. */
 export function rendersOwnLiveData(pathname: string) {
-  return ["/admin/pitches", "/admin/leads", "/gym/qr"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname) || /^\/(admin|gym)\/(usage|zones|display)\/?$/.test(pathname) || /^\/(gym\/kameras|admin\/kamera-auftraege)\/?$/.test(pathname);
+  return ["/admin/pitches", "/admin/leads", "/gym/qr"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname) || /^\/(admin|gym)\/(usage|zones|display)\/?$/.test(pathname) || /^\/(gym\/kameras|admin\/kamera-auftraege|installateur)\/?$/.test(pathname);
 }
 
-export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member"; isAdmin: boolean; children: React.ReactNode }) {
+export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member" | "installer"; isAdmin: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   // Live data is the default; admins switch to the presentation with sample data on purpose.
   const [demo, setDemo] = useState(false);
@@ -30,6 +30,6 @@ export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gy
   return <PresentationContext.Provider value={presenting}>
     {isAdmin && <AdminRoleSwitcher presenting={presenting} onToggle={switchMode} />}
     {presenting && <div className="ui-demo-ribbon" role="note">Vorführung · Beispieldaten</div>}
-    {presenting || rendersOwnLiveData(pathname) ? children : <LiveArea area={area} />}
+    {presenting || rendersOwnLiveData(pathname) ? children : <LiveArea area={area === "installer" ? "member" : area} />}
   </PresentationContext.Provider>;
 }

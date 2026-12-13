@@ -10,3 +10,18 @@ export async function requirePortalRole(area: "member" | "gym" | "admin") {
   if (area === "gym" && !["gym_owner", "gym_manager", "platform_admin"].includes(profile?.role ?? "")) redirect("/member");
   return profile?.role ?? "member";
 }
+
+/** Installer area: platform admins and members of an active installer company (migration 0021). */
+export async function requireInstaller() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) redirect("/login?error=configuration");
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/installateur");
+  const [{ data: profile }, { data: installer }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).single(),
+    supabase.rpc("is_installer"),
+  ]);
+  if (profile?.role === "platform_admin") return { admin: true };
+  if (installer === true) return { admin: false };
+  redirect("/member");
+}
