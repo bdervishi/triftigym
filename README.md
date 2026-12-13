@@ -60,6 +60,17 @@ Migration `0019_pose_sessions.sql` in Supabase einspielen. Datenbanktest: `supab
 - Der Kamera-Worker lädt das Pose-Modell erst, wenn an seiner Kamera ein Satz läuft (`--pose-model`, abschalten mit `--no-pose`). Er erfährt nur Satz-ID, Gerät und Übung, nicht wer trainiert.
 - Grenzen: Steht eine andere Person in der Zone, kann sie mitgezählt werden. Die Schwellen sind Startwerte und müssen pro Kamerawinkel vor Ort geprüft werden. Einwilligungstext und Hinweisschild vor dem Start rechtlich prüfen lassen (Gesundheits-/Körperdaten, nDSG/DSGVO).
 
+## Kamera-Paket (Angebot an Studios)
+
+Migration `0020_camera_packages.sql` in Supabase einspielen. Datenbanktest: `supabase/tests/camera_orders_rollback.sql`.
+
+- Studios sehen unter **Kamera-Paket** (`/gym/kameras`) die Pakete Starter, Standard und Pro mit Preisen, die geprüften Kameras, den Ablauf und die Datenschutzpunkte. Inhaber und Manager senden eine unverbindliche Anfrage (Geräte, Fläche, Deckenhöhe, Netzwerk, Display, Wiederholungszähler, Wunschzeitraum, Kontakt). Pro Studio ist immer nur eine Anfrage offen.
+- Der Stand erscheint oben auf der Seite: Anfrage, Angebot, angenommen, Begehung, Montage, installiert, live, mit dem nächsten Schritt und dem Verlauf. Ein Angebot annehmen oder ablehnen kann nur der Studio-Inhaber, eine unbeantwortete Anfrage kann zurückgezogen werden.
+- Gymora-Admins bearbeiten alles unter **Kamera-Aufträge** (`/admin/kamera-auftraege`): Status, Angebotspreise, Hinweis zum Angebot, Installationspartner, Termine für Begehung und Montage, Notizen (intern oder für das Studio sichtbar). Neue Anfragen erscheinen zusätzlich als Hinweis bei **Akquise & Leads**.
+- Paketpreise und Sichtbarkeit sowie die Liste geprüfter Kameras (im Test, freigegeben, ausgemustert) pflegt der Admin dort ebenfalls. Studios sehen nur aktive Pakete und freigegebene Kameras.
+- Die Preise aus der Migration (CHF, exkl. MWST) sind Platzhalter, bis die Pauschalen des Installationspartners feststehen. Ein erneutes Einspielen der Migration überschreibt geänderte Preise nicht.
+- Jeder Statuswechsel landet im Verlauf und im Systemprotokoll. Fotos der Fläche, ein Zugang für den Installateur und die Abrechnung der Monatsgebühr über Stripe sind noch nicht umgesetzt (Phase 2).
+
 ## Prüfung
 
 ```sh
