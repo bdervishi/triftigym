@@ -8,22 +8,26 @@ import { auditLabel, statusInfo } from "@/lib/portal/status";
 import { Badge, BarChart, Card, EmptyState, KpiGrid, PageHeader, Progress, RankList, Skeleton } from "@/components/portal/ui";
 import { MembershipPlans } from "@/components/membership-plans";
 import type { Row } from "@/components/portal/sections";
+import { usePresentation } from "@/components/presentation-context";
+import { demoSummary } from "@/lib/portal/demo-data";
 
 const weekday = (date: Date) => date.toLocaleDateString("de-CH", { weekday: "short" }).replace(".", "");
 const shortDay = (date: Date) => date.toLocaleDateString("de-CH", { day: "numeric", month: "numeric" });
 const sum = (rows: Row[], path: string) => rows.reduce((total, row) => total + (Number(readPath(row, path)) || 0), 0);
 
-function useSummary<T>(area: string, reload: number) {
+function useSummary<T>(area: "admin" | "gym" | "member", reload: number) {
+  const presenting = usePresentation();
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (presenting) { setError(""); setData(demoSummary(area) as T); return; }
     const controller = new AbortController();
     setError("");
     fetch(`/api/portal/summary?area=${area}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setData(body); })
       .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Übersicht konnte nicht geladen werden."); });
     return () => controller.abort();
-  }, [area, reload]);
+  }, [area, reload, presenting]);
   return { data, error };
 }
 

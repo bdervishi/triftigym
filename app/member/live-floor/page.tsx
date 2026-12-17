@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
 import { LiveFloorBoard } from "@/components/live-floor-board";
 import "@/app/live-floor.css";
-export default function MemberLiveFloorPage(){return <main className="member-main"><LiveFloorBoard audience="member"/></main>;}
+export const metadata: Metadata = { title: "Freie Geräte" };
+export default function Page() { return <div className="mx-page"><LiveFloorBoard audience="member" /></div>; }

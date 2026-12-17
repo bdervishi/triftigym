@@ -11,28 +11,39 @@ import { AdminDashboard, AnalyticsInsights, GymDashboard, MemberHome } from "@/c
 import { sectionConfigs, type Row } from "@/components/portal/sections";
 import { Badge, Card, DefinitionList, Drawer, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
 import { formatDate, formatDuration, formatMoney, formatNumber } from "@/lib/portal/format";
+import { demoSection } from "@/lib/portal/demo-data";
+import { usePresentation } from "@/components/presentation-context";
 
 type Result = { title: string; rows: Row[]; note?: string; limit?: number };
 const areaLabel = { admin: "Verwaltung", gym: "Partnerportal", member: "Mitgliedschaft" } as const;
 
-function useSection(area: string, section: string, reload: number, enabled: boolean) {
+function useSection(area: "member" | "gym" | "admin", section: string, reload: number, enabled: boolean) {
+  const presenting = usePresentation();
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
+  // Runs before the loader below, so a synchronously set sample result is not cleared again.
+  useEffect(() => { setResult(null); }, [area, section, presenting]);
   useEffect(() => {
     if (!enabled) return;
+    if (presenting) {
+      // Presentation: fictional sample rows in the same shape, no request to the database.
+      const sample = demoSection(area, section);
+      setError(sample ? "" : "Dieser Bereich existiert nicht.");
+      setResult(sample);
+      return;
+    }
     const controller = new AbortController();
     setError("");
     fetch(`/api/portal?area=${area}&section=${encodeURIComponent(section)}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setResult(body); })
       .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Daten konnten nicht geladen werden."); });
     return () => controller.abort();
-  }, [area, section, reload, enabled]);
-  useEffect(() => { setResult(null); }, [area, section]);
+  }, [area, section, reload, enabled, presenting]);
   return { result, error };
 }
 
 /** Admin plan management: plan cards with editing and Stripe linking in a side panel. */
-function PlansAdmin({ rows, refresh }: { rows: Row[]; refresh: () => void }) {
+function PlansAdmin({ rows, refresh, readOnly }: { rows: Row[]; refresh: () => void; readOnly: boolean }) {
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const active = rows.filter(row => row.active);
   return <>
@@ -51,9 +62,9 @@ function PlansAdmin({ rows, refresh }: { rows: Row[]; refresh: () => void }) {
           { label: "Mindestdauer", value: formatDuration(plan.minimum_session_minutes) },
           { label: "Stripe", value: plan.stripe_price_id ? <span className="ui-inline-ok"><CheckCircle2 size={14} /> verknüpft</span> : <span className="ui-inline-warn"><Link2 size={14} /> nicht verknüpft</span> },
         ]} />
-        <footer><span className="ui-muted">Geändert {formatDate(plan.updated_at)}</span><button className="ui-btn ui-btn-ghost" onClick={() => setEditing(plan)}><Pencil size={15} />Bearbeiten</button></footer>
+        <footer><span className="ui-muted">Geändert {formatDate(plan.updated_at)}</span>{!readOnly && <button className="ui-btn ui-btn-ghost" onClick={() => setEditing(plan)}><Pencil size={15} />Bearbeiten</button>}</footer>
       </article>)}
-      <button className="ui-plan ui-plan-add" onClick={() => setEditing("new")}><Plus size={22} /><b>Neuer Tarif</b><span>Preis, Reward und Mindestdauer festlegen</span></button>
+      {!readOnly && <button className="ui-plan ui-plan-add" onClick={() => setEditing("new")}><Plus size={22} /><b>Neuer Tarif</b><span>Preis, Reward und Mindestdauer festlegen</span></button>}
     </div>
     <Drawer open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Neuer Tarif" : editing ? `Tarif „${String(editing.name)}“` : ""} subtitle={editing === "new" ? "Wird sofort für neue Buchungen verfügbar, sobald ein Stripe-Preis verknüpft ist." : "Änderungen gelten für folgende Check-ins."}>
       {editing === "new" && <PlanEditor embedded onSaved={refresh} onClose={() => setEditing(null)} />}
@@ -67,6 +78,7 @@ function PlansAdmin({ rows, refresh }: { rows: Row[]; refresh: () => void }) {
 
 export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   const pathname = usePathname();
+  const presenting = usePresentation();
   const section = pathname.split("/")[2] || "overview";
   const [reload, setReload] = useState(0);
   const refresh = useCallback(() => setReload(value => value + 1), []);
@@ -83,21 +95,22 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   const header = <PageHeader eyebrow={areaLabel[area]} title={config?.title ?? result?.title ?? "Bereich"} description={config?.description ?? result?.note}
     actions={onboarding ? <button className="ui-btn ui-btn-primary" onClick={() => setWizard(true)}>{onboarding === "gyms" ? <><Building2 size={16} />Neues Gym aufnehmen</> : <><UserPlus size={16} />Mitglied einladen</>}</button> : undefined} />;
   const wizardDrawer = onboarding && <Drawer open={wizard} onClose={() => setWizard(false)} title={onboarding === "gyms" ? "Neues Gym aufnehmen" : "Mitglied einladen"} subtitle={onboarding === "gyms" ? "Gym und Hauptstandort werden gemeinsam angelegt und bleiben zunächst in Prüfung." : "Die Person erhält eine Einladung per E-Mail und richtet ihren Zugang selbst ein."}>
-    {wizard && <OnboardingWizard kind={onboarding === "gyms" ? "gym" : "member"} embedded onSaved={refresh} onClose={() => setWizard(false)} />}
+    {wizard && presenting && <p className="ui-note">In der Vorführung werden keine Gyms oder Einladungen angelegt. Wechsle oben auf „Live“, um echte Daten zu erfassen.</p>}
+    {wizard && !presenting && <OnboardingWizard kind={onboarding === "gyms" ? "gym" : "member"} embedded onSaved={refresh} onClose={() => setWizard(false)} />}
   </Drawer>;
 
   const openCheckin = area === "member" && section === "activity" ? result?.rows.find(row => row.status === "checked_in") : undefined;
-  const top = area === "member" && section === "activity" ? <Card className="mx-train-card"><TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} /></Card> : null;
+  const top = area === "member" && section === "activity" ? <Card className="mx-train-card">{presenting ? <p className="ui-note">Vorführung: Check-in und Checkout sind hier nur angedeutet. Es werden keine Trainings und keine Rewards gebucht.</p> : <TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} />}</Card> : null;
 
   let body: React.ReactNode;
   if (error) body = <div role="alert" className="ui-alert tone-alert"><p>{error}</p><button className="ui-btn ui-btn-ghost" onClick={refresh}>Erneut versuchen</button></div>;
   else if (!result) body = <Skeleton rows={7} />;
-  else if (area === "admin" && section === "memberships") body = <PlansAdmin rows={result.rows} refresh={refresh} />;
+  else if (area === "admin" && section === "memberships") body = <PlansAdmin rows={result.rows} refresh={refresh} readOnly={presenting} />;
   else if (area === "member" && section === "profile") {
     const profile = result.rows[0];
     body = profile ? <div className="ui-grid-2">
       <Card title="Konto"><DefinitionList items={[{ label: "Name", value: String(profile.full_name || "—") }, { label: "E-Mail", value: String(profile.email || "—") }, { label: "Mitglied seit", value: formatDate(profile.created_at) }]} /></Card>
-      <Card title="Profil bearbeiten"><ProfileForm profile={profile} onSaved={refresh} /></Card>
+      <Card title="Profil bearbeiten">{presenting ? <p className="ui-note">In der Vorführung wird das Profil nicht gespeichert.</p> : <ProfileForm profile={profile} onSaved={refresh} />}</Card>
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;
   } else if (!config) body = <EmptyState title="Dieser Bereich ist noch nicht verfügbar" />;
   else {
@@ -106,7 +119,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
       <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit}
-        rowActions={area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
+        rowActions={area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
     </>;
   }
   return shell(<>{header}{top}{body}{wizardDrawer}</>);
