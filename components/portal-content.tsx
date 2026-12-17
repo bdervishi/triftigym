@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminRoleSwitcher } from "@/components/admin-role-switcher";
 import { LiveArea } from "@/components/live-area";
+import { PresentationContext } from "@/components/presentation-context";
 
-const PresentationContext = createContext(false);
-export function usePresentation() { return useContext(PresentationContext); }
+export { usePresentation } from "@/components/presentation-context";
 
 /** Pages that load their own live data and must render instead of the generic table view. */
 export function rendersOwnLiveData(pathname: string) {
@@ -30,6 +30,6 @@ export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gy
   return <PresentationContext.Provider value={presenting}>
     {isAdmin && <AdminRoleSwitcher presenting={presenting} onToggle={switchMode} />}
     {presenting && <div className="ui-demo-ribbon" role="note">Vorführung · Beispieldaten</div>}
-    {presenting || rendersOwnLiveData(pathname) ? children : <LiveArea area={area === "installer" ? "member" : area} />}
+    {rendersOwnLiveData(pathname) ? children : <LiveArea area={area === "installer" ? "member" : area} />}
   </PresentationContext.Provider>;
 }

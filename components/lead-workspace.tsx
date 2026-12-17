@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Target, CalendarDays } from "lucide-react";
+import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
+import { formatNumber } from "@/lib/portal/format";
+import type { Tone } from "@/lib/portal/status";
 import { usePresentation } from "@/components/portal-content";
 import { createLeadSchema, type Lead, type LeadFields, leadSources, leadStatuses } from "@/lib/schemas/leads";
 import { emptyLead, isFollowUpDue, leadsCsv, localDate, outreachDraft, researchLinks, sourceLabels, statusLabels, type OutreachChannel } from "@/lib/domain/leads";
@@ -10,6 +13,7 @@ const examples: Lead[] = [
   { ...emptyLead, id: "demo-1", name: "Beispiel Fitness Zürich", city: "Zürich", source: "google_maps", status: "new", notes: "Fiktives Fitnesscenter für die Vorführung.", created_at: "2026-01-01T10:00:00Z", updated_at: "2026-01-01T10:00:00Z", last_contacted_at: null },
   { ...emptyLead, id: "demo-2", name: "Beispiel Studio Luzern", city: "Luzern", source: "instagram", status: "replied", next_follow_up: localDate(), notes: "Fiktiver Lead: Kennenlerngespräch vereinbaren.", created_at: "2026-01-01T10:00:00Z", updated_at: "2026-01-01T10:00:00Z", last_contacted_at: "2026-01-01T10:00:00Z" },
 ];
+const leadTone: Record<LeadFields["status"], Tone> = { new: "info", researched: "neutral", contacted: "accent", replied: "accent", meeting: "warn", won: "good", lost: "neutral", do_not_contact: "alert" };
 const fieldsOf = (lead: Lead): LeadFields => Object.fromEntries(Object.keys(emptyLead).map(key => [key, lead[key as keyof LeadFields]])) as LeadFields;
 
 export function LeadWorkspace() {
@@ -100,55 +104,78 @@ function Workspace({ demo }: { demo: boolean }) {
     const url = URL.createObjectURL(new Blob([leadsCsv(visible)], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a"); a.href = url; a.download = `gymora-leads-${localDate()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
   }
-  return <div className="portal-content acquisition">
-    <section className="acq-heading"><div><p className="eyebrow">GYMORA / WACHSTUM</p><h2>Aus Kontakten werden Partner.</h2><p>Fitnesscenter entdecken, persönlich ansprechen und Gespräche im Blick behalten.</p></div><button className="button button-lime" onClick={() => open(null)} disabled={saving}><Plus size={17}/> Lead erfassen</button></section>
-    <section className="acq-metrics" aria-label="Akquise-Übersicht">
-      <article><Target size={18}/><b>{leads.length}</b><span>Geladene Leads{total > leads.length ? ` von ${total}` : ""}</span></article>
-      <article><Mail size={18}/><b>{leads.filter(l => ["contacted","replied","meeting"].includes(l.status)).length}</b><span>Im Gesprächsprozess</span></article>
-      <article><CalendarDays size={18}/><b>{leads.filter(l => isFollowUpDue(l)).length}</b><span>Wiedervorlage fällig</span></article>
-      <article><Check size={18}/><b>{leads.filter(l => l.status === "won").length}</b><span>Gewonnen</span></article>
-    </section>
-    <section className="portal-card acq-research"><div><p className="eyebrow">01 / ENTDECKEN</p><h3>Deine nächste Partnerregion</h3><p>Suchergebnisse öffnen, Fitnesscenter prüfen und interessante Kontakte erfassen.</p></div><div className="acq-research-inputs"><label>Ort oder Region<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Zürich, Luzern, Aargau …" maxLength={120}/></label><label>Angebot<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="Fitnesscenter, Pilates, CrossFit …" maxLength={120}/></label></div><div className="acq-links">{researchLinks(city,category).map(l=><a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer" className="button button-outline">{l.name}<ExternalLink size={14}/></a>)}</div><small>Recherche öffnet externe Suchergebnisse. Es werden keine Profile automatisch importiert.</small></section>
-    {error && <div role="alert" className="form-message error">{error}<button type="button" className="button button-outline" onClick={()=>window.location.reload()}>Neu laden</button></div>}
-    {notice && <p role="status" className="acq-notice">{notice}</p>}
-    <div className={`acq-workspace ${editing ? "has-editor" : ""}`}>
-      <section className="portal-card acq-list"><div className="acq-list-title"><div><p className="eyebrow">02 / BEARBEITEN</p><h3>Deine Lead-Liste</h3></div><button className="button button-outline button-sm" onClick={exportCsv} disabled={!visible.length}><Download size={15}/> CSV</button></div>
-        <div className="acq-filters"><label className="acq-search"><span><Search size={14}/> Suchen</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Fitnesscenter, Ort, Kontakt …"/></label><label>Quelle<select value={source} onChange={e=>setSource(e.target.value)}><option value="">Alle Quellen</option>{leadSources.map(s=><option key={s} value={s}>{sourceLabels[s]}</option>)}</select></label><label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Alle Status</option>{leadStatuses.map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></label></div>
-        <label className="acq-checkbox"><input type="checkbox" checked={dueOnly} onChange={e=>setDueOnly(e.target.checked)}/> Nur fällige Wiedervorlagen</label>
-        <p className="acq-count">{visible.length} Treffer in {leads.length} geladenen Leads · CSV exportiert diese Treffer</p>
-        {loading && <p role="status">Leads werden geladen …</p>}
-        {!visible.length && !loading && <div className="acq-empty"><Target size={28}/><h3>{leads.length ? "Keine passenden Leads" : "Dein erster Partnerkontakt"}</h3><p>{leads.length ? "Passe Suche und Filter an." : "Starte mit einer Region und erfasse ein Fitnesscenter aus deiner Recherche."}</p><button className="button button-lime" onClick={()=>open(null)}>Lead erfassen</button></div>}
-        <div className="acq-rows">{visible.map(l=><button key={l.id} className={`acq-row ${selected?.id===l.id ? "selected" : ""}`} onClick={()=>open(l)} disabled={saving}><span className="acq-avatar">{l.name.slice(0,2).toUpperCase()}</span><span className="acq-row-name"><strong>{l.name}</strong><small>{l.city} · {sourceLabels[l.source]}</small></span><span className="acq-row-status"><span className={`acq-badge stage-${l.status}`}>{statusLabels[l.status]}</span>{l.next_follow_up && <small className={isFollowUpDue(l) ? "acq-due" : ""}>{isFollowUpDue(l) ? "Fällig: " : "Wiedervorlage: "}{l.next_follow_up.split("-").reverse().join(".")}</small>}</span></button>)}</div>
-        {leads.length<total && <button className="button button-outline" disabled={loading} onClick={()=>setPage(p=>p+1)}>Weitere Leads laden</button>}
-      </section>
-      {editing && <section className="portal-card acq-editor"><div className="acq-list-title"><div><p className="eyebrow">{selected ? "KONTAKTDETAILS" : "NEUER LEAD"}</p><h3>{selected?.name || "Fitnesscenter erfassen"}</h3></div><button className="button button-outline button-sm" disabled={saving} onClick={()=>{if(!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?"))setEditing(false);}}>Schliessen</button></div>
-        <form onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={saving} className="acq-fields">
-          <label>Fitnesscenter *<input required minLength={2} maxLength={120} value={form.name} onChange={e=>field("name",e.target.value)}/></label>
-          <label>Ort *<input required minLength={2} maxLength={120} value={form.city} onChange={e=>field("city",e.target.value)}/></label>
-          <label>Kontaktperson<input maxLength={120} value={form.contact_name} onChange={e=>field("contact_name",e.target.value)}/></label>
-          <label>E-Mail<input type="email" maxLength={254} value={form.email} onChange={e=>field("email",e.target.value)}/></label>
-          <label>Telefon<input type="tel" maxLength={50} value={form.phone} onChange={e=>field("phone",e.target.value)}/></label>
-          <label>Website<input type="url" placeholder="https://…" maxLength={1000} value={form.website} onChange={e=>field("website",e.target.value)}/></label>
-          <label>Quelle<select value={form.source} onChange={e=>field("source",e.target.value as LeadFields["source"])}>{leadSources.map(s=><option key={s} value={s}>{sourceLabels[s]}</option>)}</select></label>
-          <label>Profil- oder Quellenlink<input type="url" placeholder="https://…" maxLength={1000} value={form.source_url} onChange={e=>field("source_url",e.target.value)}/></label>
-          <label>Status<select value={form.status} onChange={e=>field("status",e.target.value as LeadFields["status"])}>{leadStatuses.map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></label>
-          <label>Wiedervorlage<input type="date" value={form.next_follow_up} onChange={e=>field("next_follow_up",e.target.value)}/></label>
-          <label className="acq-full">Notizen<textarea rows={3} maxLength={5000} placeholder="Angebot, Ansprechpartner, Gesprächsnotizen …" value={form.notes} onChange={e=>field("notes",e.target.value)}/></label>
-          <div className="acq-full acq-actions"><button className="button button-lime" type="submit">{saving ? "Speichert …" : "Lead speichern"}</button>{dirty && <small>Ungespeicherte Änderungen</small>}</div>
-        </fieldset></form>
-        {selected?.last_contacted_at && <p className="acq-count">Zuletzt als kontaktiert markiert: {new Date(selected.last_contacted_at).toLocaleString("de-CH")}</p>}
-        <section className="acq-outreach"><p className="eyebrow">03 / PERSÖNLICH ANSPRECHEN</p><h3>Dein Nachrichtenentwurf</h3>
-          {blocked ? <p className="acq-notice">{form.status === "do_not_contact" ? "Kontaktaufnahme gesperrt. Für diesen Lead werden keine Nachrichten vorbereitet." : "Dieser Lead ist abgeschlossen. Für weitere Akquise zuerst den Status prüfen."}</p> : <>
-            <div className="acq-fields"><label>Kanal<select value={channel} onChange={e=>{setChannel(e.target.value as OutreachChannel);setMessage("");}}><option value="email">E-Mail</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="linkedin">LinkedIn</option></select></label><label>Dein Name<input value={sender} maxLength={120} onChange={e=>setSender(e.target.value)}/></label></div>
-            <label className="acq-checkbox"><input type="checkbox" checked={followUp} onChange={e=>setFollowUp(e.target.checked)}/> Nachfassnachricht</label>
-            <button className="button button-outline" disabled={!selected || dirty || saving} onClick={generate}>Textvorlage einsetzen</button>
-            {(!selected || dirty) && <p className="acq-count">Speichere zuerst die Kontaktdaten, um den passenden Entwurf zu erstellen.</p>}
-            {message && <><label className="acq-draft">{channel === "email" ? "Betreff" : ""}{channel === "email" && <input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={200}/>}</label><label className="acq-draft">Text persönlich anpassen<textarea rows={10} value={message} onChange={e=>{setMessage(e.target.value);setCopied(false);}}/></label><div className="acq-actions"><button className="button button-outline" disabled={dirty} onClick={copy}>{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Kopiert" : "Text kopieren"}</button>{channel === "email" && form.email && !demo && !dirty && <a className="button button-outline" href={`mailto:${encodeURIComponent(form.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}><Mail size={15}/> E-Mail-Entwurf öffnen</a>}</div><p className="acq-count">Es wird nichts automatisch versendet. Ein kopierter Text oder geöffneter Entwurf gilt noch nicht als Kontaktaufnahme.</p></>}
-            {selected?.source_url && /^https?:\/\//.test(selected.source_url) && <a className="acq-profile" href={selected.source_url} target="_blank" rel="noopener noreferrer">Gespeichertes Profil öffnen <ExternalLink size={14}/></a>}
-            {selected && <button className="button button-outline" disabled={dirty || saving} onClick={()=>{if(window.confirm("Hast du dieses Fitnesscenter tatsächlich kontaktiert? Dadurch werden Status und Kontaktzeitpunkt gespeichert."))void save(true);}}>Als kontaktiert markieren</button>}
-          </>}
-        </section>
-      </section>}
-    </div>
+  const due = leads.filter(l => isFollowUpDue(l)).length;
+  function close() { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) setEditing(false); }
+  const editor = <>
+    <form className="partner-form lx-form" onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={saving} className="lx-fields">
+      <label>Fitnesscenter *<input required minLength={2} maxLength={120} value={form.name} onChange={e=>field("name",e.target.value)}/></label>
+      <label>Ort *<input required minLength={2} maxLength={120} value={form.city} onChange={e=>field("city",e.target.value)}/></label>
+      <label>Kontaktperson<input maxLength={120} value={form.contact_name} onChange={e=>field("contact_name",e.target.value)}/></label>
+      <label>E-Mail<input type="email" maxLength={254} value={form.email} onChange={e=>field("email",e.target.value)}/></label>
+      <label>Telefon<input type="tel" maxLength={50} value={form.phone} onChange={e=>field("phone",e.target.value)}/></label>
+      <label>Website<input type="url" placeholder="https://…" maxLength={1000} value={form.website} onChange={e=>field("website",e.target.value)}/></label>
+      <label>Quelle<select value={form.source} onChange={e=>field("source",e.target.value as LeadFields["source"])}>{leadSources.map(s=><option key={s} value={s}>{sourceLabels[s]}</option>)}</select></label>
+      <label>Profil- oder Quellenlink<input type="url" placeholder="https://…" maxLength={1000} value={form.source_url} onChange={e=>field("source_url",e.target.value)}/></label>
+      <label>Status<select value={form.status} onChange={e=>field("status",e.target.value as LeadFields["status"])}>{leadStatuses.map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></label>
+      <label>Wiedervorlage<input type="date" value={form.next_follow_up} onChange={e=>field("next_follow_up",e.target.value)}/></label>
+      <label className="lx-full">Notizen<textarea rows={5} maxLength={5000} placeholder="Angebot, Ansprechpartner, Gesprächsnotizen …" value={form.notes} onChange={e=>field("notes",e.target.value)}/></label>
+      <div className="lx-full lx-actions"><button className="ui-btn ui-btn-primary" type="submit">{saving ? "Speichert …" : "Lead speichern"}</button>{dirty && <span className="ui-muted">Ungespeicherte Änderungen</span>}</div>
+    </fieldset></form>
+    {error && <div role="alert" className="ui-alert tone-alert"><p>{error}</p></div>}
+    {notice && <p role="status" className="ui-note">{notice}</p>}
+    {selected?.last_contacted_at && <p className="ui-muted">Zuletzt als kontaktiert markiert: {new Date(selected.last_contacted_at).toLocaleString("de-CH")}</p>}
+    {selected && <div className="ui-drawer-section lx-outreach"><h3>Persönlich ansprechen</h3>
+      {blocked ? <p className="ui-note">{form.status === "do_not_contact" ? "Kontaktaufnahme gesperrt. Für diesen Lead werden keine Nachrichten vorbereitet." : "Dieser Lead ist abgeschlossen. Für weitere Akquise zuerst den Status prüfen."}</p> : <div className="partner-form">
+        <div className="lx-fields"><label>Kanal<select value={channel} onChange={e=>{setChannel(e.target.value as OutreachChannel);setMessage("");}}><option value="email">E-Mail</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="linkedin">LinkedIn</option></select></label><label>Dein Name<input value={sender} maxLength={120} onChange={e=>setSender(e.target.value)}/></label></div>
+        <label><input type="checkbox" checked={followUp} onChange={e=>setFollowUp(e.target.checked)}/> Nachfassnachricht</label>
+        <div className="lx-actions"><button type="button" className="ui-btn ui-btn-ghost" disabled={dirty || saving} onClick={generate}>Textvorlage einsetzen</button>{dirty && <span className="ui-muted">Zuerst die Kontaktdaten speichern.</span>}</div>
+        {message && <>{channel === "email" && <label>Betreff<input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={200}/></label>}<label>Text persönlich anpassen<textarea rows={10} value={message} onChange={e=>{setMessage(e.target.value);setCopied(false);}}/></label>
+          <div className="lx-actions"><button type="button" className="ui-btn ui-btn-ghost" disabled={dirty} onClick={copy}>{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Kopiert" : "Text kopieren"}</button>{channel === "email" && form.email && !demo && !dirty && <a className="ui-btn ui-btn-ghost" href={`mailto:${encodeURIComponent(form.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}><Mail size={15}/> E-Mail-Entwurf öffnen</a>}</div>
+          <p>Es wird nichts automatisch versendet. Ein kopierter Text oder geöffneter Entwurf gilt noch nicht als Kontaktaufnahme.</p></>}
+        <div className="lx-actions">{selected.source_url && /^https?:\/\//.test(selected.source_url) && <a className="ui-btn ui-btn-ghost" href={selected.source_url} target="_blank" rel="noopener noreferrer">Gespeichertes Profil öffnen <ExternalLink size={14}/></a>}
+          <button type="button" className="ui-btn ui-btn-ghost" disabled={dirty || saving} onClick={()=>{if(window.confirm("Hast du dieses Fitnesscenter tatsächlich kontaktiert? Dadurch werden Status und Kontaktzeitpunkt gespeichert."))void save(true);}}><Check size={15}/> Als kontaktiert markieren</button></div>
+      </div>}
+    </div>}
+  </>;
+  return <div className="ui-page">
+    <PageHeader eyebrow="Wachstum" title="Akquise & Leads" description="Fitnesscenter entdecken, persönlich ansprechen und Gespräche im Blick behalten."
+      actions={<button className="ui-btn ui-btn-primary" onClick={() => open(null)} disabled={saving}><Plus size={16}/>Lead erfassen</button>} />
+    <KpiGrid items={[
+      { label: "Leads", value: formatNumber(total || leads.length), hint: total > leads.length ? `${formatNumber(leads.length)} geladen` : "im CRM", tone: "accent" },
+      { label: "Im Gespräch", value: formatNumber(leads.filter(l => ["contacted","replied","meeting"].includes(l.status)).length), hint: "kontaktiert, geantwortet, Termin" },
+      { label: "Wiedervorlage fällig", value: formatNumber(due), hint: "heute oder früher", tone: due ? "warn" : "neutral" },
+      { label: "Gewonnen", value: formatNumber(leads.filter(l => l.status === "won").length), tone: "good" },
+    ]} />
+    {error && !editing && <div role="alert" className="ui-alert tone-alert"><p>{error}</p><button type="button" className="ui-btn ui-btn-ghost" onClick={()=>window.location.reload()}>Neu laden</button></div>}
+    {notice && !editing && <p role="status" className="ui-note">{notice}</p>}
+    <Card flush className="ui-data-card">
+      <div className="ui-toolbar">
+        <label className="ui-search"><Search size={15}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Fitnesscenter, Ort, Kontakt …" aria-label="Leads suchen"/></label>
+        <label className="ui-select"><select value={source} onChange={e=>setSource(e.target.value)} aria-label="Quelle"><option value="">Alle Quellen</option>{leadSources.map(s=><option key={s} value={s}>{sourceLabels[s]}</option>)}</select></label>
+        <label className="lx-check"><input type="checkbox" checked={dueOnly} onChange={e=>setDueOnly(e.target.checked)}/> Nur fällige Wiedervorlagen</label>
+        <span className="ui-toolbar-spacer"/>
+        <button className="ui-btn ui-btn-ghost" onClick={exportCsv} disabled={!visible.length}><Download size={15}/>CSV</button>
+      </div>
+      <div className="ui-chips" role="group" aria-label="Nach Status filtern">
+        <button className={status === "" ? "is-active" : ""} onClick={() => setStatus("")}>Alle <span>{leads.length}</span></button>
+        {leadStatuses.filter(s => leads.some(l => l.status === s)).map(s => <button key={s} className={status === s ? "is-active" : ""} onClick={() => setStatus(s)}><i className={`ui-dot tone-${leadTone[s]}`} aria-hidden="true"/>{statusLabels[s]} <span>{leads.filter(l => l.status === s).length}</span></button>)}
+      </div>
+      {loading && !leads.length ? <Skeleton rows={6}/> : !visible.length ? <EmptyState icon={<Target size={22}/>} title={leads.length ? "Keine passenden Leads" : "Dein erster Partnerkontakt"} action={<button className="ui-btn ui-btn-primary" onClick={()=>open(null)}><Plus size={16}/>Lead erfassen</button>}>{leads.length ? "Passe Suche und Filter an." : "Starte mit einer Region und erfasse ein Fitnesscenter aus deiner Recherche."}</EmptyState> :
+      <div className="ui-table-wrap"><table className="ui-table"><thead><tr><th>Fitnesscenter</th><th>Ort</th><th>Quelle</th><th>Status</th><th>Wiedervorlage</th><th>Kontakt</th></tr></thead>
+        <tbody>{visible.map(l => <tr key={l.id} onClick={() => open(l)} onKeyDown={e => { if (e.key === "Enter") open(l); }} tabIndex={0} className={selected?.id === l.id && editing ? "is-selected" : ""}>
+          <td><span className="ui-cell-person"><Avatar name={l.name}/><b className="ui-strong">{l.name}</b></span></td>
+          <td>{l.city}</td><td>{sourceLabels[l.source]}</td>
+          <td><Badge tone={leadTone[l.status]}>{statusLabels[l.status]}</Badge></td>
+          <td>{l.next_follow_up ? <span className={isFollowUpDue(l) ? "ui-inline-warn" : ""}>{isFollowUpDue(l) ? <CalendarDays size={13}/> : null}{l.next_follow_up.split("-").reverse().join(".")}</span> : "—"}</td>
+          <td>{l.phone || l.email || "—"}</td>
+        </tr>)}</tbody></table></div>}
+      <div className="ui-dataview-foot"><span>{visible.length} Treffer in {leads.length} geladenen Leads · CSV exportiert diese Treffer</span>{leads.length<total && <button className="ui-btn ui-btn-ghost" disabled={loading} onClick={()=>setPage(p=>p+1)}>Weitere Leads laden</button>}</div>
+    </Card>
+    <Card title="Neue Region recherchieren" className="lx-research">
+      <p className="ui-muted">Suchergebnisse öffnen, Fitnesscenter prüfen und interessante Kontakte erfassen. Es werden keine Profile automatisch importiert.</p>
+      <div className="partner-form lx-fields"><label>Ort oder Region<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Zürich, Luzern, Aargau …" maxLength={120}/></label><label>Angebot<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="Fitnesscenter, Pilates, CrossFit …" maxLength={120}/></label></div>
+      <div className="lx-actions">{researchLinks(city,category).map(l=><a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-ghost">{l.name}<ExternalLink size={14}/></a>)}</div>
+    </Card>
+    <Drawer open={editing} onClose={close} wide title={selected?.name || "Lead erfassen"} subtitle={selected ? `${selected.city} · ${statusLabels[selected.status]}` : "Neues Fitnesscenter ins CRM aufnehmen."}>{editing && editor}</Drawer>
   </div>;
 }
