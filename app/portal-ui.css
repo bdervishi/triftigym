@@ -745,6 +745,8 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .pc-note svg { flex: none; margin-top: 2px; color: var(--ui-mint); }
 .pc-consent { display: grid; gap: 12px; font-size: 14px; line-height: 1.55; color: var(--ui-ink-2); }
 .pc-consent p { margin: 0; }
+.pc-confirm { display: grid; gap: 6px; font-weight: 600; font-size: 13.5px; color: var(--ui-ink); }
+.pc-confirm input { max-width: 260px; padding: 10px 12px; border: 1px solid var(--ui-line, #d6dcd3); border-radius: 10px; font: inherit; font-weight: 700; letter-spacing: .08em; }
 .pc-consent ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .pc-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--ui-accent-bg); color: var(--ui-ink); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .pc-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--ui-teal); flex: none; }

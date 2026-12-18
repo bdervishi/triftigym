@@ -34,7 +34,7 @@ function builder(table: string) {
 }
 
 export const mockClient = () => ({
-  auth: { getUser: async () => ({ data: { user: db.user } }) },
+  auth: { getUser: async () => ({ data: { user: db.user } }), signOut: async () => ({ error: null }) },
   from: (table: string) => builder(table),
   rpc: (...args: unknown[]) => db.rpc(...args),
   storage: { from: (bucket: string) => ({
