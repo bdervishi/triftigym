@@ -103,12 +103,34 @@ Capacitor-Hülle (`ios/`, `capacitor.config.ts`) um die gehostete Mitglieder-App
 
 ```bash
 GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync
+```
+
+```bash
 npm run mobile:open
 ```
 
 - In Xcode: Team wählen, Bundle-ID prüfen (Vorschlag `ch.trifti.gymora`, im Apple-Developer-Konto registrieren), HealthKit-Capability ist über `ios/App/App/App.entitlements` gesetzt. Auf einem echten iPhone testen (der Simulator hat Apple Health, zeigt aber keine echten Fehler bei gesperrtem Gerät).
 - Für die App-Store-Prüfung: öffentliche Datenschutzerklärung mit dem Abschnitt zum Export (`/privacy`, Entwurf), und die App-Datenschutzangaben in App Store Connect für alle Daten der Mitglieder-App ausfüllen.
 - Ungeprüft, weil in der Entwicklungsumgebung kein Xcode verfügbar war: Kompilieren des Swift-Codes, die HealthKit-Abfrage und das Schreiben auf einem Gerät.
+
+### Phase 3: Android-App mit Health Connect
+
+Capacitor-Hülle für Android (`android/`) mit demselben Plugin `gymora-health`, Kotlin-Teil in `mobile/plugins/gymora-health/android`. `npm run mobile:sync` richtet iOS und Android zusammen ein.
+
+- Das Plugin fragt nur nach `WRITE_EXERCISE` und liest nichts. Jedes Training wird eine Trainingseinheit (`ExerciseSessionRecord`, Krafttraining) mit Titel, Studio und Ort als Notiz und der `external_id` als `clientRecordId`; dasselbe Training noch einmal ersetzt den Eintrag statt ihn zu verdoppeln. Auf dem Gerät gespeicherte IDs verhindern unnötige Schreibvorgänge.
+- Health Connect verlangt eine Seite mit dem Grund für die Berechtigung. Die App öffnet dafür `/privacy` der Web-App (Android 13 und älter über `ACTION_SHOW_PERMISSIONS_RATIONALE`, ab Android 14 aus den Systemeinstellungen).
+- Unter Android 13 und älter brauchen Mitglieder die App Health Connect aus dem Play Store; ab Android 14 ist sie Teil des Systems. Die Profil-Karte sagt das.
+- Erstellen mit Android Studio oder auf der Kommandozeile (JDK 21, Android-SDK mit Plattform 37):
+
+```bash
+GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync
+```
+
+```bash
+cd android && ./gradlew :gymora-health:testDebugUnitTest :app:assembleDebug
+```
+
+- Für Google Play: im Play Console das Formular zur Health-Connect-Nutzung ausfüllen (nur Schreiben von Trainings, Begründung wie im Datenschutzhinweis), öffentliche Datenschutzerklärung angeben, App mit eigenem Schlüssel signieren. Die Paket-ID ist `ch.trifti.gymora` (Vorschlag, wie bei iOS).
 
 ## Prüfung
 
