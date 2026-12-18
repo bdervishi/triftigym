@@ -165,6 +165,7 @@ export function PoseCoach({ devices, demo }: { devices: CoachDevice[]; demo: boo
           <li><b>Nur während deines Satzes</b> und nur in der Zone des gewählten Geräts. Der Satz endet, wenn du ihn beendest, nach 10 Minuten ohne Bewegung oder spätestens nach 45 Minuten.</li>
           <li><b>Nur Zahlen werden gespeichert:</b> Übung, Gerät, Anzahl Wiederholungen und Hinweise. Keine Bilder, keine Videos, keine Körperpunkte, keine Gesichtserkennung.</li>
           <li><b>Nur du siehst deine Sätze.</b> Das Studio sieht sie nicht.</li>
+          <li><b>Apple Health und Health Connect nur auf Wunsch:</b> Hast du im Profil den Trainings-Export eingeschaltet, trägt die Gymora-App Übung, Wiederholungen und Zeit deiner Sätze mit dem Training ein. Die Hinweise bleiben bei Gymora.</li>
           <li><b>Widerruf jederzeit</b> hier in der App. Dein Verlauf wird dabei gelöscht.</li>
           <li>Steht eine andere Person in der Zone, kann sie mitgezählt werden. Die Hinweise sind keine medizinische oder trainingswissenschaftliche Beratung.</li>
         </ul>

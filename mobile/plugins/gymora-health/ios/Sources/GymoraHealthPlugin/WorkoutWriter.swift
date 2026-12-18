@@ -45,7 +45,34 @@ final class WorkoutWriter {
             "GymoraGym": training.gymName,
         ]
         if let city = training.gymCity, !city.isEmpty { metadata["GymoraCity"] = city }
+        if !training.sets.isEmpty {
+            // Apple Health has no field for repetitions: a short summary on the workout, the details per set below.
+            metadata["GymoraSets"] = training.sets.map { "\($0.label) \($0.repetitions)" }.joined(separator: ", ")
+            metadata["GymoraRepetitions"] = NSNumber(value: training.sets.reduce(0) { $0 + $1.repetitions })
+        }
         try await builder.addMetadata(metadata)
+        for coachSet in training.sets {
+            // Each camera coach set becomes a workout activity with exercise and repetitions in its metadata.
+            let setConfiguration = HKWorkoutConfiguration()
+            setConfiguration.activityType = .traditionalStrengthTraining
+            setConfiguration.locationType = .indoor
+            let activity = HKWorkoutActivity(
+                workoutConfiguration: setConfiguration,
+                start: coachSet.start,
+                end: coachSet.end,
+                metadata: [
+                    "GymoraExercise": coachSet.label,
+                    "GymoraExerciseId": coachSet.exercise,
+                    "GymoraRepetitions": NSNumber(value: coachSet.repetitions),
+                ]
+            )
+            do {
+                try await builder.addWorkoutActivity(activity)
+            } catch {
+                // A set HealthKit refuses is left out; the training itself is still written, with the summary above.
+                continue
+            }
+        }
         try await builder.endCollection(at: training.end)
         guard try await builder.finishWorkout() != nil else { throw WorkoutWriteError.notSaved }
         markSaved(training.externalId)

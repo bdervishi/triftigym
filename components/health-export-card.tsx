@@ -102,7 +102,7 @@ export function HealthExportCard() {
     <div className="pc-consent">
       <p>Gymora kann deine abgeschlossenen Trainings in Apple Health (iPhone) oder Health Connect (Android) eintragen. So siehst du sie neben deinen anderen Aktivitäten.</p>
       <ul>
-        <li><b>Übertragen werden:</b> Studio, Ort, Beginn, Ende und Dauer jedes abgeschlossenen Trainings.</li>
+        <li><b>Übertragen werden:</b> Studio, Ort, Beginn, Ende und Dauer jedes abgeschlossenen Trainings. Nutzt du den Kamera-Coach, kommen pro Satz Übung, Wiederholungen und Zeit dazu, aber keine Formhinweise.</li>
         <li><b>Nur in eine Richtung.</b> Gymora liest aus Apple Health und Health Connect nichts aus, auch keinen Puls und keine Schritte.</li>
         {!native && <li><b>Der Export läuft in der Gymora-App.</b> Die Apps für iPhone und Android sind in Vorbereitung. Deine Freigabe gilt, sobald du eine davon nutzt.</li>}
         <li><b>Widerruf jederzeit</b> hier. Bereits eingetragene Trainings bleiben in Apple Health bzw. Health Connect, bis du sie dort löschst.</li>
