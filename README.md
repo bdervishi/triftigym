@@ -83,6 +83,16 @@ Migration `0021_camera_phase2.sql` nach `0020` in Supabase einspielen (legt auch
 - Der GitHub-Workflow `.github/workflows/camera-health.yml` ruft den Endpunkt alle 15 Minuten auf. Dafür im Repository die Secrets `GYMORA_URL` (z. B. `https://<produktions-domain>`) und `CRON_SECRET` (derselbe Wert wie in Vercel) setzen; fehlen sie, endet der Lauf ohne Fehler mit einem Hinweis. Eine Vercel Deployment Protection darf den Aufruf nicht blockieren.
 - Umgebungsvariablen (Vercel, serverseitig, nicht mit `NEXT_PUBLIC_`): `CRON_SECRET` (mindestens 16 Zeichen), optional `RESEND_API_KEY` und `CAMERA_ALERT_FROM` (verifizierte Absenderadresse), optional `STRIPE_CAMERA_TAX_MODE` und `STRIPE_CAMERA_TAX_RATE_ID`; für das Abo die bestehenden `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` und `NEXT_PUBLIC_APP_URL`.
 
+## Trainings-Export an Apple Health und Health Connect (Phase 1)
+
+Migration `0022_health_export.sql` nach `0021` in Supabase einspielen (mehrfach ausführbar). Datenbanktest: `supabase/tests/health_export_rollback.sql`.
+
+- Mitglieder erlauben den Export im Profil (`/member/profile`) mit einer ausdrücklichen Einwilligung (Version `2026-12`, Text in `components/health-export-card.tsx`) und beenden ihn dort jederzeit. Standard ist aus.
+- Datenquelle für die kommende Gymora-App: `GET /api/health-export/trainings?since=<ISO-Zeit>&limit=<1–200>` mit der Sitzung des Mitglieds. Antwort: `format`, `trainings` (je `id`, `external_id`, `activity`, `title`, `start`, `end`, `duration_minutes`, `gym`) und `next_since` für die nächste Seite. Nur eigene Check-ins mit Status `checked_out`, älteste zuerst; ohne Einwilligung `403 consent_required`.
+- `since` zählt inklusive, damit gleichzeitig endende Trainings nicht zwischen zwei Seiten verloren gehen. Die App überspringt bereits geschriebene `external_id`s (HealthKit: Workout-Metadaten, Health Connect: `clientRecordId`).
+- Keine Kalorien, kein Puls, keine Distanz: Gymora misst sie nicht. Gymora liest aus Apple Health und Health Connect nichts aus.
+- Das eigentliche Schreiben in Apple Health und Health Connect folgt in Phase 2 (iOS) und Phase 3 (Android) mit einer nativen App-Hülle. Bis dahin hat die Einwilligung keine sichtbare Wirkung für das Mitglied; die Karte sagt das.
+
 ## Prüfung
 
 ```sh
