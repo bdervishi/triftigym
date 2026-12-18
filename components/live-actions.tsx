@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { checkoutResultMessage } from "@/lib/domain/checkin-messages";
+import { TRAINING_FINISHED_EVENT } from "@/lib/native/run-health-sync";
 
 async function send(url: string, method: string, body: unknown) {
   const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -47,7 +48,7 @@ export function TrainingActions({ openCheckinId, loading = false, onSaved }: { o
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPending(true); setMessage("");
     try {
-      if (openCheckinId) setMessage(checkoutResultMessage(await send("/api/checkins/complete", "POST", { checkinId: openCheckinId, qrToken: token })));
+      if (openCheckinId) { setMessage(checkoutResultMessage(await send("/api/checkins/complete", "POST", { checkinId: openCheckinId, qrToken: token }))); window.dispatchEvent(new Event(TRAINING_FINISHED_EVENT)); }
       else { const data = await send("/api/checkins", "POST", { qrToken: token, idempotencyKey: key }); setMessage(`Check-in bei ${data.gym.name} erfasst. Scanne beim Gehen den QR-Code erneut, um dein Training zu beenden.`); }
       setToken(""); setFromQr(false); setKey(crypto.randomUUID()); onSaved();
     } catch (failure) { setMessage(failure instanceof Error ? failure.message : checkout ? "Checkout fehlgeschlagen." : "Check-in fehlgeschlagen."); }

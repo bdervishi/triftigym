@@ -1,0 +1,11 @@
+{
+  "name": "gymora-health",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gymora: writes the member's completed trainings into Apple Health (HealthKit). Write only, reads nothing.",
+  "license": "UNLICENSED",
+  "files": ["ios/Sources", "Package.swift"],
+  "capacitor": {
+    "ios": { "src": "ios" }
+  }
+}

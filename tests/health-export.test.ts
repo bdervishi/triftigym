@@ -28,7 +28,7 @@ describe("health export consent", () => {
 
   it("reports the consent only in the current version and a missing migration", async () => {
     db.tables.health_export_consents = { data: { version: HEALTH_EXPORT_CONSENT_VERSION, granted_at: "2026-12-18T08:00:00Z" }, error: null };
-    expect(await (await statusGet()).json()).toEqual({ available: true, consent: { version: HEALTH_EXPORT_CONSENT_VERSION, granted_at: "2026-12-18T08:00:00Z" } });
+    expect(await (await statusGet()).json()).toEqual({ available: true, consent: { version: HEALTH_EXPORT_CONSENT_VERSION, granted_at: "2026-12-18T08:00:00Z" }, account: "user-1" });
     db.tables.health_export_consents = { data: { version: "2020-01", granted_at: "2020-01-01T08:00:00Z" }, error: null };
     expect((await (await statusGet()).json()).consent).toBeNull();
     db.tables.health_export_consents = { data: null, error: { code: "PGRST205", message: "missing" } };

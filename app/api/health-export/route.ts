@@ -19,7 +19,8 @@ export async function GET() {
   if (MISSING.has(consent.error?.code ?? "")) return NextResponse.json({ available: false }, { headers: { "Cache-Control": "no-store" } });
   if (consent.error) return NextResponse.json({ error: "health_export_unavailable" }, { status: 503 });
   const current = consent.data && consent.data.version === HEALTH_EXPORT_CONSENT_VERSION ? consent.data : null;
-  return NextResponse.json({ available: true, consent: current }, { headers: { "Cache-Control": "no-store" } });
+  // account: the member's own id, so the app keeps a separate export position per account on a shared phone.
+  return NextResponse.json({ available: true, consent: current, account: user.id }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
