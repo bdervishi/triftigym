@@ -110,7 +110,7 @@ npm run mobile:open
 ```
 
 - In Xcode: Team wählen, Bundle-ID prüfen (Vorschlag `ch.trifti.gymora`, im Apple-Developer-Konto registrieren), HealthKit-Capability ist über `ios/App/App/App.entitlements` gesetzt. Auf einem echten iPhone testen (der Simulator hat Apple Health, zeigt aber keine echten Fehler bei gesperrtem Gerät).
-- Für die App-Store-Prüfung: öffentliche Datenschutzerklärung mit dem Abschnitt zum Export (`/privacy`, Entwurf), und die App-Datenschutzangaben in App Store Connect für alle Daten der Mitglieder-App ausfüllen.
+- Für die App-Store-Prüfung: öffentliche Datenschutzerklärung mit dem Abschnitt zum Export (`/privacy`), und die App-Datenschutzangaben in App Store Connect für alle Daten der Mitglieder-App ausfüllen.
 - Ungeprüft, weil in der Entwicklungsumgebung kein Xcode verfügbar war: Kompilieren des Swift-Codes, die HealthKit-Abfrage und das Schreiben auf einem Gerät.
 
 ### Phase 3: Android-App mit Health Connect
@@ -190,6 +190,10 @@ curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=<STRA
 ```
 
 - Strava-Bedingungen (API Agreement und API Policy, gültig ab 1. Juni 2026, geprüft am 18.12.2026): Hochladen von Aktivitäten ist ausdrücklich erlaubt. Eine neue Strava-App kann nur ihren Entwickler verbinden; im API-Dashboard lässt sie sich selbst auf 10 Mitglieder erweitern, mehr nur nach einer Prüfung durch Strava (Screenshots der Verbindung und aller Stellen mit Strava-Daten). Apps in der Standard-Stufe brauchen ein aktives Strava-Abo des Entwicklers oder bestimmter Nutzer, wie auf der Strava-Entwicklerseite veröffentlicht. Der Strava-Export darf Mitglieder nichts kosten. Strava-Name und Logos nur nach den Brand Guidelines: offizieller Button «Connect with Strava» (`public/strava/`), Link-Text «View on Strava», Hinweis «Compatible with Strava», nie im App-Namen oder Icon. Pressemitteilungen mit Bezug auf Strava nur mit Zustimmung von Strava.
+
+## Datenschutzhinweis
+
+`/privacy` beschreibt alle Bearbeitungen der Website, der Mitglieder-App und der Studio-Portale nach DSG (und DSGVO für Personen in der EU): Konto, Zahlung, Check-ins und Rewards, Live Floor, Kamera-Coach, Trainings-Export, Strava, Partner-Studios, Kamera-Paket, Akquise, Auftragsbearbeiter, Bekanntgabe ins Ausland, Aufbewahrung und Rechte. Firmenangaben und Regionen stehen in `lib/legal.ts`: Solange `address` oder `email` fehlen, zeigt die Seite gelbe Platzhalter und einen Entwurfshinweis, und die Seite `/konto-loeschen` verweist auf den Datenschutzhinweis statt auf eine E-Mail-Adresse. Bei einer neuen Datenbearbeitung oder einem neuen Dienstleister den Hinweis und `PRIVACY_UPDATED` anpassen. Vor dem öffentlichen Start rechtlich prüfen lassen.
 
 ## Konto löschen
 
