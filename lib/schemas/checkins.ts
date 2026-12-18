@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const checkinRequestSchema = z.object({
-  qrToken: z.string().min(16).max(512),
+  // Long QR token or the 8-character short code (with optional hyphen or spaces).
+  qrToken: z.string().trim().min(8).max(512),
   locationId: z.guid().optional(),
   idempotencyKey: z.guid(),
   deviceLatitude: z.number().gte(-90).lte(90).optional(),
@@ -11,5 +12,5 @@ export const checkinRequestSchema = z.object({
 export const checkoutRequestSchema = z.object({
   checkinId: z.guid(),
   // Current QR code of the check-in location: proof that the member is still in the gym.
-  qrToken: z.string().min(16).max(512),
+  qrToken: z.string().trim().min(8).max(512),
 });

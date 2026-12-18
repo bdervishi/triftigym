@@ -206,6 +206,24 @@ Google Play und der App Store verlangen, dass Mitglieder ihr Konto in der App l�
 - Das Abo läuft bis zum Periodenende und wird nicht verlängert; der Stripe-Webhook findet die Mitgliedschaft weiterhin und setzt sie am Ende auf beendet.
 - Konten von Studio-Inhabern, Studio-Teams und Admins löscht ein Gymora-Admin von Hand (die API antwortet mit `role_not_supported`).
 
+## Prüfer-Zugang für Google Play und App Store
+
+Prüfer von Google und Apple sind nicht in einem Gym. Damit sie trotzdem in der App ein- und auschecken können, gibt es ein Test-Gym und Prüfer-Konten. Migration `0026_review_access.sql` einspielen (mehrfach ausführbar). Datenbanktest: `supabase/tests/review_access_rollback.sql`.
+
+- **Kurzcode für alle Studios:** Neben dem QR-Code am Empfang (`/gym/qr`) steht ein 8-stelliger Code (z. B. `K7P4-QX9M`, ohne 0, 1, I und O), der mit dem QR-Code wechselt. Mitglieder tippen ihn unter «Trainings» ein, gross oder klein, mit oder ohne Bindestrich; der lange QR-Code funktioniert weiter. Falsche Kurzcodes zählen pro Mitglied: nach 10 Fehlversuchen in 15 Minuten heisst es warten (`too_many_attempts`). Vor der Migration zeigt `/gym/qr` nur den QR-Code.
+- **Test-Gym:** `gyms.is_test` ist nur für Prüfer-Konten und Admins sichtbar, und nur sie können dort einchecken. Prüfer-Konten stehen in `review_accounts` (kein Zugriff für Mitglieder).
+- **Prüfer-Karte:** Ein Prüfer-Konto sieht unter «Trainings» oben den aktuellen Code des Test-Gyms (`POST /api/review/checkin-code`, jede Minute neu) und kann ihn mit «Code einsetzen» übernehmen. Für alle anderen Mitglieder bleibt die Karte unsichtbar.
+
+So einrichten (einmal, auf der produktiven Datenbank, ohne Reset und ohne `seed.sql`):
+
+1. Eine E-Mail-Adresse wählen, deren Posteingang Trifti selbst liest, und damit in der App oder auf der Website ein Mitgliederkonto registrieren, die Adresse bestätigen und ein eigenes starkes Passwort setzen.
+2. Im Supabase-SQL-Editor ausführen: `select public.admin_setup_review_access('<adresse>');` Das legt bei Bedarf das Test-Gym «Gymora Testgym» mit einem Standort an und gibt dem Konto ein Jahr Mitgliedschaft im günstigsten aktiven Tarif, ohne Stripe (anderer Tarif: dessen ID als zweites Argument).
+3. Mit dem Prüfer-Konto anmelden und unter «Trainings» prüfen, dass die Karte «Prüfer-Zugang» mit Code erscheint; einmal ein- und auschecken.
+4. Adresse und Passwort in der Play Console unter «App-Zugriff» und in App Store Connect unter «Anmeldeinformationen» eintragen, dazu den Hinweistext aus dem Store-Texte-Dokument.
+5. Nach jeder Prüfung nachsehen, ob das Konto noch besteht: Prüfer testen oft die Kontolöschung. Ein gelöschtes Konto verliert den Prüfer-Zugang; dann mit einer neuen Adresse wiederholen. Entfernen: `select public.admin_remove_review_access('<adresse>');` (beendet nur die Mitgliedschaft, die die Einrichtung angelegt hat).
+
+Trainings und Rewards des Prüfer-Kontos sind Testdaten und erscheinen bei den Admins unter Rewards und Analytics. Ein Training unter der Mindestdauer des Tarifs endet ohne Reward.
+
 ## Prüfung
 
 ```sh

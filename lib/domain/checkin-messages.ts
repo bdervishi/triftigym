@@ -1,6 +1,7 @@
 /** Reasons raised by process_checkin / complete_checkin that the member can act on. */
 export const checkinFailureMessages: Record<string, string> = {
-  qr_not_valid: "Dieser Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code am Empfang scannen.",
+  qr_not_valid: "Dieser Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code am Empfang scannen oder den Code darunter eintippen.",
+  too_many_attempts: "Zu viele falsche Codes. Warte 15 Minuten oder scanne den QR-Code am Empfang.",
   invalid_qr_token: "Dieser Code ist ungültig. Bitte den QR-Code am Empfang scannen.",
   membership_not_active: "Du hast keine aktive Mitgliedschaft. Schliesse zuerst unter „Home“ ein Abo ab.",
   checkin_already_open: "Du bist bereits eingecheckt. Beende zuerst dein laufendes Training mit dem QR-Code am Empfang.",

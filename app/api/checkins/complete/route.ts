@@ -18,6 +18,10 @@ export async function POST(request: Request) {
       const reason = checkinFailureMessages[error.message];
       return NextResponse.json({ error: reason ?? "Das Training konnte nicht beendet werden. Bitte erneut versuchen.", reason: reason ? error.message : undefined }, { status: 422 });
     }
+    if (data && typeof data === "object" && "error" in data) {
+      const reason = checkinFailureMessages[String(data.error)];
+      return NextResponse.json({ error: reason ?? "Das Training konnte nicht beendet werden. Bitte erneut versuchen.", reason: reason ? data.error : undefined }, { status: 422 });
+    }
     // Members who connected Strava get the finished training there right away; without a connection this does nothing.
     // Scheduling must never fail the check-out itself.
     try { after(() => syncStravaQuietly(user.id)); } catch { /* the hourly catch-up sends it */ }

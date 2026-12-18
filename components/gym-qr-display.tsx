@@ -5,7 +5,7 @@ import { usePresentation } from "@/components/portal-content";
 import { Card, EmptyState, PageHeader, Skeleton } from "@/components/portal/ui";
 
 type Location = { id: string; name: string; city: string; active: boolean; gym_name: string; gym_status: string | null };
-type Issued = { svg: string; token: string; validUntil: string; refreshAfterSeconds: number };
+type Issued = { svg: string; token: string; shortCode?: string | null; validUntil: string; refreshAfterSeconds: number };
 
 /** Reception display: rotating check-in QR code for one location. Members scan it with their phone camera. */
 export function GymQrDisplay() {
@@ -59,7 +59,7 @@ export function GymQrDisplay() {
   return <div className="ui-page gym-qr">{header}
     {!running && <section className="ui-card gym-qr-setup">
       <h2>Check-in-Code am Empfang anzeigen</h2>
-      <p className="ui-muted">Mitglieder scannen den Code mit der Handykamera und checken in der App ein. Der Code erneuert sich jede Minute; ein abfotografierter Code ist nach wenigen Minuten wertlos.</p>
+      <p className="ui-muted">Mitglieder scannen den Code mit der Handykamera oder tippen den Kurzcode darunter in der App ein. Der Code erneuert sich jede Minute; ein abfotografierter Code ist nach wenigen Minuten wertlos.</p>
       {locations === null && !error && <Skeleton rows={2} />}
       {locations?.length === 0 && <p className="ui-note">Dir ist noch kein Standort zugeordnet. Bitte wende dich an Gymora.</p>}
       {!!locations?.length && <label className="gym-qr-field">Standort<span className="ui-select"><select value={locationId} onChange={event => setLocationId(event.target.value)}>
@@ -74,7 +74,8 @@ export function GymQrDisplay() {
         <div className="lx-actions"><button className="ui-btn ui-btn-ghost" onClick={() => void frame.current?.requestFullscreen?.()}><Maximize2 size={15} /> Vollbild</button><button className="ui-btn ui-btn-ghost" onClick={() => { setRunning(false); setIssued(null); if (document.fullscreenElement) void document.exitFullscreen(); }}>Beenden</button></div></div>
       {issued ? /* eslint-disable-next-line @next/next/no-img-element -- generated data: SVG, nothing for next/image to optimise */
         <img className="gym-qr-code" src={`data:image/svg+xml;utf8,${encodeURIComponent(issued.svg)}`} alt="Check-in-QR-Code dieses Standorts" /> : <p role="status">Code wird erzeugt …</p>}
-      <p className="gym-qr-hint">Mit der Handykamera scannen, in der Gymora-App einchecken, nach dem Training auschecken.</p>
+      {issued?.shortCode && <p className="gym-qr-short" aria-label={`Code zum Eintippen: ${issued.shortCode}`}><span>oder Code eintippen</span><b>{issued.shortCode}</b></p>}
+      <p className="gym-qr-hint">Mit der Handykamera scannen oder den Code in der Gymora-App eintippen, nach dem Training gleich auschecken.</p>
       {issued && <p className="ui-muted gym-qr-timer"><RefreshCw size={12} /> Neuer Code automatisch · dieser gilt noch {secondsLeft} s</p>}
       {error && <div role="alert" className="ui-alert tone-alert"><p>{error} Neuer Versuch in Kürze.</p></div>}
     </section>}
