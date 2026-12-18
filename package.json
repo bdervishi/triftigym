@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "mobile:sync": "cap sync ios",
-    "mobile:open": "cap open ios"
+    "mobile:sync": "cap sync",
+    "mobile:open": "cap open ios",
+    "mobile:open:android": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

@@ -41,6 +41,7 @@ export function HealthExportCard() {
   const [syncMessage, setSyncMessage] = useState("");
   const status = presenting ? demo : live;
   const app = native ? healthAppName() : "Apple Health";
+  const android = native && app === "Health Connect";
 
   const load = useCallback(async () => {
     try {
@@ -103,7 +104,7 @@ export function HealthExportCard() {
       <ul>
         <li><b>Übertragen werden:</b> Studio, Ort, Beginn, Ende und Dauer jedes abgeschlossenen Trainings.</li>
         <li><b>Nur in eine Richtung.</b> Gymora liest aus Apple Health und Health Connect nichts aus, auch keinen Puls und keine Schritte.</li>
-        {!native && <li><b>Der Export läuft in der Gymora-App.</b> Die App für iPhone ist in Vorbereitung, Android folgt. Deine Freigabe gilt, sobald du sie nutzt.</li>}
+        {!native && <li><b>Der Export läuft in der Gymora-App.</b> Die Apps für iPhone und Android sind in Vorbereitung. Deine Freigabe gilt, sobald du eine davon nutzt.</li>}
         <li><b>Widerruf jederzeit</b> hier. Bereits eingetragene Trainings bleiben in Apple Health bzw. Health Connect, bis du sie dort löschst.</li>
       </ul>
       {presenting && <p className="ui-note">Vorführung: Die Freigabe wird nicht gespeichert.</p>}
@@ -117,8 +118,8 @@ export function HealthExportCard() {
         {authorization === "authorized" && <p><button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => void transfer(status.account)}>Jetzt übertragen</button></p>}
         {authorization === "not_determined" && <p>Noch ein Schritt: {app} fragt, ob Gymora Trainings eintragen darf.{" "}
           <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => void connect(status.account)}>Mit {app} verbinden</button></p>}
-        {authorization === "denied" && <p className="ui-note">In {app} darf Gymora noch keine Trainings eintragen. Du kannst das in der Health-App unter Profil, Apps, Gymora erlauben.</p>}
-        {authorization === "unavailable" && <p className="ui-note">{app} ist auf diesem Gerät nicht verfügbar.</p>}
+        {authorization === "denied" && <p className="ui-note">In {app} darf Gymora noch keine Trainings eintragen. {android ? "Du kannst das in Health Connect unter App-Berechtigungen, Gymora erlauben." : "Du kannst das in der Health-App unter Profil, Apps, Gymora erlauben."}</p>}
+        {authorization === "unavailable" && <p className="ui-note">{app} ist auf diesem Gerät nicht verfügbar.{android ? " Unter Android 13 und älter brauchst du dafür die App Health Connect aus dem Play Store." : ""}</p>}
         {syncMessage && <p role="status">{syncMessage}</p>}
       </div>}
       {status?.available && on && <p>
