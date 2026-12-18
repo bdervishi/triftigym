@@ -191,6 +191,17 @@ curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=<STRA
 
 - Strava-Bedingungen (API Agreement und API Policy, gültig ab 1. Juni 2026, geprüft am 18.12.2026): Hochladen von Aktivitäten ist ausdrücklich erlaubt. Eine neue Strava-App kann nur ihren Entwickler verbinden; im API-Dashboard lässt sie sich selbst auf 10 Mitglieder erweitern, mehr nur nach einer Prüfung durch Strava (Screenshots der Verbindung und aller Stellen mit Strava-Daten). Apps in der Standard-Stufe brauchen ein aktives Strava-Abo des Entwicklers oder bestimmter Nutzer, wie auf der Strava-Entwicklerseite veröffentlicht. Der Strava-Export darf Mitglieder nichts kosten. Strava-Name und Logos nur nach den Brand Guidelines: offizieller Button «Connect with Strava» (`public/strava/`), Link-Text «View on Strava», Hinweis «Compatible with Strava», nie im App-Namen oder Icon. Pressemitteilungen mit Bezug auf Strava nur mit Zustimmung von Strava.
 
+## Konto löschen
+
+Google Play und der App Store verlangen, dass Mitglieder ihr Konto in der App löschen können und dass es dafür eine Webseite gibt. Beides ist eingebaut: die Karte «Konto löschen» im Mitgliederprofil und die öffentliche Seite `/konto-loeschen` (ohne Login, diese Adresse in der Play Console und in App Store Connect eintragen).
+
+- Migration `0025_account_deletion.sql`: Spalte `profiles.deleted_at` sowie `account_deletion_status` und `account_delete_member`, beide nur für den Service-Role-Schlüssel. Test: `supabase/tests/account_deletion_rollback.sql` (rollt alles zurück).
+- Ablauf in `DELETE /api/account` (Bestätigung durch Eintippen von `LÖSCHEN`): zuerst das Stripe-Abo auf `cancel_at_period_end` setzen (bei einem Fehler wird nichts gelöscht), dann Strava trennen, dann die Daten in der Datenbank löschen, zuletzt das Login (Supabase Auth, Soft Delete: E-Mail, Identitäten und Sessions weg) und abmelden. Ein zweiter Aufruf nach einem Abbruch macht dort weiter.
+- Gelöscht: Name, E-Mail (ersetzt durch `deleted-<id>@deleted.invalid`), Profilbild, Login, Mitteilungen, Trainingsserien, Betrugsereignisse, Kamera-Coach-Einwilligung und -Sitzungen, Export-Einwilligungen, Strava-Daten, Studio-Team-Zuordnungen und Standortangaben der Check-ins.
+- Ohne Name und E-Mail aufbewahrt (Buchhaltung, Abrechnung mit den Studios, Aufbewahrungspflichten): Abo, Check-ins, Rewards und das Guthabenbuch. Ein offenes Guthaben verfällt nach ausdrücklicher Bestätigung als Gegenbuchung (`adjustment`, `reference_type = 'account_deletion'`); offene und zurückgehaltene Rewards werden storniert, ein laufendes Training endet ohne Reward.
+- Das Abo läuft bis zum Periodenende und wird nicht verlängert; der Stripe-Webhook findet die Mitgliedschaft weiterhin und setzt sie am Ende auf beendet.
+- Konten von Studio-Inhabern, Studio-Teams und Admins löscht ein Gymora-Admin von Hand (die API antwortet mit `role_not_supported`).
+
 ## Prüfung
 
 ```sh

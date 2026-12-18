@@ -5,6 +5,7 @@ import { Building2, CheckCircle2, Link2, Pencil, Plus, UserPlus } from "lucide-r
 import { ProfileForm, TrainingActions, ReviewApplication } from "@/components/live-actions";
 import { HealthExportCard } from "@/components/health-export-card";
 import { StravaExportCard } from "@/components/strava-export-card";
+import { AccountDeleteCard } from "@/components/account-delete-card";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { PlanEditor } from "@/components/plan-editor";
 import { StripePriceLink } from "@/components/stripe-price-link";
@@ -115,6 +116,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       <Card title="Profil bearbeiten">{presenting ? <p className="ui-note">In der Vorführung wird das Profil nicht gespeichert.</p> : <ProfileForm profile={profile} onSaved={refresh} />}</Card>
       <HealthExportCard />
       <StravaExportCard />
+      <AccountDeleteCard />
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;
   } else if (!config) body = <EmptyState title="Dieser Bereich ist noch nicht verfügbar" />;
   else {
