@@ -6,6 +6,7 @@ import { usePresentation } from "@/components/presentation-context";
 import { Card } from "@/components/portal/ui";
 import { formatDate, formatMoney } from "@/lib/portal/format";
 import { DELETE_CONFIRMATION, normaliseConfirmation } from "@/lib/account";
+import { OPERATOR } from "@/lib/legal";
 
 type Balance = { currency: string; amount: number };
 type Status = {
@@ -75,7 +76,7 @@ export function AccountDeleteCard() {
   return <Card title={<><Trash2 size={17} aria-hidden="true" /> Konto löschen</>}>
     <div className="pc-consent" id="konto-loeschen">
       {!status && !error && <p className="ui-muted">Status wird geladen …</p>}
-      {status?.can_delete === false && <p>Konten von Studio-Inhabern, Studio-Teams und Admins löscht ein Gymora-Admin, weil daran Aufgaben für andere hängen. Bitte melde dich beim Gymora-Support.</p>}
+      {status?.can_delete === false && <p>Konten von Studio-Inhabern, Studio-Teams und Admins löscht ein Gymora-Admin, weil daran Aufgaben für andere hängen. Bitte schreib an {OPERATOR.email ?? "die Adresse im Datenschutzhinweis"}.</p>}
       {status?.can_delete && <>
         <p>Du kannst dein Gymora-Konto jederzeit selbst löschen. Das lässt sich nicht rückgängig machen.</p>
         <ul>

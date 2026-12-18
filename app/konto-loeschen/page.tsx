@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { formatDate } from "@/lib/portal/format";
 import { DELETE_CONFIRMATION } from "@/lib/account";
+import { OPERATOR } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Konto löschen – Gymora", description: "So löschst du dein Gymora-Konto und diese Daten werden dabei gelöscht." };
 
@@ -48,6 +49,6 @@ export default async function AccountDeletionPage({ searchParams }: { searchPara
     <p>Trainings, die Gymora schon in Apple Health, Health Connect oder Strava eingetragen hat, gehören dir und bleiben dort, bis du sie in der jeweiligen App löschst.</p>
 
     <h2>Kein Zugang mehr?</h2>
-    <p>Wenn du dich nicht mehr anmelden kannst oder ein Studio- oder Admin-Konto hast, wende dich an den Gymora-Support. Er löscht das Konto nach einer Prüfung, dass es wirklich deines ist. Die Kontaktangaben stehen im <Link href="/privacy">Datenschutzhinweis</Link>.</p>
+    <p>Wenn du dich nicht mehr anmelden kannst oder ein Studio- oder Admin-Konto hast, schreib an {OPERATOR.email ? <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> : <>die Adresse im <Link href="/privacy">Datenschutzhinweis</Link></>}. Gymora löscht das Konto, sobald klar ist, dass es wirklich deines ist. Was mit deinen Daten passiert, steht im <Link href="/privacy">Datenschutzhinweis</Link>.</p>
   </main></div>;
 }
