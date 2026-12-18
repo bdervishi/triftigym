@@ -87,7 +87,7 @@ Migration `0021_camera_phase2.sql` nach `0020` in Supabase einspielen (legt auch
 
 Migration `0022_health_export.sql` nach `0021` in Supabase einspielen (mehrfach ausführbar). Datenbanktest: `supabase/tests/health_export_rollback.sql`.
 
-- Mitglieder erlauben den Export im Profil (`/member/profile`) mit einer ausdrücklichen Einwilligung (Version `2026-12`, Text in `components/health-export-card.tsx`) und beenden ihn dort jederzeit. Standard ist aus.
+- Mitglieder erlauben den Export im Profil (`/member/profile`) mit einer ausdrücklichen Einwilligung (Version `2026-12-18` seit Phase 4, Text in `components/health-export-card.tsx`) und beenden ihn dort jederzeit. Standard ist aus.
 - Datenquelle für die kommende Gymora-App: `GET /api/health-export/trainings?since=<ISO-Zeit>&limit=<1–200>` mit der Sitzung des Mitglieds. Antwort: `format`, `trainings` (je `id`, `external_id`, `activity`, `title`, `start`, `end`, `duration_minutes`, `gym`) und `next_since` für die nächste Seite. Nur eigene Check-ins mit Status `checked_out`, älteste zuerst; ohne Einwilligung `403 consent_required`.
 - `since` zählt inklusive, damit gleichzeitig endende Trainings nicht zwischen zwei Seiten verloren gehen. Die App überspringt bereits geschriebene `external_id`s (HealthKit: Workout-Metadaten, Health Connect: `clientRecordId`).
 - Keine Kalorien, kein Puls, keine Distanz: Gymora misst sie nicht. Gymora liest aus Apple Health und Health Connect nichts aus.
@@ -131,6 +131,18 @@ cd android && ./gradlew :gymora-health:testDebugUnitTest :app:assembleDebug
 ```
 
 - Für Google Play: im Play Console das Formular zur Health-Connect-Nutzung ausfüllen (nur Schreiben von Trainings, Begründung wie im Datenschutzhinweis), öffentliche Datenschutzerklärung angeben, App mit eigenem Schlüssel signieren. Die Paket-ID ist `ch.trifti.gymora` (Vorschlag, wie bei iOS).
+
+### Phase 4: Sätze aus dem Kamera-Coach
+
+Migration `0023_health_export_sets.sql` nach `0022` einspielen (mehrfach ausführbar). Datenbanktest: `supabase/tests/health_export_sets_rollback.sql`.
+
+- Jedes Training in `GET /api/health-export/trainings` hat jetzt `sets`: die Sätze aus dem Kamera-Coach während des Trainings, je `exercise`, `label`, `repetitions`, `start` und `end`, älteste zuerst. Ohne Kamera-Coach ist die Liste leer. `format` bleibt `1`; ältere App-Versionen übergehen das Feld.
+- Ein Satz zählt, wenn er im selben Studio zwischen Check-in und Check-out lief und mindestens eine Wiederholung hat. Er wird auf die Zeit des Trainings gekürzt; ein abgelaufener Satz endet bei seiner letzten gezählten Bewegung. Formhinweise werden nicht übertragen.
+- Ein Check-out beendet einen noch laufenden Satz (Trigger auf `checkins`), damit die Sätze eines Trainings beim Export feststehen.
+- Health Connect: jeder Satz wird ein `ExerciseSegment` mit Wiederholungen (Kniebeuge, Beinpresse, Bankdrücken, Schulterdrücken, Armcurl, Latzug; Rudern als Gewichtheben, weil Health Connect kein Kabel- oder Maschinenrudern kennt).
+- Apple Health hat kein Feld für Wiederholungen: jeder Satz wird eine Workout-Aktivität mit Übung und Wiederholungen in den Metadaten, das Workout bekommt eine Zusammenfassung (`GymoraSets`, `GymoraRepetitions`).
+- Die Einwilligung hat deshalb die neue Version `2026-12-18`; frühere Einwilligungen gelten nicht mehr, bis das Mitglied neu zustimmt.
+- Fehlt Migration `0023`, liefert der Endpunkt die Trainings ohne Sätze.
 
 ## Prüfung
 

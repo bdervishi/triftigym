@@ -5,7 +5,7 @@ import type { SaveResult } from "@/lib/native/gymora-health";
 
 const training = (id: string, end: string): HealthExportTraining => ({
   id, external_id: `gymora-checkin-${id}`, activity: "gym_training", title: "Training bei Studio Nord",
-  start: new Date(Date.parse(end) - 3600_000).toISOString(), end, duration_minutes: 60, gym: { name: "Studio Nord", city: "Zürich" },
+  start: new Date(Date.parse(end) - 3600_000).toISOString(), end, duration_minutes: 60, gym: { name: "Studio Nord", city: "Zürich" }, sets: [],
 });
 const t1 = training("t1", "2026-12-10T18:00:00.000Z");
 const t2 = training("t2", "2026-12-12T07:00:00.000Z");
