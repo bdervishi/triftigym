@@ -130,7 +130,38 @@ GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync
 cd android && ./gradlew :gymora-health:testDebugUnitTest :app:assembleDebug
 ```
 
-- Für Google Play: im Play Console das Formular zur Health-Connect-Nutzung ausfüllen (nur Schreiben von Trainings, Begründung wie im Datenschutzhinweis), öffentliche Datenschutzerklärung angeben, App mit eigenem Schlüssel signieren. Die Paket-ID ist `ch.trifti.gymora` (Vorschlag, wie bei iOS).
+- Für Google Play: im Play Console das Formular zur Health-Connect-Nutzung ausfüllen (nur Schreiben von Trainings, Begründung wie im Datenschutzhinweis), öffentliche Datenschutzerklärung angeben, App mit eigenem Schlüssel signieren (siehe «Android-App in Google Play»). Die Paket-ID ist `ch.trifti.gymora` (Vorschlag, wie bei iOS).
+
+#### Android-App in Google Play
+
+App-Icon, Startbildschirm und Store-Grafiken kommen aus `public/branding/gymora-icon.svg` und `gymora-logo.svg`: adaptives Icon mit einfarbiger Ebene (Android 13 und neuer), Store-Icon `mobile/store/play-icon-512.png`, Feature-Grafik `mobile/store/play-feature-1024x500.png`. Das iPhone-Icon und der iPhone-Startbildschirm wurden aus derselben Vorlage erzeugt.
+
+1. **Upload-Schlüssel einmal erzeugen** und sicher aufbewahren (Passwort-Manager, nicht im Repository). Google Play signiert die App für die Geräte selbst (Play App Signing); der Upload-Schlüssel beweist nur, dass ein Bundle von Trifti kommt. Geht er verloren, setzt ihn nur der Play-Support zurück.
+
+```bash
+keytool -genkeypair -v -keystore gymora-upload.jks -alias gymora-upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+2. **Bundle bauen**, auf einem von zwei Wegen:
+   - **GitHub Actions (ohne Android Studio):** unter Settings → Secrets and variables → Actions die Secrets `GYMORA_URL`, `ANDROID_UPLOAD_KEYSTORE_BASE64` (die `.jks`-Datei base64-kodiert: Linux `base64 -w0 gymora-upload.jks`, macOS `base64 -i gymora-upload.jks`), `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` und `ANDROID_UPLOAD_KEY_PASSWORD` anlegen. Dann Actions → «Android release» → «Run workflow» mit der Versionsnummer. Das signierte `app-release.aab` liegt danach als Artefakt «gymora-android» beim Lauf. Die `versionCode` ist die Laufnummer des Workflows und steigt dadurch bei jedem Build.
+   - **Lokal:** `android/keystore.properties.example` nach `android/keystore.properties` kopieren und ausfüllen (die Datei ist von Git ausgenommen), dann:
+
+```bash
+GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync
+```
+
+```bash
+cd android && ./gradlew -PgymoraVersionCode=2 -PgymoraVersionName=1.0.1 :app:bundleRelease
+```
+
+   Ein Release-Build bricht ab, wenn `GYMORA_APP_URL` beim Sync fehlte, damit nie die Platzhalter-Seite in den Store kommt. Ohne Schlüssel entsteht ein unsigniertes Bundle, das Google Play ablehnt.
+
+3. **In der Play Console** (Konto auf die Trifti GmbH):
+   - App «Gymora» anlegen, Standardsprache Deutsch. Play App Signing eingeschaltet lassen.
+   - Das erste Bundle im Track «Interner Test» hochladen und auf eigenen Android-Geräten über Google Play installieren: Health-Connect-Berechtigung erteilen, ein Training ein- und auschecken, in Health Connect prüfen.
+   - Store-Eintrag: Kurz- und Langbeschreibung, Icon und Feature-Grafik aus `mobile/store/`, mindestens zwei Screenshots vom Handy.
+   - App-Inhalte: Datenschutzerklärung (öffentliche Adresse von `/privacy`), Datensicherheit (alle Daten der Mitglieder-App, nicht nur der Export), Gesundheits-Apps und Health-Connect-Berechtigung (nur `WRITE_EXERCISE`, Zweck: abgeschlossene Gym-Trainings mit Einwilligung des Mitglieds eintragen, kein Lesen), Zielgruppe, Inhaltseinstufung, Werbung (keine).
+   - Danach geschlossener oder offener Test und Produktion. Welche Testphase Google für das Konto verlangt, zeigt die Play Console.
 
 ### Phase 4: Sätze aus dem Kamera-Coach
 

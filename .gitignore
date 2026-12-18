@@ -13,3 +13,6 @@ coverage
 *.log
 .vercel
 supabase/.temp/
+*.jks
+*.keystore
+android/keystore.properties

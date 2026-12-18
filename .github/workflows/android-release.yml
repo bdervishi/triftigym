@@ -1,0 +1,105 @@
+name: Android release
+
+# Builds the signed Android App Bundle (.aab) for Google Play on demand (Actions → Android release → Run workflow).
+# The bundle loads the hosted web app from GYMORA_URL and is signed with the Play upload key.
+# Repository secrets:
+#   GYMORA_URL                      address of the web app, e.g. https://gymora.example (also used by the cron jobs)
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  the upload keystore (.jks), base64-encoded on one line
+#   ANDROID_UPLOAD_STORE_PASSWORD   keystore password
+#   ANDROID_UPLOAD_KEY_ALIAS        key alias, e.g. gymora-upload
+#   ANDROID_UPLOAD_KEY_PASSWORD     key password
+# The bundle is attached to the run as the artifact "gymora-android"; upload it in the Play Console.
+# versionCode is the run number of this workflow, so every build can be uploaded after the previous one.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version shown in the Play Store, e.g. 1.0.0"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secrets
+        env:
+          GYMORA_URL: ${{ secrets.GYMORA_URL }}
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          missing=""
+          for name in GYMORA_URL KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets for:$missing (see the comment at the top of android-release.yml)."
+            exit 1
+          fi
+          case "$GYMORA_URL" in https://*) ;; *) echo "::error::GYMORA_URL must start with https://"; exit 1 ;; esac
+          if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$'; then
+            echo "::error::version_name must look like 1.0 or 1.0.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.0 build-tools;37.0.0 build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare the native project
+        env:
+          GYMORA_APP_URL: ${{ secrets.GYMORA_URL }}
+        run: npx cap sync android
+
+      - name: Unit tests and signed bundle
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          GYMORA_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          GYMORA_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          GYMORA_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          GYMORA_VERSION_CODE: ${{ github.run_number }}
+          GYMORA_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          export GYMORA_UPLOAD_STORE_FILE="$RUNNER_TEMP/gymora-upload.jks"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$GYMORA_UPLOAD_STORE_FILE"
+          trap 'rm -f "$GYMORA_UPLOAD_STORE_FILE"' EXIT
+          ./gradlew --no-daemon :gymora-health:testDebugUnitTest :app:bundleRelease
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt" || { echo "::error::The bundle is not signed."; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymora-android
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 14
+          if-no-files-found: error

@@ -7,14 +7,27 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release signing with the Play upload key: android/keystore.properties (not in git, see keystore.properties.example)
+// or the GYMORA_UPLOAD_* environment variables (GitHub Actions). Without either, release builds stay unsigned.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+def signingValue = { String key, String env -> (keystoreProperties.getProperty(key) ?: System.getenv(env))?.trim() ?: null }
+def uploadStoreFile = signingValue('storeFile', 'GYMORA_UPLOAD_STORE_FILE')
+def uploadSigning = uploadStoreFile != null
+
+// Play needs a higher versionCode for every upload: GYMORA_VERSION_CODE / GYMORA_VERSION_NAME, or -P on the command line.
+def gymoraVersionCode = (findProperty('gymoraVersionCode') ?: System.getenv('GYMORA_VERSION_CODE') ?: '1').toString().toInteger()
+def gymoraVersionName = (findProperty('gymoraVersionName') ?: System.getenv('GYMORA_VERSION_NAME') ?: '1.0').toString()
+
 android {
     namespace = "ch.trifti.gymora"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "ch.trifti.gymora"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode gymoraVersionCode
+        versionName gymoraVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +35,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (uploadSigning) {
+            release {
+                storeFile rootProject.file(uploadStoreFile)
+                storePassword signingValue('storePassword', 'GYMORA_UPLOAD_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'GYMORA_UPLOAD_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'GYMORA_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadSigning) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -42,6 +66,20 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// A release build must load the hosted web app: without GYMORA_APP_URL at `npm run mobile:sync` the app would only
+// show the offline placeholder page from mobile/www, which must never reach the Play Store.
+def checkReleaseWebApp = tasks.register('checkReleaseWebApp') {
+    def configFile = file('src/main/assets/capacitor.config.json')
+    inputs.file(configFile).optional()
+    doLast {
+        def url = configFile.exists() ? new groovy.json.JsonSlurper().parse(configFile)?.server?.url : null
+        if (!(url instanceof String) || !url.startsWith('https://')) {
+            throw new GradleException('Release build without web app address: run GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync first.')
+        }
+    }
+}
+tasks.matching { it.name in ['preReleaseBuild'] }.configureEach { dependsOn checkReleaseWebApp }
 
 try {
     def servicesJSON = file('google-services.json')
