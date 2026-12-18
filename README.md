@@ -93,6 +93,23 @@ Migration `0022_health_export.sql` nach `0021` in Supabase einspielen (mehrfach 
 - Keine Kalorien, kein Puls, keine Distanz: Gymora misst sie nicht. Gymora liest aus Apple Health und Health Connect nichts aus.
 - Das eigentliche Schreiben in Apple Health und Health Connect folgt in Phase 2 (iOS) und Phase 3 (Android) mit einer nativen App-Hülle. Bis dahin hat die Einwilligung keine sichtbare Wirkung für das Mitglied; die Karte sagt das.
 
+### Phase 2: iPhone-App mit Apple Health
+
+Capacitor-Hülle (`ios/`, `capacitor.config.ts`) um die gehostete Mitglieder-App, dazu das lokale Plugin `mobile/plugins/gymora-health` (Swift, HealthKit). Die App lädt die Web-App von `GYMORA_APP_URL`; Login, API und Updates bleiben im Web.
+
+- Das Plugin fragt nur nach Schreibrecht für Workouts und liest nichts. Jedes Training wird ein Workout (Krafttraining, drinnen) mit Studio und Ort in den Metadaten und der `external_id` als Sync-Kennung. Auf dem Gerät gespeicherte IDs verhindern doppelte Einträge.
+- Die Web-App überträgt neue Trainings beim Öffnen der App, beim Zurückkehren in den Vordergrund (höchstens alle 15 Minuten), nach dem Check-out und per Knopf im Profil. Nur bei offener App, weil Apple Health bei gesperrtem Gerät Workouts verlieren kann. Die Position steht pro Konto im Gerät; bei einem Fehler bleibt sie vor dem fehlgeschlagenen Training stehen.
+- Erstellen auf einem Mac mit Xcode und Node.js 24 (die Capacitor-CLI 9 verlangt Node 24):
+
+```bash
+GYMORA_APP_URL=https://<adresse-der-web-app> npm run mobile:sync
+npm run mobile:open
+```
+
+- In Xcode: Team wählen, Bundle-ID prüfen (Vorschlag `ch.trifti.gymora`, im Apple-Developer-Konto registrieren), HealthKit-Capability ist über `ios/App/App/App.entitlements` gesetzt. Auf einem echten iPhone testen (der Simulator hat Apple Health, zeigt aber keine echten Fehler bei gesperrtem Gerät).
+- Für die App-Store-Prüfung: öffentliche Datenschutzerklärung mit dem Abschnitt zum Export (`/privacy`, Entwurf), und die App-Datenschutzangaben in App Store Connect für alle Daten der Mitglieder-App ausfüllen.
+- Ungeprüft, weil in der Entwicklungsumgebung kein Xcode verfügbar war: Kompilieren des Swift-Codes, die HealthKit-Abfrage und das Schreiben auf einem Gerät.
+
 ## Prüfung
 
 ```sh
