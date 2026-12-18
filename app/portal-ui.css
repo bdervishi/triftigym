@@ -748,6 +748,13 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .pc-consent ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .pc-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--ui-accent-bg); color: var(--ui-ink); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .pc-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--ui-teal); flex: none; }
+/* Strava export: the official button is shown unchanged; the attribution text stays smaller than Gymora's own. */
+.strava-connect { display: inline-flex; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; }
+.strava-connect img { display: block; height: 48px; width: auto; }
+.strava-connect:disabled { opacity: .45; cursor: not-allowed; }
+.strava-connect:focus-visible { outline: 3px solid var(--ui-teal); outline-offset: 3px; }
+.strava-link { font-weight: 700; color: #FC5200; text-decoration: underline; }
+.strava-compatible { margin: 0; font-size: 12px; color: var(--ui-muted); }
 @media (max-width: 760px) {
   .pc-start { grid-template-columns: minmax(0, 1fr); }
   .pc-live { grid-template-columns: minmax(0, 1fr); gap: 16px; }

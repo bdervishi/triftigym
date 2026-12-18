@@ -144,6 +144,22 @@ Migration `0023_health_export_sets.sql` nach `0022` einspielen (mehrfach ausfüh
 - Die Einwilligung hat deshalb die neue Version `2026-12-18`; frühere Einwilligungen gelten nicht mehr, bis das Mitglied neu zustimmt.
 - Fehlt Migration `0023`, liefert der Endpunkt die Trainings ohne Sätze.
 
+### Phase 5: Export an Strava (optional)
+
+Migration `0024_strava_export.sql` nach `0023` einspielen (mehrfach ausführbar). Datenbanktest: `supabase/tests/strava_export_rollback.sql`. Ohne `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` und `STRAVA_TOKEN_KEY` bleibt der Export aus und die Profil-Karte unsichtbar.
+
+- Mitglieder verbinden im Profil ihr eigenes Strava-Konto (OAuth, nur Scope `activity:write`) mit eigener Einwilligung (Version `2026-12-18`). Danach legt der Server für jedes ab dann abgeschlossene Training eine manuelle Aktivität an: `WeightTraining`, Titel «Training bei …», Beginn in Zürcher Ortszeit, Dauer, Studio und Ort sowie die Sätze aus dem Kamera-Coach in der Beschreibung. Auf Wunsch sichtbar nur für das Mitglied (`only_me`).
+- Auslöser: direkt nach dem Check-out (`after()` in `/api/checkins/complete`), «Jetzt übertragen» im Profil und stündlich `/api/cron/strava-sync` (Workflow `strava-sync.yml`, gleiche Secrets wie `camera-health`). Jedes Training wird vor dem Senden in `strava_exports` beansprucht, damit es nie doppelt in Strava landet.
+- Gespeichert werden nur Strava-Konto-ID, Scope, die mit `STRAVA_TOKEN_KEY` (AES-256-GCM) verschlüsselten Tokens, die Einwilligung und welche Trainings übertragen wurden; keine Strava-Aktivitäts-IDs, keine gelesenen Strava-Daten. Mitglieder und Studios können diese Tabellen nicht lesen; nur der Server mit dem Service-Role-Schlüssel.
+- Trennen im Profil widerruft den Zugang bei Strava (`/oauth/revoke`) und löscht sofort alle Strava-Daten zum Mitglied; die Karte bestätigt die Löschung. Widerruft das Mitglied den Zugang in Strava, merkt Gymora das beim nächsten Senden (Token wird abgelehnt) oder über den Webhook und löscht ebenfalls.
+- Webhook (optional, empfohlen): `STRAVA_WEBHOOK_VERIFY_TOKEN` setzen und einmal die Subscription anlegen:
+
+```bash
+curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=<STRAVA_CLIENT_ID> -F client_secret=<STRAVA_CLIENT_SECRET> -F callback_url=https://<adresse-der-web-app>/api/strava/webhook -F verify_token=<STRAVA_WEBHOOK_VERIFY_TOKEN>
+```
+
+- Strava-Bedingungen (API Agreement und API Policy, gültig ab 1. Juni 2026, geprüft am 18.12.2026): Hochladen von Aktivitäten ist ausdrücklich erlaubt. Eine neue Strava-App kann nur ihren Entwickler verbinden; im API-Dashboard lässt sie sich selbst auf 10 Mitglieder erweitern, mehr nur nach einer Prüfung durch Strava (Screenshots der Verbindung und aller Stellen mit Strava-Daten). Apps in der Standard-Stufe brauchen ein aktives Strava-Abo des Entwicklers oder bestimmter Nutzer, wie auf der Strava-Entwicklerseite veröffentlicht. Der Strava-Export darf Mitglieder nichts kosten. Strava-Name und Logos nur nach den Brand Guidelines: offizieller Button «Connect with Strava» (`public/strava/`), Link-Text «View on Strava», Hinweis «Compatible with Strava», nie im App-Namen oder Icon. Pressemitteilungen mit Bezug auf Strava nur mit Zustimmung von Strava.
+
 ## Prüfung
 
 ```sh
