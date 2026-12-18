@@ -1,0 +1,33 @@
+name: Strava sync
+
+# Every hour: sends completed trainings to Strava that did not go out right after the check-out
+# (see app/api/cron/strava-sync). Needs the repository secrets GYMORA_URL and CRON_SECRET, like camera-health.
+# Without them the job only prints a notice and succeeds.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: strava-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call Strava sync endpoint
+        env:
+          GYMORA_URL: ${{ secrets.GYMORA_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$GYMORA_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Strava sync skipped: set the repository secrets GYMORA_URL and CRON_SECRET."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 120 --retry 2 --retry-delay 10 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${GYMORA_URL%/}/api/cron/strava-sync"

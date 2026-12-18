@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { cronAuthorised as authorised } from "@/lib/cron-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 // Camera health check, called every 15 minutes by .github/workflows/camera-health.yml with
@@ -13,14 +13,6 @@ export const dynamic = "force-dynamic";
 const OFFLINE_MINUTES = 30;
 type Pending = { alert_id: string; gym_name: string; camera_name: string; last_seen_at: string | null; emails: string[] };
 
-function authorised(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const given = request.headers.get("authorization") ?? "";
-  if (!secret || secret.length < 16) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const actual = Buffer.from(given);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
 
 async function sendMail(alert: Pending, appUrl: string | undefined) {
   const key = process.env.RESEND_API_KEY;
