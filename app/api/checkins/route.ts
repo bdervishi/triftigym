@@ -21,6 +21,11 @@ export async function POST(request: Request) {
       const reason = checkinFailureMessages[error.message];
       return NextResponse.json({ error: reason ?? "Der Check-in konnte nicht bestätigt werden. Bitte erneut versuchen.", reason: reason ? error.message : undefined }, { status: 422 });
     }
+    // A wrong short code is returned, not raised, so the database keeps the attempt for its limit.
+    if (data && typeof data === "object" && "error" in data) {
+      const reason = checkinFailureMessages[String(data.error)];
+      return NextResponse.json({ error: reason ?? "Der Check-in konnte nicht bestätigt werden. Bitte erneut versuchen.", reason: reason ? data.error : undefined }, { status: 422 });
+    }
     return NextResponse.json(data, { status: 201 });
   } catch (error) { console.error("checkin.unexpected_error", { message: error instanceof Error ? error.message : "unknown" }); return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 }); }
 }

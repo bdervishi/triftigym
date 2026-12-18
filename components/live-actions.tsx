@@ -44,6 +44,12 @@ export function TrainingActions({ openCheckinId, loading = false, onSaved }: { o
     window.history.replaceState(null, "", window.location.pathname + (params.toString() ? `?${params}` : ""));
     if (code.length >= 16 && code.length <= 512) { setToken(code); setKey(crypto.randomUUID()); setFromQr(true); }
   }, []);
+  useEffect(() => {
+    // The review card (review accounts only) hands over the current test-gym code.
+    const use = (event: Event) => { const code = (event as CustomEvent<string>).detail; if (typeof code === "string") { setToken(code); setKey(crypto.randomUUID()); setFromQr(false); } };
+    window.addEventListener("gymora:use-checkin-code", use);
+    return () => window.removeEventListener("gymora:use-checkin-code", use);
+  }, []);
   const checkout = Boolean(openCheckinId);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPending(true); setMessage("");
@@ -56,8 +62,8 @@ export function TrainingActions({ openCheckinId, loading = false, onSaved }: { o
   }
   return <form className="partner-form" onSubmit={submit} style={{ marginBottom: 24 }}>
     <h3>{checkout ? "Training beenden" : "Training starten"}</h3>
-    <label>Aktueller QR-Code des Gyms<input value={token} onChange={event => { setToken(event.target.value); setKey(crypto.randomUUID()); setFromQr(false); }} required minLength={16} maxLength={512} autoComplete="off" /></label>
-    <p className="fine-print">{fromQr ? (checkout ? "Code vom QR-Scan übernommen. Tippe auf „Auschecken“, um dein Training zu beenden." : "Code vom QR-Scan übernommen. Tippe auf „Einchecken“, solange du im Gym bist.") : checkout ? "Scanne beim Gehen den QR-Code am Empfang mit der Handykamera. Ohne Scan gibt es keinen Reward; nach 5 Stunden endet ein offenes Training automatisch." : "Scanne den QR-Code am Empfang mit der Kamera deines Handys – der Code wird dann automatisch eingesetzt."}</p>
+    <label>Code des Gyms<input value={token} onChange={event => { setToken(event.target.value); setKey(crypto.randomUUID()); setFromQr(false); }} required minLength={8} maxLength={512} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="z. B. K7P4-QX9M" /></label>
+    <p className="fine-print">{fromQr ? (checkout ? "Code vom QR-Scan übernommen. Tippe auf „Auschecken“, um dein Training zu beenden." : "Code vom QR-Scan übernommen. Tippe auf „Einchecken“, solange du im Gym bist.") : checkout ? "Tippe beim Gehen den aktuellen Code vom Empfang ein oder scanne den QR-Code. Ohne Code gibt es keinen Reward; nach 5 Stunden endet ein offenes Training automatisch." : "Tippe den 8-stelligen Code unter dem QR-Code am Empfang ein, oder scanne den QR-Code mit der Handykamera, dann wird er automatisch eingesetzt."}</p>
     <button className="button button-lime" disabled={pending || loading}>{pending ? "Wird geprüft …" : loading ? "Trainings werden geladen …" : checkout ? "Auschecken" : "Einchecken"}</button>
     {message && <p role="status">{message}</p>}
   </form>;

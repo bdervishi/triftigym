@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { QR_REFRESH_SECONDS, QR_VALID_SECONDS } from "@/lib/domain/billing";
+import { formatShortCode, generateShortCode } from "@/lib/domain/gym-code";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,11 +58,18 @@ export async function POST(request: Request) {
     if (!location.active || gym?.status !== "approved") return NextResponse.json({ error: "Check-ins sind erst möglich, wenn das Gym freigegeben und der Standort aktiv ist." }, { status: 409 });
     const token = randomBytes(32).toString("base64url");
     const validUntil = new Date(Date.now() + QR_VALID_SECONDS * 1000).toISOString();
-    const { error } = await auth.db.rpc("issue_gym_qr_token", { p_location_id: parsed.data.locationId, p_plain_token: token, p_valid_until: validUntil });
+    const shortCode = generateShortCode();
+    let withShortCode = true;
+    let { error } = await auth.db.rpc("issue_gym_qr_token", { p_location_id: parsed.data.locationId, p_plain_token: token, p_valid_until: validUntil, p_short_code: shortCode });
+    // Before migration 0026 the function has no short code: issue the QR code alone.
+    if (error?.code === "PGRST202" || error?.code === "42883") {
+      withShortCode = false;
+      ({ error } = await auth.db.rpc("issue_gym_qr_token", { p_location_id: parsed.data.locationId, p_plain_token: token, p_valid_until: validUntil }));
+    }
     if (error) return NextResponse.json({ error: error.code === "42501" || error.message === "not_authorized" ? "Du verwaltest diesen Standort nicht." : "Code konnte nicht erzeugt werden." }, { status: error.code === "42501" || error.message === "not_authorized" ? 403 : 422 });
     const base = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/+$/, "");
     const checkinUrl = `${base}/member/activity?code=${encodeURIComponent(token)}`;
     const svg = await QRCode.toString(checkinUrl, { type: "svg", errorCorrectionLevel: "M", margin: 1 });
-    return NextResponse.json({ token, checkinUrl, svg, validUntil, refreshAfterSeconds: QR_REFRESH_SECONDS }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ token, shortCode: withShortCode ? formatShortCode(shortCode) : null, checkinUrl, svg, validUntil, refreshAfterSeconds: QR_REFRESH_SECONDS }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "Code konnte nicht erzeugt werden. Bitte erneut versuchen." }, { status: 503 }); }
 }

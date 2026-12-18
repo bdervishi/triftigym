@@ -25,6 +25,12 @@ describe("Checkout requires the gym's current QR code", () => {
     expect((await complete(post("/api/checkins/complete", { checkinId, qrToken: code }))).status).toBe(200);
     expect(db.rpc).toHaveBeenCalledWith("complete_checkin", { p_checkin_id: checkinId, p_qr_token: code });
   });
+  it("reports a wrong short code returned by the database", async () => {
+    db.rpc.mockResolvedValue({ data: { error: "qr_not_valid" }, error: null });
+    const response = await complete(post("/api/checkins/complete", { checkinId, qrToken: "K7P4-QX9M" }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).reason).toBe("qr_not_valid");
+  });
   it("explains a code from another location and an ended session", async () => {
     db.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "qr_wrong_location" } });
     expect((await (await complete(post("/api/checkins/complete", { checkinId, qrToken: code }))).json()).error).toMatch(/anderen Standorts/);

@@ -52,6 +52,23 @@ describe("Gym QR codes", () => {
     const second = await (await POST(post("/api/gym/qr", { locationId }))).json();
     expect(second.token).not.toBe(body.token);
   });
+  it("adds a short code to type in, from an alphabet without look-alike characters", async () => {
+    db.role = "gym_manager";
+    db.tables.gym_locations = { data: { id: locationId, active: true, gyms: { status: "approved" } }, error: null };
+    const body = await (await POST(post("/api/gym/qr", { locationId }))).json();
+    const [, args] = db.rpc.mock.calls[0] as [string, { p_short_code: string }];
+    expect(args.p_short_code).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
+    expect(body.shortCode).toBe(`${args.p_short_code.slice(0, 4)}-${args.p_short_code.slice(4)}`);
+  });
+  it("still issues the QR code before migration 0026", async () => {
+    db.role = "gym_manager";
+    db.tables.gym_locations = { data: { id: locationId, active: true, gyms: { status: "approved" } }, error: null };
+    db.rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "missing" } }).mockResolvedValueOnce({ data: "token-id", error: null });
+    const response = await POST(post("/api/gym/qr", { locationId }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).shortCode).toBeNull();
+    expect(db.rpc.mock.calls[1][1]).not.toHaveProperty("p_short_code");
+  });
   it("reports locations the user does not manage as forbidden", async () => {
     db.role = "gym_manager";
     db.tables.gym_locations = { data: { id: locationId, active: true, gyms: { status: "approved" } }, error: null };
@@ -80,6 +97,17 @@ describe("Member check-in feedback", () => {
     db.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "membership_not_active" } });
     response = await checkin(post("/api/checkins", body));
     expect((await response.json()).error).toMatch(/keine aktive Mitgliedschaft/);
+  });
+  it("accepts a typed short code and explains a wrong one or too many attempts", async () => {
+    db.rpc.mockResolvedValue({ data: { error: "qr_not_valid" }, error: null });
+    let response = await checkin(post("/api/checkins", { ...body, qrToken: " k7p4-qx9m " }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).reason).toBe("qr_not_valid");
+    expect(db.rpc).toHaveBeenCalledWith("process_checkin", expect.objectContaining({ p_qr_token: "k7p4-qx9m" }));
+    db.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "too_many_attempts" } });
+    response = await checkin(post("/api/checkins", { ...body, qrToken: "K7P4QX9M" }));
+    expect((await response.json()).error).toMatch(/Zu viele falsche Codes/);
+    expect((await checkin(post("/api/checkins", { ...body, qrToken: "K7P4" }))).status).toBe(400);
   });
   it("does not leak unexpected database errors", async () => {
     db.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "internal detail" } });
