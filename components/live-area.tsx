@@ -7,6 +7,9 @@ import { HealthExportCard } from "@/components/health-export-card";
 import { StravaExportCard } from "@/components/strava-export-card";
 import { AccountDeleteCard } from "@/components/account-delete-card";
 import { MembershipPlans } from "@/components/membership-plans";
+import { GymProfileEditor } from "@/components/gym-profile-editor";
+import { GymAdminActions } from "@/components/gym-admin-actions";
+import { readPath } from "@/lib/portal/format";
 import { ReviewCodeCard } from "@/components/review-code-card";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { PlanEditor } from "@/components/plan-editor";
@@ -111,6 +114,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   if (error) body = <div role="alert" className="ui-alert tone-alert"><p>{error}</p><button className="ui-btn ui-btn-ghost" onClick={refresh}>Erneut versuchen</button></div>;
   else if (!result) body = <Skeleton rows={7} />;
   else if (area === "admin" && section === "memberships") body = <PlansAdmin rows={result.rows} refresh={refresh} readOnly={presenting} />;
+  else if (area === "gym" && section === "profile" && !presenting) body = <GymProfileEditor />;
   else if (area === "member" && section === "profile") {
     const profile = result.rows[0];
     body = profile ? <div className="ui-grid-2">
@@ -120,6 +124,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       <StravaExportCard />
       {!presenting && <MembershipPlans />}
       <AccountDeleteCard />
+      <p className="ui-muted mx-legal-links"><a href="/privacy">Datenschutzhinweis</a> · <a href="/konto-loeschen">Konto löschen (Info)</a></p>
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;
   } else if (!config) body = <EmptyState title="Dieser Bereich ist noch nicht verfügbar" />;
   else {
@@ -128,7 +133,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
       <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit}
-        rowActions={area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
+        rowActions={area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
     </>;
   }
   return shell(<>{header}{top}{body}{wizardDrawer}</>);
