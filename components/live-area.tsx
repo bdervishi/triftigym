@@ -6,6 +6,7 @@ import { ProfileForm, TrainingActions, ReviewApplication } from "@/components/li
 import { HealthExportCard } from "@/components/health-export-card";
 import { StravaExportCard } from "@/components/strava-export-card";
 import { AccountDeleteCard } from "@/components/account-delete-card";
+import { MembershipPlans } from "@/components/membership-plans";
 import { ReviewCodeCard } from "@/components/review-code-card";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { PlanEditor } from "@/components/plan-editor";
@@ -117,6 +118,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       <Card title="Profil bearbeiten">{presenting ? <p className="ui-note">In der Vorführung wird das Profil nicht gespeichert.</p> : <ProfileForm profile={profile} onSaved={refresh} />}</Card>
       <HealthExportCard />
       <StravaExportCard />
+      {!presenting && <MembershipPlans />}
       <AccountDeleteCard />
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;
   } else if (!config) body = <EmptyState title="Dieser Bereich ist noch nicht verfügbar" />;

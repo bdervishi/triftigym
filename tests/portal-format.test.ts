@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { dailySeries, formatDate, formatDuration, formatMoney, initials, readPath, shortId } from "@/lib/portal/format";
 import { auditLabel, statusInfo, statusOrder } from "@/lib/portal/status";
 
@@ -43,5 +45,14 @@ describe("portal status vocabulary", () => {
     expect(statusInfo("membership", "something_new")).toEqual({ label: "something new", tone: "neutral" });
     expect(statusOrder("application").length).toBeGreaterThan(2);
     expect(auditLabel("plan.updated")).toBe("Tarif geändert");
+  });
+
+  it("knows exactly the partner application states the database allows", () => {
+    // The check constraint in 0003 is the source of truth; a mismatch hid new applications from the dashboard.
+    const sql = readFileSync(join(process.cwd(), "supabase/migrations/0003_partner_applications_and_permissions.sql"), "utf8");
+    const allowed = /status text not null default 'new' check \(status in \(([^)]*)\)\)/.exec(sql)?.[1].match(/'([a-z_]+)'/g)?.map(v => v.slice(1, -1));
+    expect(allowed).toEqual(["new", "reviewing", "accepted", "rejected"]);
+    expect(statusOrder("application")).toEqual(allowed);
+    expect(statusInfo("application", "new").label).toBe("Eingegangen");
   });
 });

@@ -101,8 +101,8 @@ function build() {
 
   const applications = [
     ["Studio Muster", "Pia Beispiel", "Uster", "Fitnessstudio", "reviewing", 2],
-    ["Beispiel Gym", "Tom Muster", "Wettingen", "Fitnessstudio", "submitted", 1],
-    ["Muster Kraftraum", "Ines Beispiel", "Bülach", "Boutique-Studio", "submitted", 4],
+    ["Beispiel Gym", "Tom Muster", "Wettingen", "Fitnessstudio", "new", 1],
+    ["Muster Kraftraum", "Ines Beispiel", "Bülach", "Boutique-Studio", "new", 4],
     ["Beispiel-Boulderhalle", "Luc Muster", "Winterthur", "Boulderhalle", "accepted", 26],
   ] as const;
   const partnerApplications = applications.map(([gym_name, contact_name, city, gym_type, status, daysAgo], index) => ({
@@ -192,7 +192,7 @@ export function demoSummary(area: PortalArea): unknown {
     checkins: recent.map(row => ({ checked_in_at: row.checked_in_at, status: row.status, gym_id: row.gym_id, duration_minutes: row.duration_minutes })),
     rewards: d.rewards.filter(row => Date.parse(row.created_at) >= since).map(row => ({ amount: row.amount, status: row.status, reward_date: row.reward_date })),
     openFraud: d.fraud.filter(row => ["open", "reviewing"].includes(row.status)).length,
-    applications: d.partnerApplications.filter(row => ["submitted", "reviewing"].includes(row.status)).map(row => ({ id: row.id, gym_name: row.gym_name, contact_name: row.contact_name, city: row.city, status: row.status, created_at: row.created_at })),
+    applications: d.partnerApplications.filter(row => ["new", "reviewing"].includes(row.status)).map(row => ({ id: row.id, gym_name: row.gym_name, contact_name: row.contact_name, city: row.city, status: row.status, created_at: row.created_at })),
     audit: d.audit,
   };
   if (area === "gym") return {

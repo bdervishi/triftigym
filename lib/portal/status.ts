@@ -23,7 +23,7 @@ const vocabularies: Record<string, Record<string, StatusInfo>> = {
     rejected: { label: "Abgelehnt", tone: "alert" }, suspended: { label: "Gesperrt", tone: "alert" },
   },
   application: {
-    submitted: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
+    new: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
   },
   review: {
     open: { label: "Offen", tone: "alert" }, reviewing: { label: "In Bearbeitung", tone: "warn" }, resolved: { label: "Erledigt", tone: "good" }, dismissed: { label: "Verworfen", tone: "neutral" },

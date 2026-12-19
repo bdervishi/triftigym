@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/format";
 
 type Plan = { id: string; name: string; description: string | null; price: number; currency: string; reward_per_visit: number; max_reward: number; minimum_session_minutes: number };
-type Membership = { status: string; currentPeriodEnd: string | null; planName: string | null };
+type Membership = { status: string; currentPeriodEnd: string | null; planName: string | null; cancelAt?: string | null; manageable?: boolean };
+const day = (value: string) => new Date(value).toLocaleDateString("de-CH");
 const statusLabel: Record<string, string> = { active: "Aktiv", trialing: "Testphase", past_due: "Zahlung offen", paused: "Pausiert" };
 
 /** Member overview: shows the current membership or lets the member book a plan through Stripe Checkout. */
@@ -44,6 +45,15 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
   }, [returned, membership, load]);
   const hadMembership = useRef(false);
   useEffect(() => { if (membership && !hadMembership.current && returned === "success") onChangedRef.current?.(); hadMembership.current = Boolean(membership); }, [membership, returned]);
+  async function manage() {
+    setPending("portal"); setError("");
+    try {
+      const response = await fetch("/api/billing/portal", { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Die Abo-Verwaltung konnte nicht geöffnet werden.");
+      window.location.assign(body.url);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Die Abo-Verwaltung konnte nicht geöffnet werden."); setPending(""); }
+  }
   async function book(planId: string) {
     setPending(planId); setError("");
     try {
@@ -53,15 +63,17 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       window.location.assign(body.url);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Der Bezahlvorgang konnte nicht gestartet werden."); setPending(""); }
   }
-  return <section className="portal-card membership-plans" style={{ marginBottom: 24 }}>
+  return <section className="portal-card membership-plans" id="abo" style={{ marginBottom: 24 }}>
     {returned === "success" && !membership && <p role="status" className="form-message">Danke! Die Zahlung ist bei Stripe eingegangen. Deine Mitgliedschaft wird aktiviert, sobald Stripe sie bestätigt – das dauert meist wenige Sekunden.</p>}
     {returned === "cancelled" && !membership && <p role="status" className="form-message">Der Bezahlvorgang wurde abgebrochen. Es wurde nichts belastet.</p>}
     {error && <p role="alert" className="form-message error">{error}</p>}
     {membership ? <div>
       <h3>Deine Mitgliedschaft{membership.planName ? `: ${membership.planName}` : ""}</h3>
-      <p>Status: <b>{statusLabel[membership.status] ?? membership.status}</b>{membership.currentPeriodEnd ? ` · verlängert sich am ${new Date(membership.currentPeriodEnd).toLocaleDateString("de-CH")}` : ""}</p>
-      {membership.status === "past_due" && <p className="fine-print">Deine letzte Zahlung ist fehlgeschlagen. Check-ins sind erst wieder möglich, wenn die Zahlung bei Stripe erfolgreich war.</p>}
-      <p className="fine-print">Zum Einchecken den QR-Code am Empfang deines Gyms scannen oder unter „Activity“ den Code eingeben.</p>
+      <p>Status: <b>{membership.cancelAt ? "Gekündigt" : statusLabel[membership.status] ?? membership.status}</b>{membership.cancelAt ? ` · endet am ${day(membership.cancelAt)}` : membership.currentPeriodEnd ? ` · verlängert sich am ${day(membership.currentPeriodEnd)}` : ""}</p>
+      {membership.cancelAt && <p className="fine-print">Bis dahin kannst du wie gewohnt trainieren und Rewards sammeln. Du kannst die Kündigung in der Abo-Verwaltung zurücknehmen.</p>}
+      {membership.status === "past_due" && <p className="fine-print">Deine letzte Zahlung ist fehlgeschlagen. Check-ins sind erst wieder möglich, wenn die Zahlung bei Stripe erfolgreich war.{membership.manageable ? " Hinterlege dafür in der Abo-Verwaltung ein gültiges Zahlungsmittel." : ""}</p>}
+      {membership.manageable && <div className="membership-manage"><button className="button button-lime" disabled={Boolean(pending)} onClick={() => void manage()}>{pending === "portal" ? "Weiter zu Stripe …" : membership.status === "past_due" ? "Zahlungsmittel aktualisieren" : "Abo verwalten"}</button><p className="fine-print">Kündigen, Zahlungsmittel ändern und Rechnungen ansehen – sicher bei Stripe.</p></div>}
+      <p className="fine-print">Zum Einchecken den QR-Code am Empfang deines Gyms scannen oder unter „Trainings“ den Code darunter eintippen.</p>
     </div> : plans === null && !error ? <p role="status">Tarife werden geladen …</p> : <div>
       <h3>Wähle deine Mitgliedschaft</h3>
       {plans?.length ? <div className="membership-plan-grid">{plans.map(plan => <article key={plan.id} className="membership-plan">

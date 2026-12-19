@@ -232,7 +232,7 @@ const applications: SectionConfig = {
   views: ["board", "table", "cards"], defaultView: "board",
   sorts: [{ label: "Neueste zuerst", key: "created_at", dir: "desc" }, { label: "Gym A–Z", key: "gym_name", dir: "asc" }],
   kpis: rows => [
-    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "submitted")), tone: "info" },
+    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "new")), tone: "info" },
     { label: "In Prüfung", value: formatNumber(count(rows, "status", "reviewing")), tone: "warn" },
     { label: "Freigegeben", value: formatNumber(count(rows, "status", "accepted")), tone: "good" },
     { label: "Abgelehnt", value: formatNumber(count(rows, "status", "rejected")), tone: "neutral" },
