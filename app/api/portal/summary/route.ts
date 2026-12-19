@@ -16,7 +16,7 @@ async function adminSummary(db: Supabase) {
     db.from("checkins").select("checked_in_at,status,gym_id,duration_minutes").gte("checked_in_at", since).limit(10000),
     db.from("rewards").select("amount,status,reward_date").gte("reward_date", since.slice(0, 10)).limit(10000),
     db.from("fraud_events").select("id", { count: "exact", head: true }).in("status", ["open", "reviewing"]),
-    db.from("partner_applications").select("id,gym_name,contact_name,city,status,created_at").in("status", ["submitted", "reviewing"]).order("created_at", { ascending: false }).limit(6),
+    db.from("partner_applications").select("id,gym_name,contact_name,city,status,created_at").in("status", ["new", "reviewing"]).order("created_at", { ascending: false }).limit(6),
     db.from("audit_logs").select("id,action,entity_type,created_at,profiles(full_name)").order("created_at", { ascending: false }).limit(8),
   ]);
   const failed = [gyms, accounts, members, memberships, checkins, rewards, fraud, applications, audit].find(result => result.error);
@@ -44,13 +44,18 @@ async function gymSummary(db: Supabase, userId: string, isAdmin: boolean) {
   return { gyms: gyms.data ?? [], checkins: checkins.data ?? [], payouts: payouts.data ?? [] };
 }
 
+const MEMBERSHIP_COLUMNS = "id,status,current_period_end,membership_plans(name,price,currency,reward_per_visit,max_reward,minimum_session_minutes)";
+const latestMembership = (db: Supabase, userId: string, columns: string) => db.from("memberships").select(columns).eq("user_id", userId).order("created_at", { ascending: false }).limit(1);
+
 async function memberSummary(db: Supabase, userId: string) {
-  const [profile, membership, rewards, checkins] = await Promise.all([
+  const [profile, withCancelAt, rewards, checkins] = await Promise.all([
     db.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
-    db.from("memberships").select("id,status,current_period_end,membership_plans(name,price,currency,reward_per_visit,max_reward,minimum_session_minutes)").eq("user_id", userId).order("created_at", { ascending: false }).limit(1),
+    latestMembership(db, userId, MEMBERSHIP_COLUMNS.replace("current_period_end,", "current_period_end,cancel_at,")),
     db.from("rewards").select("amount,currency,status,reward_date").eq("user_id", userId).order("reward_date", { ascending: false }).limit(1000),
     db.from("checkins").select("id,checked_in_at,checked_out_at,status,duration_minutes,gyms(name,city)").eq("user_id", userId).order("checked_in_at", { ascending: false }).limit(60),
   ]);
+  // Before migration 0027 there is no cancel_at column: read the membership without it.
+  const membership = withCancelAt.error?.code === "42703" ? await latestMembership(db, userId, MEMBERSHIP_COLUMNS) : withCancelAt;
   if (profile.error || membership.error || rewards.error || checkins.error) throw new Error("summary_query_failed");
   return { name: profile.data?.full_name ?? "", membership: membership.data?.[0] ?? null, rewards: rewards.data ?? [], checkins: checkins.data ?? [] };
 }

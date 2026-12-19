@@ -195,7 +195,7 @@ export function MemberHome() {
     <header className="mx-hello"><p>{greeting}{first ? `, ${first}` : ""}</p><h1>{open ? "Du trainierst gerade." : current ? "Bereit fürs nächste Training?" : "Willkommen bei Gymora."}</h1></header>
     {open && <Link href="/member/activity" className="mx-live"><span className="mx-live-pulse" aria-hidden="true" /><div><b>Training läuft seit {formatTime(open.checked_in_at)}</b><small>{String(readPath(open, "gyms.name") ?? "")} · Beim Gehen QR-Code scannen, um es zu beenden</small></div><ArrowRight size={18} /></Link>}
     {current && m ? <section className="mx-hero">
-      <div className="mx-hero-top"><div><span>{String(readPath(m, "membership_plans.name") ?? "Mitgliedschaft")}</span>{info && <Badge tone={info.tone}>{info.label}</Badge>}</div><small>{m.current_period_end ? `verlängert am ${formatDate(m.current_period_end)}` : ""}</small></div>
+      <div className="mx-hero-top"><div><span>{String(readPath(m, "membership_plans.name") ?? "Mitgliedschaft")}</span>{info && <Badge tone={info.tone}>{info.label}</Badge>}</div><small>{m.cancel_at ? `endet am ${formatDate(m.cancel_at)}` : m.current_period_end ? `verlängert am ${formatDate(m.current_period_end)}` : ""}</small></div>
       <p className="mx-hero-label">Diesen Monat zurückverdient</p>
       <strong className="mx-hero-value">{formatMoney(earned, currency)}</strong>
       <Progress value={earned} max={maxReward} />

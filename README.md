@@ -37,6 +37,32 @@ Vor dem Push Projektzuordnung prüfen. Niemals einen Reset oder das Entwicklungs
 
 Checkout (inklusive Tarifwahl für Mitglieder) und signierte, idempotente Webhook-Verarbeitung sind angelegt, aber noch nicht end-to-end mit Testkonten abgenommen. Den Webhook-Endpunkt `/api/stripe/webhook` in Stripe für `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed` und `invoice.payment_failed` einrichten. Migration `0014_plan_stripe_link_and_qr_rotation.sql` wird für Stripe-Verknüpfung und QR-Rotation benötigt, `0015_reward_gaps.sql` für Checkout per QR-Code und den Ablauf offener Trainings, `0016_stripe_webhook_sync.sql` für die robuste Abo-Synchronisation: Ereignisse in falscher Reihenfolge überschreiben keinen neueren Stand, Tarifwechsel folgen dem Stripe-Preis, beide Payload-Formate (vor und ab API-Version 2025-03-31) werden gelesen, und ein zweites Abo oder ein unbekanntes Konto landet als Eintrag `stripe.duplicate_subscription` bzw. `stripe.subscription_unmatched` im Systemprotokoll, statt den Webhook dauerhaft scheitern zu lassen. Ein doppelt abgeschlossenes Abo muss in Stripe manuell gekündigt und erstattet werden. Benötigt werden Testschlüssel, Webhook-Secret und zugeordnete wiederkehrende Stripe-Preise in den Tarifen. Connect-Auszahlungen und weitere Billing-Abläufe sind noch offen. Keine echten Zahlungen zum Testen verwenden.
 
+### Abo verwalten (Stripe-Kundenportal)
+
+Mitglieder öffnen auf der Startseite über «Abo verwalten» das Stripe-Kundenportal (`POST /api/billing/portal`): kündigen, Kündigung zurücknehmen, Zahlungsmittel ändern und Rechnungen ansehen. Bei offener Zahlung heisst der Knopf «Zahlungsmittel aktualisieren». Einrichtung:
+
+1. Migration `0027_member_billing_portal.sql` einspielen. Sie speichert das geplante Ende eines gekündigten Abos (`memberships.cancel_at`); die App zeigt dann «Gekündigt · endet am …». Test: `supabase/tests/member_billing_portal_rollback.sql` (meldet `member_billing_portal_rollback: ok`).
+2. In Stripe unter Einstellungen → Billing → Kundenportal die Standardkonfiguration speichern, im Test- und im Livemodus: Kündigung **zum Ende der Abrechnungsperiode** erlauben, Zahlungsmittel aktualisieren und Rechnungsverlauf einschalten, Tarifwechsel ausschalten (Tarife wechseln Mitglieder nicht selbst). Ohne gespeicherte Konfiguration lehnt Stripe das Portal ab und die App meldet «Abo-Verwaltung gerade nicht erreichbar».
+3. Unter Datenschutz und AGB im Portal die Links zur Website eintragen, sobald die AGB stehen.
+
+## Studios verwalten
+
+Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollback.sql`, meldet `gym_management_rollback: ok`):
+
+- **Studio-Profil** (`/gym/profile`): Inhaber und Admins pflegen Beschreibung, Adresse, Telefon, Website und die Öffnungszeiten des Hauptstandorts (`PATCH /api/gym/profile`, RPC `update_gym_profile`). Studio-Teams (gym_manager) sehen das Profil nur. Status, Team und Auszahlungskonto bleiben beim Admin. Öffnungszeiten werden als `{"mon":"06:00-22:00","sat":"08:00-12:00, 14:00-18:00"}` gespeichert; ein fehlender Tag heisst geschlossen.
+- **Status** (Admin → Partner-Gyms → Zeile öffnen): freigeben, in Prüfung nehmen, ablehnen, sperren und wieder freigeben (`POST /api/admin/gyms`, RPC `admin_set_gym_status`). Sperren und Ablehnen verlangen einen Grund, der im Systemprotokoll steht. Gesperrte Studios verschwinden für Mitglieder, Check-ins sind dort nicht möglich. Freigeben geht nur mit aktivem Standort.
+- **Inhaber zuweisen**: per E-Mail eines registrierten Kontos (RPC `admin_assign_gym_owner`); das Konto wird Studio-Inhaber. Damit bekommen auch vom Admin angelegte Studios einen Betreiber.
+
+## Passwort zurücksetzen
+
+Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adresse (`/login?mode=reset`). Supabase schickt einen Link; danach legt die Person unter `/auth/passwort` ein neues Passwort fest (mindestens 12 Zeichen) und landet in ihrem Bereich. Die Antwort ist gleich, ob es ein Konto gibt oder nicht.
+
+- Standardmässig enthält der Link einen Code für `/auth/callback`. Der funktioniert nur im selben Browser, in dem der Link angefordert wurde. Wer das Zurücksetzen in der App anfordert und den Link im Mailprogramm öffnet, landet sonst wieder auf «Link abgelaufen».
+- Darum in Supabase unter Authentication → Emails → «Reset Password» die Vorlage auf den Token-Link umstellen, der in jedem Browser funktioniert:
+  `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Neues Passwort festlegen</a>`
+  Betreff und Text dabei auf Deutsch setzen. `Site URL` (Authentication → URL Configuration) muss die Adresse der produktiven Website sein.
+- Für eigene Absenderadresse und zuverlässige Zustellung unter Authentication → Emails → SMTP einen eigenen Mailversand (z. B. Resend) eintragen; der eingebaute Supabase-Versand ist nur für Tests gedacht und stark begrenzt.
+
 ## Geräte-Auslastung
 
 Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichnet aus den Meldungen des Live-Floor-Kamera-Workers Zeiträume pro Gerät auf (frei, belegt, wird frei; keine Bilder, keine Personen). Auslastung ist der Anteil der Zeit, in der die Kamera das Gerät belegt sah; Kameraausfälle über 2 Minuten zählen nicht. Daten entstehen erst ab dem Einspielen der Migration. Mitglieder sehen im Live Floor einen Hinweis, ob ein Gerät um diese Zeit meist frei ist (Durchschnitt der letzten 4 Wochen). Datenbanktest: `supabase/tests/device_usage_rollback.sql`. Mit Migration `0018` nennt die Auswertung zudem die Spitzenstunde jedes Geräts und zeigt Hinweise: Engpass (Gerät zur Spitzenzeit mindestens 85 % belegt, mit freiem Ausweichgerät oder dem Vorschlag, ein zusätzliches Gerät zu prüfen) und selten genutzte Geräte.

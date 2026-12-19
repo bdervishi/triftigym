@@ -9,7 +9,8 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return NextResponse.redirect(new URL("/login?error=callback", url.origin));
+    // A reset link opened in another browser has no PKCE verifier: send the person back to request a new one.
+    if (error) return NextResponse.redirect(new URL(next === "/auth/passwort" ? "/login?mode=reset&error=callback" : "/login?error=callback", url.origin));
   }
   return NextResponse.redirect(new URL(code ? next : "/login?error=callback", url.origin));
 }

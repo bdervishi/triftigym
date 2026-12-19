@@ -23,7 +23,7 @@ const vocabularies: Record<string, Record<string, StatusInfo>> = {
     rejected: { label: "Abgelehnt", tone: "alert" }, suspended: { label: "Gesperrt", tone: "alert" },
   },
   application: {
-    submitted: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
+    new: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
   },
   review: {
     open: { label: "Offen", tone: "alert" }, reviewing: { label: "In Bearbeitung", tone: "warn" }, resolved: { label: "Erledigt", tone: "good" }, dismissed: { label: "Verworfen", tone: "neutral" },
@@ -56,6 +56,7 @@ const auditActions: Record<string, string> = {
   "reward.cancelled": "Reward verfallen", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
   "partner_application.reviewed": "Bewerbung bearbeitet", "partner_application.submitted": "Bewerbung eingegangen",
   "stripe.duplicate_subscription": "Doppeltes Stripe-Abo", "stripe.subscription_unmatched": "Stripe-Abo ohne Konto",
+  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert",
 };
 export function auditLabel(action: unknown) {
   const key = String(action ?? "");

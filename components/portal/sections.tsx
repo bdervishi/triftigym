@@ -206,7 +206,7 @@ const gym: Record<string, SectionConfig> = {
     empty: "Noch keine Teamzugänge.",
   },
   profile: {
-    title: "Gym-Profil", description: "So erscheint dein Gym bei Mitgliedern. Änderungen am Profil nimmt das Gymora-Team vor.",
+    title: "Gym-Profil", description: "So erscheint dein Gym bei Mitgliedern. Inhaber pflegen Beschreibung, Adresse, Kontakt und Öffnungszeiten hier selbst; Status und Team verwaltet das Gymora-Team.",
     fields: [
       { key: "name", label: "Name", kind: "strong" }, { key: "city", label: "Ort" },
       { key: "address", label: "Adresse", text: row => [row.address, [row.postal_code, row.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—" },
@@ -232,7 +232,7 @@ const applications: SectionConfig = {
   views: ["board", "table", "cards"], defaultView: "board",
   sorts: [{ label: "Neueste zuerst", key: "created_at", dir: "desc" }, { label: "Gym A–Z", key: "gym_name", dir: "asc" }],
   kpis: rows => [
-    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "submitted")), tone: "info" },
+    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "new")), tone: "info" },
     { label: "In Prüfung", value: formatNumber(count(rows, "status", "reviewing")), tone: "warn" },
     { label: "Freigegeben", value: formatNumber(count(rows, "status", "accepted")), tone: "good" },
     { label: "Abgelehnt", value: formatNumber(count(rows, "status", "rejected")), tone: "neutral" },

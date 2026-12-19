@@ -9,11 +9,11 @@ import "@fontsource-variable/jetbrains-mono";
 import "./portal-ui.css";
 
 export const metadata: Metadata = {
-  title: { default: "Gymora — Train. Earn. Repeat.", template: "%s — Gymora" },
+  title: { default: "Gymora — ein Fitness-Abo für viele Studios", template: "%s — Gymora" },
   icons: { icon: [{ url: "/branding/gymora-icon.svg", type: "image/svg+xml", sizes: "any" }] },
-  description: "Gymora Coach: der digitale Trainingsbegleiter für Fitnessstudios und Mitglieder.",
+  description: "Gymora ist ein Fitness-Abo für Partner-Studios in der Schweiz: einchecken, trainieren und für jedes gültige Training einen Reward sammeln.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
-  openGraph: { type: "website", siteName: "Gymora", title: "Gymora — Train. Earn. Repeat.", description: "The membership that pays you back." },
+  openGraph: { type: "website", locale: "de_CH", siteName: "Gymora", title: "Gymora — ein Fitness-Abo für viele Studios", description: "Einchecken, trainieren und für jedes gültige Training einen Reward sammeln. In Partner-Studios in der Schweiz." },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
