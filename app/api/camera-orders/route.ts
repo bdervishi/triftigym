@@ -35,6 +35,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("model_create"), ...modelFields }),
   z.object({ action: z.literal("model_update"), model_id: z.guid(), ...z.object(modelFields).partial().shape }),
   z.object({ action: z.literal("model_delete"), model_id: z.guid() }),
+  z.object({ action: z.literal("admin_setup_paid"), order_id: z.guid(), paid: z.boolean() }),
   z.object({ action: z.literal("admin_assign"), order_id: z.guid(), installer_id: z.guid().nullable() }),
   z.object({ action: z.literal("installer_create"), name: z.string().trim().min(2).max(120), contact_email: z.union([z.email().max(200), z.literal("")]).default(""), phone: text(40).default("") }),
   z.object({ action: z.literal("installer_update"), installer_id: z.guid(), name: z.string().trim().min(2).max(120).optional(), contact_email: z.union([z.email().max(200), z.literal("")]).optional(), phone: text(40).optional(), active: z.boolean().optional() }),
@@ -55,7 +56,7 @@ const RPC_ERRORS: Record<string, number> = {
   not_authenticated: 401, forbidden: 403, owner_required: 403, not_found: 404, package_not_found: 404,
   order_open: 409, not_quoted: 409, not_withdrawable: 409, invalid_action: 400,
   invalid_status: 409, invalid_step: 400, not_installed: 409, already_signed: 409, acceptance_missing: 409, checks_open: 409,
-  invalid_name: 400, invalid_checks: 400,
+  setup_paid_by_stripe: 409, invalid_name: 400, invalid_checks: 400,
 };
 const ORDER_COLUMNS = "id,gym_id,package_id,status,device_count,floor_area_m2,ceiling_height_m,network_ready,display_wanted,pose_wanted,preferred_period,contact_name,contact_phone,message,quote_setup,quote_monthly,quote_currency,quote_note,quoted_at,accepted_at,installer_name,site_visit_at,installation_at,live_at,created_at,updated_at,gyms(name,city)";
 const PHASE2_ORDER_COLUMNS = ORDER_COLUMNS.replace(",gyms(", ",installer_id,billing_status,gyms(");
@@ -72,14 +73,17 @@ export async function GET() {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return json({ error: "unauthorized" }, 401);
-  const [profile, packages, models, phase2Orders, events, staff] = await Promise.all([
+  const [profile, packages, models, phase2Orders, events, staff, setup] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     supabase.from("camera_packages").select(PACKAGE_COLUMNS).order("sort"),
     supabase.from("camera_models").select("id,manufacturer,model,specs,notes,status").order("manufacturer").order("model"),
     supabase.from("camera_orders").select(PHASE2_ORDER_COLUMNS).order("created_at", { ascending: false }).limit(200),
     supabase.from("camera_order_events").select("id,order_id,kind,status,message,internal,created_at").order("created_at").limit(2000),
     supabase.from("gym_staff").select("gym_id,role").eq("user_id", user.id),
+    // Apart from the orders query, so orders keep loading before migration 0032.
+    supabase.from("camera_orders").select("id,setup_paid_at,setup_paid_via").limit(200).order("created_at", { ascending: false }),
   ]);
+  const setupPaid = new Map(((setup.error ? [] : setup.data ?? []) as Row[]).map(({ id, ...paid }) => [id as string, paid]));
   const phase2 = !PHASE2_MISSING.has(phase2Orders.error?.code ?? "");
   const orders = phase2 ? phase2Orders : await supabase.from("camera_orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(200);
   if ([packages, models, orders, events].some(result => MISSING.has(result.error?.code ?? ""))) return json({ available: false });
@@ -105,9 +109,9 @@ export async function GET() {
     orders: ((orders.data ?? []) as unknown as Row[]).map(({ gyms: gymJoin, ...order }) => {
       const site = sites.get(order.id as string);
       const gym = (first(gymJoin as Row | Row[] | null) ?? (site ? { name: site.gym_name, city: site.city } : null)) as Row | null;
-      const row: Row = { ...order, gym, site: site ? { address: site.address, postal_code: site.postal_code, city: site.city } : null };
+      const row: Row = { ...order, ...setupPaid.get(order.id as string), gym, site: site ? { address: site.address, postal_code: site.postal_code, city: site.city } : null };
       // Installers see the job, not the studio's commercial terms.
-      if (!admin && !ownGyms.has(order.gym_id as string)) for (const key of ["quote_setup", "quote_monthly", "quote_note", "billing_status"]) delete row[key];
+      if (!admin && !ownGyms.has(order.gym_id as string)) for (const key of ["quote_setup", "quote_monthly", "quote_note", "billing_status", "setup_paid_at", "setup_paid_via"]) delete row[key];
       return row;
     }),
     events: events.data ?? [],
@@ -170,6 +174,12 @@ export async function POST(request: Request) {
     if (error) return failure(error, body.action);
     if (body.action === "respond" && data === "cancelled") await purgeOrderPhotos(body.order_id);
     return body.action === "request" ? json({ order_id: data }, 201) : json({ status: data });
+  }
+
+  if (body.action === "admin_setup_paid") {
+    const { error } = await supabase.rpc("set_camera_setup_paid", { p_order_id: body.order_id, p_paid: body.paid });
+    if (MISSING.has(error?.code ?? "")) return json({ error: "setup_fee_not_installed" }, 503);
+    return error ? failure(error, body.action) : json({ ok: true });
   }
 
   const EDITABLE: Partial<Record<typeof body.action, string[]>> = {

@@ -5,7 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { cameraTaxMode } from "@/lib/camera/vat";
 import { swissVatRateId } from "@/lib/camera/vat-stripe";
 
-// Monthly fee of a camera package: the studio owner starts a Stripe Checkout in subscription mode. Price comes from
+// Monthly fee of a camera package, plus its one-time setup fee while that is unpaid (migration 0032): the studio owner starts a Stripe Checkout in subscription mode. Price comes from
 // the accepted quote (price_data), not from a Stripe price object. The webhook recognises these sessions and
 // subscriptions by metadata.kind = 'camera_package' and keeps them away from member subscriptions.
 // The quote is a net price: Swiss VAT is added on top (STRIPE_CAMERA_TAX_MODE, see lib/camera/vat.ts), and the
@@ -33,26 +33,33 @@ export async function POST(request: Request) {
     console.error("camera.checkout_check_failed", error);
     return json({ error: "camera_action_failed" }, 500);
   }
-  const order = data as { order_id: string; gym_id: string; gym_name: string | null; package_name: string; quote_monthly: number; quote_currency: string; stripe_customer_id: string | null };
+  const order = data as { order_id: string; gym_id: string; gym_name: string | null; package_name: string; quote_monthly: number; quote_currency: string; stripe_customer_id: string | null; quote_setup?: number | null };
   try {
     const base = appUrl.replace(/\/+$/, "");
-    const metadata = { kind: "camera_package", order_id: order.order_id, gym_id: order.gym_id };
+    const setup = Math.round(Number(order.quote_setup ?? 0) * 100);
+    // setup_amount tells the webhook that this payment includes the setup fee.
+    const metadata = { kind: "camera_package", order_id: order.order_id, gym_id: order.gym_id, ...(setup > 0 ? { setup_amount: (setup / 100).toFixed(2) } : {}) };
     const stripe = getStripe();
     const tax = cameraTaxMode();
     const taxRateId = tax === "rate" ? await swissVatRateId(stripe) : null;
+    const item = (name: string, amount: number, monthly: boolean) => ({
+      quantity: 1,
+      price_data: {
+        currency: order.quote_currency.toLowerCase(),
+        unit_amount: amount,
+        ...(monthly ? { recurring: { interval: "month" as const } } : {}),
+        product_data: { name, ...(order.gym_name ? { description: order.gym_name } : {}) },
+        ...(tax === "automatic" ? { tax_behavior: "exclusive" as const } : {}),
+      },
+      ...(taxRateId ? { tax_rates: [taxRateId] } : {}),
+    });
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
-      line_items: [{
-        quantity: 1,
-        price_data: {
-          currency: order.quote_currency.toLowerCase(),
-          unit_amount: Math.round(Number(order.quote_monthly) * 100),
-          recurring: { interval: "month" },
-          product_data: { name: `Gymora Kamera-Paket ${order.package_name}`, ...(order.gym_name ? { description: order.gym_name } : {}) },
-          ...(tax === "automatic" ? { tax_behavior: "exclusive" as const } : {}),
-        },
-        ...(taxRateId ? { tax_rates: [taxRateId] } : {}),
-      }],
+      // Stripe puts a one-time item on the first invoice only.
+      line_items: [
+        item(`Gymora Kamera-Paket ${order.package_name}`, Math.round(Number(order.quote_monthly) * 100), true),
+        ...(setup > 0 ? [item(`Einrichtung Kamera-Paket ${order.package_name} (einmalig)`, setup, false)] : []),
+      ],
       ...(tax === "automatic" ? { automatic_tax: { enabled: true } } : {}),
       billing_address_collection: "required",
       // An existing customer keeps the address entered here, so later invoices carry it too.

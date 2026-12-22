@@ -991,3 +991,6 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .wk-list li > div { flex: 1 1 200px; display: grid; }
 .wk-list small { color: var(--ui-muted); }
 .wk-confirm { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cp-setup-paid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 13.5px; }
+.cp-setup-paid span { flex: 1 1 220px; }

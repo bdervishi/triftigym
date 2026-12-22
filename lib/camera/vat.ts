@@ -28,6 +28,13 @@ export function withVat(net: number, percent: number) {
   return Math.round(net * (100 + percent)) / 100;
 }
 
+/** One-time setup fee that the first payment includes, with VAT when the checkout adds it. */
+export function setupFee(net: number, currency: string, vatPercent: number | null | undefined) {
+  const amount = formatMoney(net, currency);
+  if (vatPercent == null) return `Mit der ersten Zahlung kommt die Einrichtung von einmalig ${amount} dazu.`;
+  return `Mit der ersten Zahlung kommt die Einrichtung von einmalig ${amount} zzgl. MWST dazu, also ${formatMoney(withVat(Number(net), vatPercent), currency)} inkl. MWST.`;
+}
+
 /** Monthly fee line for the studio: net price plus Swiss VAT when the checkout adds it. */
 export function monthlyFee(net: number | null, currency: string, vatPercent: number | null | undefined) {
   if (net == null) return "Monatlicher Betrag gemäss Angebot.";
