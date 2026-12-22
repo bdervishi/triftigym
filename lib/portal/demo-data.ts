@@ -4,6 +4,7 @@
  * presentation uses exactly the same views as live data. Nothing here is real or written anywhere.
  * Payouts stay empty on purpose: gym compensation is not decided, so the presentation shows no amounts.
  */
+import type { GymPage } from "@/lib/domain/gym-page";
 import { portalViews, type PortalArea } from "@/lib/portal/views";
 
 type Row = Record<string, unknown>;
@@ -139,6 +140,17 @@ function demo() {
   return cache;
 }
 
+/** Sample studio page for the presentation; without photos, because there is no real studio to show. */
+export function demoGymPage(id: string): GymPage | null {
+  const gym = demo().approved.find(row => row.id === id);
+  if (!gym) return null;
+  return {
+    id, name: gym.name, description: gym.description, address: gym.address, postalCode: gym.postal_code, city: gym.city, phone: "", website: "",
+    openingHours: { mon: "06:00-22:00", tue: "06:00-22:00", wed: "06:00-22:00", thu: "06:00-22:00", fri: "06:00-21:00", sat: "08:00-18:00", sun: "09:00-17:00" },
+    amenities: ["free_weights", "machines", "cardio", "functional", "showers", "lockers", "parking"], photos: [], devices: [{ category: "Kraft", count: 14 }, { category: "Cardio", count: 9 }],
+  };
+}
+
 const omit = <T extends Row>(row: T, ...keys: string[]) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
 
 export function demoSection(area: PortalArea, section: string): DemoSection | null {
@@ -201,8 +213,18 @@ export function demoSummary(area: PortalArea): unknown {
     payouts: [],
   };
   const membership = d.memberships.find(row => row.user_id === d.me.id) ?? null;
+  // Earlier months are already deducted from the invoice, only the last 30 days are still open.
+  const released = d.rewards.filter(row => row.user_id === d.me.id && row.status === "available");
+  const isOpen = (row: { created_at: string }) => Date.parse(row.created_at) >= since;
+  const total = (rows: typeof released) => rows.reduce((amount, row) => amount + row.amount, 0);
+  const used = total(released.filter(row => !isOpen(row)));
   return {
     name: d.me.full_name,
+    wallet: {
+      balances: [{ currency: "CHF", amount: total(released.filter(isOpen)) }],
+      deductions: used > 0 ? [{ id: "demo-deduction", amount: used, currency: "CHF", status: "applied", created_at: new Date(since).toISOString() }] : [],
+      membership: membership && { renews_at: membership.current_period_end, ends_at: null, price: membership.membership_plans.price, currency: "CHF" },
+    },
     membership: membership && { id: membership.id, status: membership.status, current_period_end: membership.current_period_end, membership_plans: membership.membership_plans },
     rewards: d.rewards.filter(row => row.user_id === d.me.id).map(row => ({ amount: row.amount, currency: row.currency, status: row.status, reward_date: row.reward_date })),
     checkins: d.checkins.filter(row => row.user_id === d.me.id).slice(0, 60).map(row => ({ id: row.id, checked_in_at: row.checked_in_at, checked_out_at: row.checked_out_at, status: row.status, duration_minutes: row.duration_minutes, gyms: row.gyms })),

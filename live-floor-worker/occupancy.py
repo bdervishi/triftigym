@@ -180,7 +180,7 @@ class Publisher:
         except Exception:
             pass
         if status == 401:
-            return self._failed("Gymora rejected LIVE_FLOOR_INGEST_TOKEN (401). Check the token on the worker and the server.", permanent=True)
+            return self._failed("Gymora rejected LIVE_FLOOR_INGEST_TOKEN (401). Create a new key for this studio under Zonen & Kameras.", permanent=True)
         if status == 403:
             return self._failed(f"Gymora refused this camera or its devices (403): {detail}. Is the camera enabled and the zone file current?", permanent=True)
         if 400 <= status < 500 and status != 429:

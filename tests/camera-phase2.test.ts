@@ -241,6 +241,22 @@ describe("camera package checkout", () => {
 
   const accepted = (customer: string | null = null) => db.rpc.mockResolvedValueOnce({ data: { order_id: order, gym_id: "g1", gym_name: "Atlas", package_name: "Standard", quote_monthly: 149, quote_currency: "CHF", stripe_customer_id: customer }, error: null });
 
+  it("adds the open setup fee once to the first invoice, with VAT and a note for the webhook", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
+    checkoutCreate.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    db.rpc.mockResolvedValueOnce({ data: { order_id: order, gym_id: "g1", gym_name: "Atlas", package_name: "Standard", quote_monthly: 149, quote_setup: 1200.5, quote_currency: "CHF", stripe_customer_id: null }, error: null });
+    expect((await start()).status).toBe(200);
+    const session = checkoutCreate.mock.calls[0][0];
+    expect(session.line_items).toHaveLength(2);
+    expect(session.line_items[1]).toEqual({ quantity: 1, price_data: { currency: "chf", unit_amount: 120050, product_data: { name: "Einrichtung Kamera-Paket Standard (einmalig)", description: "Atlas" } }, tax_rates: session.line_items[0].tax_rates });
+    expect(session.metadata.setup_amount).toBe("1200.50");
+    expect(session.subscription_data.metadata.setup_amount).toBe("1200.50");
+    accepted();
+    expect((await start()).status).toBe(200);
+    expect(checkoutCreate.mock.calls[1][0].line_items).toHaveLength(1);
+    expect(checkoutCreate.mock.calls[1][0].metadata.setup_amount).toBeUndefined();
+  });
+
   it("adds Swiss VAT 8.1 % as an exclusive tax rate, created once and then reused", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
     checkoutCreate.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });

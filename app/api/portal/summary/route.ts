@@ -48,16 +48,19 @@ const MEMBERSHIP_COLUMNS = "id,status,current_period_end,membership_plans(name,p
 const latestMembership = (db: Supabase, userId: string, columns: string) => db.from("memberships").select(columns).eq("user_id", userId).order("created_at", { ascending: false }).limit(1);
 
 async function memberSummary(db: Supabase, userId: string) {
-  const [profile, withCancelAt, rewards, checkins] = await Promise.all([
+  const [profile, withCancelAt, rewards, checkins, wallet] = await Promise.all([
     db.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     latestMembership(db, userId, MEMBERSHIP_COLUMNS.replace("current_period_end,", "current_period_end,cancel_at,")),
     db.from("rewards").select("amount,currency,status,reward_date").eq("user_id", userId).order("reward_date", { ascending: false }).limit(1000),
     db.from("checkins").select("id,checked_in_at,checked_out_at,status,duration_minutes,gyms(name,city)").eq("user_id", userId).order("checked_in_at", { ascending: false }).limit(60),
+    db.rpc("my_reward_wallet"),
   ]);
   // Before migration 0027 there is no cancel_at column: read the membership without it.
   const membership = withCancelAt.error?.code === "42703" ? await latestMembership(db, userId, MEMBERSHIP_COLUMNS) : withCancelAt;
   if (profile.error || membership.error || rewards.error || checkins.error) throw new Error("summary_query_failed");
-  return { name: profile.data?.full_name ?? "", membership: membership.data?.[0] ?? null, rewards: rewards.data ?? [], checkins: checkins.data ?? [] };
+  // Before migration 0029 there is no wallet function: the app then shows the sum of released rewards.
+  if (wallet.error && !["42883", "PGRST202"].includes(wallet.error.code ?? "")) throw new Error("summary_query_failed");
+  return { name: profile.data?.full_name ?? "", wallet: wallet.data ?? null, membership: membership.data?.[0] ?? null, rewards: rewards.data ?? [], checkins: checkins.data ?? [] };
 }
 
 export async function GET(request: Request) {

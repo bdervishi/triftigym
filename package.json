@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:sql": "scripts/test-sql.sh",
     "mobile:sync": "cap sync",
     "mobile:open": "cap open ios",
     "mobile:open:android": "cap open android"

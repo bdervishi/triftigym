@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Link2, Pencil, Plus, UserPlus } from "lucide-react";
 import { ProfileForm, TrainingActions, ReviewApplication } from "@/components/live-actions";
 import { HealthExportCard } from "@/components/health-export-card";
@@ -9,6 +9,7 @@ import { AccountDeleteCard } from "@/components/account-delete-card";
 import { MembershipPlans } from "@/components/membership-plans";
 import { GymProfileEditor } from "@/components/gym-profile-editor";
 import { GymAdminActions } from "@/components/gym-admin-actions";
+import { WalletCard } from "@/components/portal/wallet-card";
 import { readPath } from "@/lib/portal/format";
 import { ReviewCodeCard } from "@/components/review-code-card";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
@@ -86,6 +87,7 @@ function PlansAdmin({ rows, refresh, readOnly }: { rows: Row[]; refresh: () => v
 
 export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   const pathname = usePathname();
+  const router = useRouter();
   const presenting = usePresentation();
   const section = pathname.split("/")[2] || "overview";
   const [reload, setReload] = useState(0);
@@ -108,7 +110,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   </Drawer>;
 
   const openCheckin = area === "member" && section === "activity" ? result?.rows.find(row => row.status === "checked_in") : undefined;
-  const top = area === "member" && section === "activity" ? <Card className="mx-train-card">{presenting ? <p className="ui-note">Vorführung: Check-in und Checkout sind hier nur angedeutet. Es werden keine Trainings und keine Rewards gebucht.</p> : <><ReviewCodeCard /><TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} /></>}</Card> : null;
+  const top = area === "member" && section === "activity" ? <Card className="mx-train-card">{presenting ? <p className="ui-note">Vorführung: Check-in und Checkout sind hier nur angedeutet. Es werden keine Trainings und keine Rewards gebucht.</p> : <><ReviewCodeCard /><TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} /></>}</Card> : area === "member" && section === "rewards" ? <WalletCard /> : null;
 
   let body: React.ReactNode;
   if (error) body = <div role="alert" className="ui-alert tone-alert"><p>{error}</p><button className="ui-btn ui-btn-ghost" onClick={refresh}>Erneut versuchen</button></div>;
@@ -132,7 +134,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
     body = <>
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
-      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit}
+      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit} onOpen={area === "member" && section === "gyms" ? row => router.push(`/member/gyms/${row.id}`) : undefined}
         rowActions={area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
     </>;
   }

@@ -11,7 +11,7 @@ const PROCESSORS: { name: string; role: string; where: string }[] = [
   { name: "Supabase Inc.", role: "Datenbank, Login, Dateiablage", where: `Daten gespeichert in ${OPERATOR.dataRegion}; Unternehmen in den USA` },
   { name: "Vercel Inc.", role: "Hosting der Website und der App-Inhalte, Serverfunktionen", where: `Serverfunktionen in ${OPERATOR.serverRegion}; Auslieferung über ein weltweites Netz; Unternehmen in den USA` },
   { name: "Stripe Payments Europe, Ltd., mit Stripe, Inc.", role: "Zahlungen für Mitgliedschaften und Kamera-Pakete", where: "Irland und USA" },
-  { name: "Resend", role: "E-Mails an Studios bei Kamera-Störungen, nur wenn eingeschaltet", where: "USA" },
+  { name: "Resend", role: "E-Mails zum Abo an Mitglieder und bei Kamera-Störungen an Studios, nur wenn eingeschaltet", where: "USA" },
 ];
 
 /** Privacy notice for the website, the member app (iPhone, Android) and the studio portal. */
@@ -36,10 +36,10 @@ export default function PrivacyPage() {
     <p>Für ein Konto speichern wir Name, E-Mail-Adresse, das Passwort (nur als verschlüsselter Prüfwert), die Rolle (Mitglied, Studio-Team, Admin), die Spracheinstellung und Zeitpunkte der Anmeldung. E-Mails zur Bestätigung der Adresse und Einladungen ins Studio-Team verschickt Supabase in unserem Auftrag. Zweck ist die Bereitstellung des Kontos und der Vertrag mit Ihnen.</p>
 
     <h2>Mitgliedschaft und Zahlung</h2>
-    <p>Wir speichern Tarif, Abo-Status, Laufzeit und die Kundennummer bei Stripe. Kartendaten geben Sie direkt bei Stripe ein; wir erhalten sie nicht. Stripe meldet uns Zahlungen, Verlängerungen und Kündigungen. Zweck ist die Abwicklung des Vertrags und die Buchhaltung.</p>
+    <p>Wir speichern Tarif, Abo-Status, Laufzeit und die Kundennummer bei Stripe. Kartendaten geben Sie direkt bei Stripe ein; wir erhalten sie nicht. Stripe meldet uns Zahlungen, Verlängerungen und Kündigungen. Zum Beginn, zu einer fehlgeschlagenen Zahlung, zur Kündigung und zum Ende des Abos schicken wir eine E-Mail. Zweck ist die Abwicklung des Vertrags und die Buchhaltung.</p>
 
     <h2>Check-ins, Rewards und Guthaben</h2>
-    <p>Beim Check-in scannen Mitglieder einen QR-Code im Studio, der jede Minute wechselt, oder tippen den Kurzcode darunter ein. Falsche Kurzcodes zählen wir pro Mitglied mit Zeitpunkt, damit sich Codes nicht erraten lassen. Wir speichern Studio, Standort, Beginn, Ende und Dauer des Trainings, die daraus berechneten Rewards, die Buchungen im Wallet und Trainingsserien. Den Gerätestandort erheben wir nicht. Das Studio sieht die Besuche an seinen Standorten mit Zeit und Dauer, aber weder Namen noch E-Mail-Adressen der Mitglieder. Mitteilungen, die wir Mitgliedern in der App anzeigen, speichern wir im Konto.</p>
+    <p>Beim Check-in scannen Mitglieder einen QR-Code im Studio, der jede Minute wechselt, oder tippen den Kurzcode darunter ein. Falsche Kurzcodes zählen wir pro Mitglied mit Zeitpunkt, damit sich Codes nicht erraten lassen. Wir speichern Studio, Standort, Beginn, Ende und Dauer des Trainings, die daraus berechneten Rewards, die Buchungen im Wallet mit den Abzügen von der Abo-Rechnung und Trainingsserien. Den Betrag des Abzugs übermitteln wir an Stripe, damit er auf der Rechnung steht. Den Gerätestandort erheben wir nicht. Das Studio sieht die Besuche an seinen Standorten mit Zeit und Dauer, aber weder Namen noch E-Mail-Adressen der Mitglieder. Mitteilungen, die wir Mitgliedern in der App anzeigen, speichern wir im Konto.</p>
     <p>Um Missbrauch zu verhindern, prüfen wir Check-ins automatisch, etwa ob ein Training die Mindestdauer des Tarifs erreicht. Ist das nicht der Fall oder ist ein Check-in auffällig, wird der Reward zurückgehalten und als Prüffall festgehalten. Sie können verlangen, dass eine Person von Gymora einen solchen Entscheid prüft, und Ihren Standpunkt darlegen.</p>
 
     <h2>Geräte-Auslastung im Studio (Live Floor)</h2>

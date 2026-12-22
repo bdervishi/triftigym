@@ -31,6 +31,8 @@ export type CameraOrder = {
   gym?: { name: string; city: string | null } | null;
   // Phase 2 (migration 0021); absent while it is not applied.
   installer_id?: string | null; billing_status?: BillingStatus;
+  // Setup fee paid (migration 0032); undefined while it is not applied, null while the fee is open.
+  setup_paid_at?: string | null; setup_paid_via?: "stripe" | "separate" | null;
   site?: { address: string; postal_code: string; city: string } | null;
 };
 export type BillingStatus = "none" | "pending" | "active" | "past_due" | "cancelled";
@@ -107,7 +109,13 @@ export function suggestPackage(packages: CameraPackage[], devices: number) {
   return sorted.find(item => item.max_devices >= devices) ?? sorted.at(-1) ?? null;
 }
 
+/** Setup fee that the next checkout charges; null when it is paid, zero or migration 0032 is missing. */
+export const openSetupFee = (order: Pick<CameraOrder, "quote_setup" | "setup_paid_at">) =>
+  order.setup_paid_at === null && Number(order.quote_setup ?? 0) > 0 ? Number(order.quote_setup) : null;
+
 export const ERROR_TEXT: Record<string, string> = {
+  setup_paid_by_stripe: "Die Einrichtung wurde über Stripe bezahlt und lässt sich hier nicht ändern.",
+  setup_fee_not_installed: "Die Datenbank-Migration 0032 fehlt noch in Supabase.",
   order_open: "Für dieses Studio läuft bereits eine Anfrage.",
   package_not_found: "Dieses Paket ist nicht mehr verfügbar.",
   forbidden: "Keine Berechtigung für dieses Studio.",
@@ -154,13 +162,13 @@ export function demoCameraData(): CameraData {
     { id: "demo-model-2", manufacturer: "Beispiel", model: "Bullet 4 MP Weitwinkel", specs: "4 MP, 110°, PoE, RTSP, ONVIF", notes: "Für lange Hallen, Wandmontage", status: "approved" },
     { id: "demo-model-3", manufacturer: "Beispiel", model: "Turret 8 MP", specs: "8 MP, 108°, PoE, RTSP", notes: "Im Test: Stream-Stabilität prüfen", status: "testing" },
   ];
-  const base = { network_ready: true, display_wanted: true, pose_wanted: false, message: "", quote_currency: "CHF", quote_note: "", quoted_at: null, accepted_at: null, installer_name: "", installer_id: null, billing_status: "none" as BillingStatus, site_visit_at: null, installation_at: null, live_at: null };
+  const base = { network_ready: true, display_wanted: true, pose_wanted: false, message: "", quote_currency: "CHF", quote_note: "", quoted_at: null, accepted_at: null, installer_name: "", installer_id: null, billing_status: "none" as BillingStatus, setup_paid_at: null as string | null, setup_paid_via: null as CameraOrder["setup_paid_via"], site_visit_at: null, installation_at: null, live_at: null };
   const site = (address: string, postal_code: string, city: string) => ({ address, postal_code, city });
   const orders: CameraOrder[] = [
     { ...base, id: "demo-order-1", gym_id: "demo-gym-1", package_id: "standard", status: "installed", device_count: 22, floor_area_m2: 780, ceiling_height_m: 3.4, preferred_period: "Februar", contact_name: "Lea Brunner", contact_phone: "+41 79 555 01 01", quote_setup: 3990, quote_monthly: 149, quote_note: "Inklusive Display im Eingang", quoted_at: iso(-16), accepted_at: iso(-13), installer_name: "Montage Partner AG", installer_id: "demo-installer-1", site_visit_at: iso(-8, 10), installation_at: iso(-1, 8), created_at: iso(-19), updated_at: iso(-1), gym: { name: "Atlas Fitness Zürich", city: "Zürich" }, site: site("Hardstrasse 201", "8005", "Zürich") },
     { ...base, id: "demo-order-2", gym_id: "demo-gym-2", package_id: "starter", status: "requested", device_count: 9, floor_area_m2: 260, ceiling_height_m: 2.9, network_ready: false, display_wanted: false, preferred_period: "So bald wie möglich", contact_name: "Marco Keller", contact_phone: "+41 78 555 02 02", message: "Nur der Cardiobereich", quote_setup: null, quote_monthly: null, created_at: iso(-1), updated_at: iso(-1), gym: { name: "Pulse Studio Bern", city: "Bern" }, site: site("Spitalgasse 4", "3011", "Bern") },
     { ...base, id: "demo-order-3", gym_id: "demo-gym-3", package_id: "pro", status: "quoted", device_count: 41, floor_area_m2: 1450, ceiling_height_m: 4.2, pose_wanted: true, preferred_period: "März", contact_name: "Sara Meier", contact_phone: "+41 76 555 03 03", quote_setup: 7890, quote_monthly: 279, quote_note: "Eine Zusatzkamera für den Freihantelbereich", quoted_at: iso(-2), installer_name: "Montage Partner AG", installer_id: "demo-installer-1", created_at: iso(-5), updated_at: iso(-2), gym: { name: "Kraftwerk Basel", city: "Basel" }, site: site("Dreispitzstrasse 9", "4053", "Basel") },
-    { ...base, id: "demo-order-4", gym_id: "demo-gym-4", package_id: "standard", status: "live", device_count: 18, floor_area_m2: 640, ceiling_height_m: 3.1, preferred_period: "", contact_name: "Nina Graf", contact_phone: "+41 79 555 04 04", quote_setup: 3990, quote_monthly: 149, quoted_at: iso(-60), accepted_at: iso(-55), installer_name: "Montage Partner AG", installer_id: "demo-installer-1", billing_status: "active", site_visit_at: iso(-48), installation_at: iso(-40), live_at: iso(-35), created_at: iso(-64), updated_at: iso(-35), gym: { name: "Move Luzern", city: "Luzern" }, site: site("Tribschenstrasse 61", "6005", "Luzern") },
+    { ...base, id: "demo-order-4", gym_id: "demo-gym-4", package_id: "standard", status: "live", device_count: 18, floor_area_m2: 640, ceiling_height_m: 3.1, preferred_period: "", contact_name: "Nina Graf", contact_phone: "+41 79 555 04 04", quote_setup: 3990, quote_monthly: 149, quoted_at: iso(-60), accepted_at: iso(-55), installer_name: "Montage Partner AG", installer_id: "demo-installer-1", billing_status: "active", setup_paid_at: iso(-50), setup_paid_via: "stripe", site_visit_at: iso(-48), installation_at: iso(-40), live_at: iso(-35), created_at: iso(-64), updated_at: iso(-35), gym: { name: "Move Luzern", city: "Luzern" }, site: site("Tribschenstrasse 61", "6005", "Luzern") },
   ];
   const events: OrderEvent[] = [
     { id: "e1", order_id: "demo-order-1", kind: "status", status: "requested", message: "", internal: false, created_at: iso(-19) },

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { validIngestToken } from "@/lib/live-floor/token";
+import { refuseWorker, workerCredential } from "@/lib/live-floor/token";
 import { HINT_KEYS, hintTotal } from "@/lib/live-floor/pose";
 
-// Camera worker only (LIVE_FLOOR_INGEST_TOKEN). It learns which sets run on its devices, never who trains,
+// Camera worker only (the studio's own key, or the shared LIVE_FLOOR_INGEST_TOKEN). It learns which sets run on its devices, never who trains,
 // and sends back counts. Keypoints and images stay on the worker.
 const count = z.number().int().min(0).max(10_000);
 const updateSchema = z.object({
@@ -27,11 +27,14 @@ async function cameraDevices(admin: ReturnType<typeof createAdminSupabaseClient>
 }
 
 export async function GET(request: Request) {
-  if (!validIngestToken(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const credential = workerCredential(request);
+  if (!credential) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const cameraId = z.guid().safeParse(new URL(request.url).searchParams.get("camera_id"));
   if (!cameraId.success) return NextResponse.json({ error: "invalid_camera" }, { status: 400 });
   try {
     const admin = createAdminSupabaseClient();
+    const refused = await refuseWorker(admin, credential, cameraId.data);
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
     const devices = await cameraDevices(admin, cameraId.data);
     if (!devices) return NextResponse.json({ error: "camera_not_enabled" }, { status: 403 });
     const expired = await admin.rpc("expire_pose_sessions");
@@ -47,11 +50,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!validIngestToken(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const credential = workerCredential(request);
+  if (!credential) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = updateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: z.flattenError(parsed.error) }, { status: 400 });
   try {
     const admin = createAdminSupabaseClient();
+    const refused = await refuseWorker(admin, credential, parsed.data.camera_id);
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
     const devices = await cameraDevices(admin, parsed.data.camera_id);
     if (!devices) return NextResponse.json({ error: "camera_not_enabled" }, { status: 403 });
     const ids = parsed.data.updates.map(update => update.session_id);

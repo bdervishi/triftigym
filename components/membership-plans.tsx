@@ -87,7 +87,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
         </ul>
         <button className="button button-lime" disabled={Boolean(pending)} onClick={() => void book(plan.id)}>{pending === plan.id ? "Weiter zu Stripe …" : "Abo abschliessen"}</button>
       </article>)}</div> : <p>Aktuell ist kein Tarif online buchbar. Bitte versuche es später erneut.</p>}
-      <p className="fine-print">Die Zahlung läuft über Stripe. Das Abo verlängert sich monatlich; Rewards gibt es nur für bestätigte Trainings.</p>
+      <p className="fine-print">Die Zahlung läuft über Stripe. Das Abo verlängert sich monatlich; Rewards gibt es nur für bestätigte Trainings. Dein Guthaben wird automatisch von der nächsten Monatsrechnung abgezogen, höchstens bis zum Rechnungsbetrag; der Rest bleibt für den Folgemonat stehen.</p>
     </div>}
   </section>;
 }

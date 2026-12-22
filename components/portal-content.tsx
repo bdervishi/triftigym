@@ -10,7 +10,7 @@ export { usePresentation } from "@/components/presentation-context";
 
 /** Pages that load their own live data and must render instead of the generic table view. */
 export function rendersOwnLiveData(pathname: string) {
-  return ["/admin/pitches", "/admin/leads", "/gym/qr"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname) || /^\/(admin|gym)\/(usage|zones|display)\/?$/.test(pathname) || /^\/(gym\/kameras|admin\/kamera-auftraege|installateur)\/?$/.test(pathname);
+  return ["/admin/pitches", "/admin/leads", "/gym/qr"].includes(pathname) || /^\/(admin|gym|member)\/live-floor\/?$/.test(pathname) || /^\/member\/gyms\/[^/]+\/?$/.test(pathname) || /^\/(admin|gym)\/(usage|zones|display)\/?$/.test(pathname) || /^\/(gym\/kameras|admin\/kamera-auftraege|installateur)\/?$/.test(pathname);
 }
 
 export function PortalContent({ area, isAdmin, children }: { area: "admin" | "gym" | "member" | "installer"; isAdmin: boolean; children: React.ReactNode }) {

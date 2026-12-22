@@ -53,10 +53,10 @@ export function statusOrder(vocabulary: string) {
 const auditActions: Record<string, string> = {
   "plan.updated": "Tarif geändert", "plan.created": "Tarif erstellt", "plan.stripe_linked": "Stripe-Preis verknüpft",
   "checkin.created": "Check-in erfasst", "checkin.expired": "Training abgelaufen", "checkin.completed": "Training beendet",
-  "reward.cancelled": "Reward verfallen", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
+  "reward.cancelled": "Reward verfallen", "reward.redeemed": "Guthaben von Rechnung abgezogen", "reward.redemption_returned": "Guthaben zurückgebucht", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
   "partner_application.reviewed": "Bewerbung bearbeitet", "partner_application.submitted": "Bewerbung eingegangen",
   "stripe.duplicate_subscription": "Doppeltes Stripe-Abo", "stripe.subscription_unmatched": "Stripe-Abo ohne Konto",
-  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert",
+  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert", "gym.photo_added": "Studio-Foto hinzugefügt", "gym.photo_removed": "Studio-Foto gelöscht", "camera_key.created": "Kamera-Schlüssel erstellt", "camera_key.revoked": "Kamera-Schlüssel gesperrt",
 };
 export function auditLabel(action: unknown) {
   const key = String(action ?? "");
@@ -66,7 +66,7 @@ export function auditLabel(action: unknown) {
 const stripeTypes: Record<string, string> = {
   "customer.subscription.created": "Abo abgeschlossen", "customer.subscription.updated": "Abo geändert", "customer.subscription.deleted": "Abo beendet",
   "customer.subscription.paused": "Abo pausiert", "customer.subscription.resumed": "Abo fortgesetzt",
-  "invoice.paid": "Rechnung bezahlt", "invoice.payment_failed": "Zahlung fehlgeschlagen", "checkout.session.completed": "Checkout abgeschlossen",
+  "invoice.created": "Rechnung erstellt", "invoice.voided": "Rechnung storniert", "invoice.deleted": "Rechnungsentwurf gelöscht", "invoice.paid": "Rechnung bezahlt", "invoice.payment_failed": "Zahlung fehlgeschlagen", "checkout.session.completed": "Checkout abgeschlossen",
 };
 export function stripeEventLabel(type: unknown) {
   const key = String(type ?? "");

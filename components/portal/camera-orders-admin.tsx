@@ -169,6 +169,12 @@ function OrderDrawer({ order, packages, events, onClose, act, phase2, installers
           <label>Einrichtung einmalig ({order.quote_currency})<input inputMode="decimal" value={setup} onChange={event => setSetup(event.target.value)} /></label>
           <label>Software pro Monat ({order.quote_currency})<input inputMode="decimal" value={monthly} onChange={event => setMonthly(event.target.value)} /></label>
         </div>
+        {order.setup_paid_at !== undefined && Number(order.quote_setup ?? 0) > 0 && <div className="cp-setup-paid">
+          <span>{order.setup_paid_at
+            ? `Einrichtung bezahlt am ${formatDate(order.setup_paid_at)} (${order.setup_paid_via === "stripe" ? "über Stripe" : "separat"})`
+            : "Einrichtung noch offen: Sie wird beim Abschluss des Abos automatisch mitbezahlt."}</span>
+          {order.setup_paid_via !== "stripe" && <button type="button" className="ui-btn ui-btn-ghost" disabled={busy} onClick={async () => { setBusy(true); await act({ action: "admin_setup_paid", order_id: order.id, paid: !order.setup_paid_at }, order.setup_paid_at ? "Einrichtung wieder als offen markiert." : "Einrichtung als bezahlt markiert."); setBusy(false); }}>{order.setup_paid_at ? "Als offen markieren" : "Separat bezahlt"}</button>}
+        </div>}
         <label>Hinweis zum Angebot (sieht das Studio)<textarea rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
         {pickInstaller
           ? <label>Installateur (erhält Zugang zum Auftrag)<select value={installerId} onChange={event => setInstallerId(event.target.value)}>

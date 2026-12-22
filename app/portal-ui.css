@@ -972,3 +972,61 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .gym-qr-stage { display: grid; gap: 14px; justify-items: center; text-align: center; }
 .gym-qr-stage .gym-qr-head { text-align: left; }
 .gym-qr-timer { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; }
+
+/* Member wallet: balance and deductions from the subscription invoice */
+.mx-wallet { margin-bottom: 16px; }
+.mx-wallet-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--ui-muted); }
+.mx-wallet-value { display: block; font-family: var(--ui-display); font-size: 36px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.mx-wallet-next { margin: 6px 0 0; max-width: 62ch; }
+.mx-wallet h3 { margin: 18px 0 8px; font-size: 14px; }
+.mx-wallet .mx-list b { white-space: normal; }
+.mx-wallet-amount { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Camera worker keys */
+.wk-card { margin-top: 16px; }
+.wk-new { display: grid; gap: 8px; justify-items: start; margin: 12px 0; padding: 14px; border-radius: 12px; border: 1px solid var(--ui-line); background: var(--ui-accent-bg); }
+.wk-new code { max-width: 100%; overflow-wrap: anywhere; font-size: 13px; user-select: all; }
+.wk-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.wk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--ui-line-2); }
+.wk-list li > div { flex: 1 1 200px; display: grid; }
+.wk-list small { color: var(--ui-muted); }
+.wk-confirm { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cp-setup-paid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 13.5px; }
+.cp-setup-paid span { flex: 1 1 220px; }
+
+/* Studio page for members, and its editor */
+.gp-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; min-height: 32px; color: var(--ui-teal-ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.gp-photo { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 440px; object-fit: cover; border-radius: var(--ui-radius); background: var(--ui-neutral-bg); }
+.gp-thumbs { display: flex; gap: 8px; margin-top: 8px; padding: 3px; overflow-x: auto; }
+.gp-thumbs button { flex: none; width: 84px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; }
+.gp-thumbs button[aria-pressed="true"] { outline: 2px solid var(--ui-teal); outline-offset: 1px; }
+.gp-thumbs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.gp-head { display: grid; justify-items: start; gap: 8px; margin: 18px 0 20px; }
+.gp-head h1 { margin: 0; font-family: var(--ui-display); font-size: clamp(26px, 5vw, 36px); line-height: 1.1; color: var(--ui-ink); overflow-wrap: anywhere; }
+.gp-head p { margin: 0; color: var(--ui-muted); }
+.gp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.gp-cards { margin-bottom: 16px; }
+.gp-hours { margin: 0; }
+.gp-hours div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--ui-line-2); font-size: 14.5px; }
+.gp-hours div:first-child { border-top: 0; }
+.gp-hours dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.gp-hours .is-today { font-weight: 700; color: var(--ui-teal-ink); }
+.gp-amenities { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px 14px; font-size: 14.5px; }
+.gp-amenities li { display: flex; align-items: center; gap: 7px; }
+.gp-amenities svg { flex: none; color: var(--ui-teal); }
+.gp-devices { margin: 14px 0 0; font-size: 14px; color: var(--ui-ink-2); }
+.gp-devices:first-child { margin-top: 0; }
+.gp-devices a { color: var(--ui-teal-ink); }
+.gp-description { margin: 0; white-space: pre-line; max-width: 68ch; line-height: 1.6; }
+.gp-edit-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 14px 0; }
+.gp-edit-photos figure { margin: 0; }
+.gp-edit-photos img, .gp-add { width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; }
+.gp-edit-photos img { display: block; object-fit: cover; }
+.gp-edit-photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 13px; }
+.gp-add { display: grid; place-items: center; align-content: center; gap: 6px; border: 1.5px dashed var(--ui-line); background: var(--ui-raised); color: var(--ui-teal-ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+.gp-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; margin: 0 0 14px; padding: 0; border: 0; }
+.gp-choices legend { padding: 0 0 6px; font-weight: 650; }
+.gp-choices label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+.gp-editor .ui-actions { margin-top: 10px; }
+.gym-profile-form textarea { padding-top: 10px; }

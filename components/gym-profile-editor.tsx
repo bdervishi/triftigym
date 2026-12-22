@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { Badge, Card, DefinitionList, EmptyState, Skeleton } from "@/components/portal/ui";
+import { GymPageEditor } from "@/components/portal/gym-page-editor";
 import { statusInfo } from "@/lib/portal/status";
 import { WEEKDAYS, type Weekday } from "@/lib/domain/gym-profile";
 
@@ -26,7 +27,7 @@ export function GymProfileEditor() {
   if (!gyms.length) return <EmptyState title="Noch kein Studio">Sobald Gymora dein Studio freigegeben hat, pflegst du hier sein Profil.</EmptyState>;
   return <div className="gym-profile-list">
     {!ready && <p className="ui-note">Das Bearbeiten wird verfügbar, sobald Migration 0028 eingespielt ist.</p>}
-    {gyms.map(gym => <GymProfileCard key={gym.id} gym={gym} onSaved={load} />)}
+    {gyms.map(gym => <Fragment key={gym.id}><GymProfileCard gym={gym} onSaved={load} />{gym.canEdit && <GymPageEditor gymId={gym.id} gymName={gym.name} />}</Fragment>)}
   </div>;
 }
 

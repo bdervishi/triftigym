@@ -52,9 +52,11 @@ function dayLabel(value: unknown) {
   return date.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: today.getFullYear() === date.getFullYear() ? undefined : "numeric" });
 }
 
-export function DataView({ storageKey, config, rows: sourceRows, limit, rowActions, detailExtra, toolbarExtra }: {
+export function DataView({ storageKey, config, rows: sourceRows, limit, rowActions, detailExtra, toolbarExtra, onOpen }: {
   storageKey: string; config: SectionConfig; rows: Row[]; limit?: number;
   rowActions?: (row: Row, close: () => void) => ReactNode; detailExtra?: (row: Row) => ReactNode; toolbarExtra?: ReactNode;
+  /** Opens a page of its own instead of the detail drawer. */
+  onOpen?: (row: Row) => void;
 }) {
   const [view, setView] = useState<ViewKind>(config.defaultView ?? config.views[0]);
   const [search, setSearch] = useState("");
@@ -97,7 +99,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     const link = document.createElement("a"); link.href = url; link.download = `gymora-${storageKey.replace(/\W+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`; link.click();
     URL.revokeObjectURL(url);
   }
-  const open = (row: Row) => setSelected(row);
+  const open = (row: Row) => onOpen ? onOpen(row) : setSelected(row);
   const keyOpen = (row: Row) => (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(row); } };
   const rowStatus = (row: Row) => config.status ? statusInfo(config.status.vocab, readPath(row, config.status.path)) : null;
 
@@ -138,8 +140,9 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     for (const row of shown) { const label = dayLabel(readPath(row, path)); groups.set(label, [...(groups.get(label) ?? []), row]); }
     body = <div className="ui-timeline">{[...groups.entries()].map(([label, items]) => <section key={label}><h3>{label}<span>{items.length}</span></h3><ol>{items.map(row => {
       const state = rowStatus(row); const when = readPath(row, path);
+      // A plain date has no time to show; the day is already the heading.
       return <li key={String(row.id)} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
-        <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? formatDate(when) : formatTime(when)}</time>
+        <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? "" : formatTime(when)}</time>
         <i className={`ui-dot tone-${state?.tone ?? "neutral"}`} aria-hidden="true" />
         <div><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>
         {config.card.figure && <em className="ui-item-figure">{config.card.figure(row)}</em>}
