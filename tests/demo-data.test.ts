@@ -17,7 +17,6 @@ describe("Presentation sample data", () => {
 
   it("shows no gym payout amounts, because the compensation is not decided", () => {
     expect(demoSection("gym", "payouts")?.rows).toEqual([]);
-    expect(demoSection("gym", "revenue")?.rows).toEqual([]);
     expect(demoSection("admin", "payouts")?.rows).toEqual([]);
     expect((demoSummary("gym") as { payouts: unknown[] }).payouts).toEqual([]);
   });

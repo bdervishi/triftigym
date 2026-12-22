@@ -258,6 +258,17 @@ curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=<STRA
 
 `/privacy` beschreibt alle Bearbeitungen der Website, der Mitglieder-App und der Studio-Portale nach DSG (und DSGVO für Personen in der EU): Konto, Zahlung, Check-ins und Rewards, Live Floor, Kamera-Coach, Trainings-Export, Strava, Partner-Studios, Kamera-Paket, Akquise, Auftragsbearbeiter, Bekanntgabe ins Ausland, Aufbewahrung und Rechte. Firmenangaben und Regionen stehen in `lib/legal.ts`. Die dort genannte E-Mail-Adresse muss Mails empfangen. Bei einer neuen Datenbearbeitung oder einem neuen Dienstleister den Hinweis und `PRIVACY_UPDATED` anpassen. Vor dem öffentlichen Start rechtlich prüfen lassen.
 
+## Studio-Abrechnung
+
+Admin → Auszahlungen rechnet jeden Monat ab, was die Partner-Studios erhalten (Migration `0035_studio_payouts.sql`).
+
+- **Topf:** 60 % der verfügbaren Einnahmen des Monats. Verfügbar = Abo-Zahlungen (nach Guthaben-Abzug) minus Rückerstattungen, MWST und Stripe-Gebühren, gelesen aus den Stripe-Kontobewegungen. Kamera-Pakete zählen nicht mit.
+- **Pro Besuch:** CHF 5, solange der Topf reicht. Reicht er nicht, erhalten alle Studios für alle Besuche des Monats gleich viel weniger, auf den Rappen abgerundet. Gymora schuldet nie mehr, als hereinkam. Beide Werte sind im Admin einstellbar.
+- **Gültiger Besuch:** ausgecheckt, Mindestdauer erreicht, nicht auffällig, höchstens einer pro Mitglied und Kalendertag (Schweizer Zeit). Test-Gym und Prüfer-Konten zählen nicht. Wird ein Besuch erst nach dem Abschluss freigegeben, zählt er im nächsten offenen Monat.
+- **Rewards der Mitglieder** (CHF 5 pro gültigem Trainingstag) hängen nicht vom Topf ab.
+- **Ablauf:** Nach Monatsende prüfen, «Monat abschliessen», jedem Studio den Betrag im E-Banking überweisen, danach die Auszahlung als überwiesen markieren. Die App überweist nichts selbst und speichert keine IBAN. Der letzte Monat lässt sich zurücknehmen, solange nichts als überwiesen markiert ist.
+- **Offen:** MWST auf der Vergütung der Studios (Treuhänder). Beträge erst nach dieser Klärung öffentlich nennen.
+
 ## AGB und Impressum
 
 - `/agb` gilt für Mitglieder (Partner-Studios haben eigene Verträge), `/impressum` nennt Firma, Anschrift, E-Mail und UID. Beide sind auf Startseite, Login und im Mitgliederprofil verlinkt.

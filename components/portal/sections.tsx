@@ -85,19 +85,18 @@ const checkinKpis = (rows: Row[]): KpiItem[] => {
 const payoutFields: Field[] = [
   { key: "gym", label: "Gym", kind: "strong", text: gymName },
   { key: "period", label: "Zeitraum", kind: "custom", text: row => `${formatDate(row.period_start)} – ${formatDate(row.period_end)}` },
-  { key: "gross_member_revenue", label: "Mitgliederumsatz", kind: "money", currencyPath: "currency", align: "right" },
-  { key: "rewards_amount", label: "Rewards", kind: "money", currencyPath: "currency", align: "right" },
-  { key: "platform_fee", label: "Plattformgebühr", kind: "money", currencyPath: "currency", align: "right" },
+  { key: "visits", label: "Gültige Besuche", kind: "number", align: "right" },
+  { key: "visit_rate", label: "Pro Besuch", kind: "money", currencyPath: "currency", align: "right" },
   { key: "amount", label: "Auszahlung", kind: "money", currencyPath: "currency", align: "right" },
   { key: "status", label: "Status", kind: "status", vocab: "payout" },
+  { key: "paid_at", label: "Überwiesen am", kind: "date" },
 ];
 const payoutKpis = (rows: Row[]): KpiItem[] => [
   { label: "Ausgezahlt", value: formatMoney(sum(rows.filter(row => row.status === "paid"), "amount")), tone: "good" },
   { label: "Offen / unterwegs", value: formatMoney(sum(rows.filter(row => ["pending", "available", "in_transit"].includes(String(row.status))), "amount")), tone: "warn" },
-  { label: "Mitgliederumsatz", value: formatMoney(sum(rows, "gross_member_revenue")), hint: `${rows.length} Abrechnungen` },
-  { label: "Plattformgebühren", value: formatMoney(sum(rows, "platform_fee")) },
+  { label: "Gültige Besuche", value: formatNumber(sum(rows, "visits")), hint: `${rows.length} Abrechnungen` },
 ];
-const payoutCard: SectionConfig["card"] = { title: gymName, subtitle: row => `${formatDate(row.period_start)} – ${formatDate(row.period_end)}`, figure: row => formatMoney(row.amount, row.currency), meta: ["gross_member_revenue", "rewards_amount", "status"] };
+const payoutCard: SectionConfig["card"] = { title: gymName, subtitle: row => `${formatDate(row.period_start)} – ${formatDate(row.period_end)}`, figure: row => formatMoney(row.amount, row.currency), meta: ["visits", "visit_rate", "status"] };
 
 /* ---------- member ---------- */
 const member: Record<string, SectionConfig> = {
@@ -190,8 +189,7 @@ const gym: Record<string, SectionConfig> = {
     ],
     empty: "Noch keine Besuche an deinen Standorten.",
   },
-  revenue: { title: "Umsatz", description: "Monatliche Abrechnungen: Mitgliederumsatz, Rewards, Plattformgebühr und deine Auszahlung.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["table", "cards"], sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }, { label: "Höchste Auszahlung", key: "amount", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Die erste erscheint nach dem ersten vollen Monat." },
-  payouts: { title: "Auszahlungen", description: "Status deiner Auszahlungen.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["board", "table", "cards"], defaultView: "board", sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Auszahlungen. Sie benötigen die Stripe-Connect-Einrichtung." },
+  payouts: { title: "Auszahlungen", description: "Monatliche Abrechnung deiner Besuche: gültige Besuche mal Betrag pro Besuch.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["board", "table", "cards"], defaultView: "board", sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Die erste erscheint nach dem ersten abgeschlossenen Monat." },
   settings: {
     title: "Team & Zugänge", description: "Wer dein Gym im Partnerportal verwalten darf.",
     fields: [
@@ -326,7 +324,7 @@ const admin: Record<string, SectionConfig> = {
     ],
     empty: "Noch keine Zahlungsereignisse. Sie erscheinen, sobald der Stripe-Webhook eingerichtet ist.",
   },
-  payouts: { title: "Gym-Auszahlungen", description: "Monatliche Abrechnungen aller Partner-Gyms.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["table", "board", "cards"], sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }, { label: "Höchste Auszahlung", key: "amount", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Auszahlungen benötigen die Stripe-Connect-Einrichtung." },
+  payouts: { title: "Gym-Auszahlungen", description: "Monatliche Abrechnungen aller Partner-Gyms.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["table", "board", "cards"], sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }, { label: "Höchste Auszahlung", key: "amount", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Sie entstehen beim Abschliessen eines Monats." },
   fraud: {
     title: "Prüffälle", description: "Auffällige Check-ins. Betroffene Rewards bleiben zurückgehalten, bis der Fall erledigt ist.",
     fields: [
