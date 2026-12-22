@@ -30,7 +30,7 @@ describe("Member mails", () => {
   it("sends once and marks it", async () => {
     expect(await sendOpenMemberMails(client())).toEqual({ configured: true, sent: 1, failed: 0 });
     const [, init] = fetchMock.mock.calls[0];
-    expect(JSON.parse(init.body)).toMatchObject({ headers: { idempotencyKey: mail.id }, sender: { name: "Gymora", email: "abo@gymora.example" }, to: [{ email: "mia@example.test" }], subject: "Willkommen bei Gymora" });
+    expect(JSON.parse(init.body)).toMatchObject({ headers: { idempotencyKey: mail.id }, sender: { name: "Gymora", email: "abo@gymora.example" }, to: [{ email: "mia@example.test", contactPixelTrackingConsent: false }], subject: "Willkommen bei Gymora" });
     expect(db.rpc).toHaveBeenCalledWith("mark_member_mail_sent", { p_id: mail.id });
   });
 

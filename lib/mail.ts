@@ -15,7 +15,8 @@ export async function sendMail({ from, to, subject, text, idempotencyKey }: { fr
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ sender, to: to.map(email => ({ email })), subject, textContent: text, ...(idempotencyKey ? { headers: { idempotencyKey } } : {}) }),
+      // No personal open tracking; Brevo ignores the field on accounts without this feature.
+      body: JSON.stringify({ sender, to: to.map(email => ({ email, contactPixelTrackingConsent: false })), subject, textContent: text, ...(idempotencyKey ? { headers: { idempotencyKey } } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (response.ok) return true;
