@@ -20,7 +20,7 @@ class Response:
 
 class ZoneTrackerTest(unittest.TestCase):
     def test_occupied_clearing_available(self):
-        zones = ZoneTracker([DEVICE], grace_seconds=10, leave_seconds=3)
+        zones = ZoneTracker([DEVICE], grace_seconds=10, leave_seconds=3, enter_seconds=0)
         zones.update({DEVICE: True}, 0)
         self.assertEqual(zones.states[DEVICE]["occupancy"], "occupied")
         since = zones.states[DEVICE]["occupied_since"]
@@ -40,6 +40,26 @@ class ZoneTrackerTest(unittest.TestCase):
         zones = ZoneTracker([DEVICE])
         zones.update({}, 100)
         self.assertEqual(zones.observations(0.35)[0]["occupancy"], "available")
+
+    def test_walking_past_does_not_occupy(self):
+        zones = ZoneTracker([DEVICE], enter_seconds=3)
+        state = zones.states[DEVICE]
+        for now in (0, 0.5, 1):  # walks through the zone
+            zones.update({DEVICE: True}, now)
+        zones.update({DEVICE: False}, 1.5)
+        for now in (6, 6.5):  # and back a little later: the two passes do not add up
+            zones.update({DEVICE: True}, now)
+        self.assertEqual(state["occupancy"], "available")
+        self.assertIsNone(state["occupied_since"])
+
+    def test_staying_occupies_despite_a_missed_frame(self):
+        zones = ZoneTracker([DEVICE], enter_seconds=3)
+        for now, seen in ((0, True), (1, True), (1.4, False), (1.8, True), (2.8, True)):
+            zones.update({DEVICE: seen}, now)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "available")
+        zones.update({DEVICE: True}, 3)
+        self.assertEqual(zones.states[DEVICE]["occupancy"], "occupied")
+        self.assertIsNotNone(zones.states[DEVICE]["occupied_since"])
 
 
 class SnapshotFrame:

@@ -59,18 +59,30 @@ def load_zones(path):
 class ZoneTracker:
     """occupied -> clearing after ``leave_seconds`` without a person -> available after ``grace_seconds``.
 
+    A free device becomes occupied only after a person stayed for ``enter_seconds``, so somebody walking past
+    does not count. Gaps of up to a second in that time are missed detections, not a new visit.
     ``leave_seconds`` bridges single frames in which the detector misses a person, so a device in use
     does not flicker to "clearing".
     """
 
-    def __init__(self, device_ids, grace_seconds=12.0, leave_seconds=3.0):
+    def __init__(self, device_ids, grace_seconds=12.0, leave_seconds=3.0, enter_seconds=3.0):
         self.grace_seconds = grace_seconds
         self.leave_seconds = leave_seconds
+        self.enter_seconds = enter_seconds
         self.states = {device_id: {"occupancy": "available", "last_person": None, "occupied_since": None} for device_id in device_ids}
+        self.arrivals = {}  # device_id -> (first seen, last seen) of a person who may only be passing
 
     def update(self, present, now):
         for device_id, state in self.states.items():
             if present.get(device_id):
+                if state["occupancy"] == "available":
+                    first, last = self.arrivals.get(device_id, (now, now))
+                    if now - last > 1.0:
+                        first = now
+                    self.arrivals[device_id] = (first, now)
+                    if now - first < self.enter_seconds:
+                        continue
+                    del self.arrivals[device_id]
                 if state["occupancy"] == "available" or state["occupied_since"] is None:
                     state["occupied_since"] = now_iso()
                 state["occupancy"] = "occupied"

@@ -59,6 +59,7 @@ def main():
     parser.add_argument("--confidence", type=float, default=0.35)
     parser.add_argument("--grace-seconds", type=float, default=12, help="'clearing' duration before a device counts as free")
     parser.add_argument("--leave-seconds", type=float, default=3, help="seconds without a person before a device counts as 'clearing'")
+    parser.add_argument("--enter-seconds", type=float, default=3, help="seconds a person must stay before a free device counts as occupied")
     parser.add_argument("--publish-seconds", type=float, default=2)
     parser.add_argument("--max-fps", type=float, default=5, help="upper limit of analysed frames per second (CPU load)")
     parser.add_argument("--api-url", default=os.getenv("GYMORA_API_URL", ""))
@@ -95,7 +96,7 @@ def main():
     except ModelError as error:
         raise SystemExit(str(error))
     tracker = sv.ByteTrack()
-    zones = ZoneTracker([device["device_id"] for device in devices], grace_seconds=args.grace_seconds, leave_seconds=args.leave_seconds)
+    zones = ZoneTracker([device["device_id"] for device in devices], grace_seconds=args.grace_seconds, leave_seconds=args.leave_seconds, enter_seconds=args.enter_seconds)
     is_file = os.path.isfile(args.source)
     reader = LatestFrameReader((lambda source: LoopingFileCapture(cv2, source)) if is_file else cv2.VideoCapture, args.source)
     publisher = Publisher(args.api_url, token)
