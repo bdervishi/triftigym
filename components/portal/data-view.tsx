@@ -140,8 +140,9 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     for (const row of shown) { const label = dayLabel(readPath(row, path)); groups.set(label, [...(groups.get(label) ?? []), row]); }
     body = <div className="ui-timeline">{[...groups.entries()].map(([label, items]) => <section key={label}><h3>{label}<span>{items.length}</span></h3><ol>{items.map(row => {
       const state = rowStatus(row); const when = readPath(row, path);
+      // A plain date has no time to show; the day is already the heading.
       return <li key={String(row.id)} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
-        <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? formatDate(when) : formatTime(when)}</time>
+        <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? "" : formatTime(when)}</time>
         <i className={`ui-dot tone-${state?.tone ?? "neutral"}`} aria-hidden="true" />
         <div><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>
         {config.card.figure && <em className="ui-item-figure">{config.card.figure(row)}</em>}

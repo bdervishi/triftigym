@@ -1028,3 +1028,5 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .gp-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; margin: 0 0 14px; padding: 0; border: 0; }
 .gp-choices legend { padding: 0 0 6px; font-weight: 650; }
 .gp-choices label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+.gp-editor .ui-actions { margin-top: 10px; }
+.gym-profile-form textarea { padding-top: 10px; }
