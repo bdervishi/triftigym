@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe";
-import { stripePriceMismatch } from "@/lib/domain/billing";
+import { stripePriceFailure, stripePriceMismatch } from "@/lib/domain/billing";
 
 const schema = z.object({ planId: z.guid(), stripePriceId: z.string().trim().regex(/^price_[A-Za-z0-9]{8,100}$/) }).strict();
 
@@ -24,7 +24,11 @@ export async function POST(request: Request) {
     if (plan.stripe_price_id && plan.stripe_price_id !== parsed.data.stripePriceId) return NextResponse.json({ error: "Dieser Tarif ist bereits mit einem anderen Stripe-Preis verknüpft." }, { status: 409 });
     let price;
     try { price = await getStripe().prices.retrieve(parsed.data.stripePriceId); }
-    catch { return NextResponse.json({ error: "Stripe-Preis nicht gefunden. Test- und Live-Schlüssel nicht vermischen." }, { status: 422 }); }
+    catch (failure) {
+      const { type, code, statusCode } = (failure ?? {}) as { type?: string; code?: string; statusCode?: number };
+      console.error("plans.stripe_price_failed", { type, code, statusCode });
+      return NextResponse.json({ error: stripePriceFailure(failure) }, { status: 422 });
+    }
     const mismatch = stripePriceMismatch(price, plan);
     if (mismatch) return NextResponse.json({ error: mismatch }, { status: 422 });
     const { error } = await db.rpc("admin_link_stripe_price", { p_plan_id: parsed.data.planId, p_price_id: parsed.data.stripePriceId });

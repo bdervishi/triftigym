@@ -79,7 +79,7 @@ export function AccountDeleteCard() {
       {status?.can_delete === false && <p>Konten von Studio-Inhabern, Studio-Teams und Admins löscht ein Gymora-Admin, weil daran Aufgaben für andere hängen. Bitte schreib an {OPERATOR.email ?? "die Adresse im Datenschutzhinweis"}.</p>}
       {status?.can_delete && <>
         <p>Du kannst dein Gymora-Konto jederzeit selbst löschen. Das lässt sich nicht rückgängig machen.</p>
-        {membership && <p className="ui-muted">Möchtest du nur dein Abo beenden? Das geht ohne Löschung über <a href="#abo">Abo verwalten</a> auf dieser Seite; dein Konto und dein Verlauf bleiben dann erhalten.</p>}
+        {membership && <p className="ui-muted">Möchtest du nur dein Abo beenden? Das geht ohne Löschung über <a href="#abo">Abo kündigen</a> auf dieser Seite; dein Konto und dein Verlauf bleiben dann erhalten.</p>}
         <ul>
           <li><b>Gelöscht werden</b> dein Name, deine E-Mail-Adresse und dein Login, deine Einwilligungen (Kamera-Coach, Trainings-Export), die Verbindung zu Strava, deine Mitteilungen, Trainingsserien und Standortangaben aus deinen Check-ins.</li>
           <li><b>Aufbewahrt ohne Name und E-Mail</b> werden dein Abo, deine Trainingszeiten und Rewards, soweit Trifti sie für die Buchhaltung und gesetzliche Aufbewahrungspflichten braucht.</li>

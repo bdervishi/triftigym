@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./helpers/supabase-mock";
-import { stripePriceMismatch } from "@/lib/domain/billing";
+import { stripePriceFailure, stripePriceMismatch } from "@/lib/domain/billing";
 
 const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn(), taxList: vi.fn(), taxCreate: vi.fn() }));
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
@@ -101,9 +101,19 @@ describe("Linking plans to Stripe prices", () => {
   it("rejects unknown prices and malformed ids", async () => {
     db.role = "platform_admin";
     db.tables.membership_plans = { data: { price: 150, currency: "CHF", stripe_price_id: null }, error: null };
-    stripe.retrieve.mockRejectedValue(new Error("No such price"));
-    expect((await link(post("/api/admin/plans/stripe-link", body))).status).toBe(422);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stripe.retrieve.mockRejectedValue(Object.assign(new Error("No such price"), { code: "resource_missing", statusCode: 404 }));
+    const unknown = await link(post("/api/admin/plans/stripe-link", body));
+    expect(unknown.status).toBe(422);
+    expect((await unknown.json()).error).toMatch(/anderen Konto oder zum Testmodus/);
     expect((await link(post("/api/admin/plans/stripe-link", { planId, stripePriceId: "prod_123456789" }))).status).toBe(400);
+  });
+  it("tells the admin what is wrong with the key, without Stripe's own text", () => {
+    expect(stripePriceFailure({ code: "secret_key_required", statusCode: 401 })).toMatch(/pk_…/);
+    expect(stripePriceFailure({ statusCode: 401, message: "Invalid API Key provided: sk_live_abc" })).toMatch(/lehnt den Schlüssel/);
+    expect(stripePriceFailure({ statusCode: 401, message: "Invalid API Key provided: sk_live_abc" })).not.toContain("sk_live");
+    expect(stripePriceFailure({ statusCode: 403 })).toMatch(/Berechtigung/);
+    expect(stripePriceFailure(new Error("network"))).toMatch(/nicht erreichbar/);
   });
   it("links a verified price through the audited database function", async () => {
     db.role = "platform_admin";
