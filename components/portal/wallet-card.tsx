@@ -4,6 +4,7 @@ import { ReceiptText } from "lucide-react";
 import { Card } from "@/components/portal/ui";
 import { usePresentation } from "@/components/presentation-context";
 import { demoSummary } from "@/lib/portal/demo-data";
+import { BALANCE_VALID_MONTHS } from "@/lib/legal";
 import { formatDate, formatMoney } from "@/lib/portal/format";
 import { nextDeduction, walletBalance, type RewardWallet } from "@/lib/portal/wallet";
 
@@ -32,8 +33,9 @@ export function WalletCard() {
     <strong className="mx-wallet-value">{formatMoney(balance, currency)}</strong>
     <p className="mx-wallet-next">{next
       ? <>Am {formatDate(next.date)} ziehen wir nach heutigem Stand <b>{formatMoney(next.amount, next.currency)}</b> von deiner Abo-Rechnung ab.{next.rest > 0 ? ` ${formatMoney(next.rest, next.currency)} bleiben für den Folgemonat stehen.` : ""}</>
-      : wallet.membership?.ends_at ? <>Dein Abo endet am {formatDate(wallet.membership.ends_at)}. Bis dahin kommt keine weitere Rechnung, von der wir das Guthaben abziehen können.</>
+      : wallet.membership?.ends_at ? <>Dein Abo endet am {formatDate(wallet.membership.ends_at)}. Bis dahin kommt keine weitere Rechnung, von der wir das Guthaben abziehen können.{balance > 0 && <> Danach bleibt es {BALANCE_VALID_MONTHS} Monate gültig, falls du ein neues Abo abschliesst.</>}</>
       : wallet.membership ? "Was du mit gültigen Trainings sammelst, ziehen wir von deiner nächsten Abo-Rechnung ab."
+      : balance > 0 && wallet.expires_at ? <>Dein Guthaben ist noch bis {formatDate(wallet.expires_at)} gültig. Mit einem neuen Abo ziehen wir es wieder von deinen Rechnungen ab.</>
       : "Guthaben ziehen wir von der Monatsrechnung eines laufenden Abos ab. Zurzeit hast du keines."}</p>
     {wallet.deductions.length > 0 && <><h3>Abzüge</h3><ul className="mx-list">{wallet.deductions.map(row => <li key={row.id}>
       <span className="mx-list-icon"><ReceiptText size={16} /></span>
