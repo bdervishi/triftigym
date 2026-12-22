@@ -1,6 +1,8 @@
 // Geometry for device zones drawn on the camera image. Points are normalized: 0..1 of width and height,
 // the same format the camera worker reads (worker.py, zones.json).
 
+import { downloadBlob } from "@/lib/download";
+
 export type Point = [number, number];
 export type ZoneDevice = { id: string; name: string; zone_polygon?: Point[] | null; camera_id?: string | null; camera?: { id: string } | null };
 
@@ -71,10 +73,5 @@ export function workerConfig(cameraId: string, devices: ZoneDevice[]) {
 }
 
 export function downloadWorkerConfig(cameraId: string, devices: ZoneDevice[]) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(workerConfig(cameraId, devices), null, 2)], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `gymora-zones-${cameraId}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([JSON.stringify(workerConfig(cameraId, devices), null, 2)], { type: "application/json" }), `gymora-zones-${cameraId}.json`);
 }

@@ -38,6 +38,20 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+  camera-worker:
+    name: Camera worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # The logic tests need no camera, model or network, only these two libraries.
+      - run: pip install "numpy<2" "opencv-python-headless>=4.10,<4.12"
+      - run: python -m unittest test_occupancy test_pose test_models test_zone_check
+        working-directory: live-floor-worker
+
   database:
     name: Database
     runs-on: ubuntu-latest

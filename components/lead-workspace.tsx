@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Target, CalendarDays } from "lucide-react";
 import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
+import { downloadBlob } from "@/lib/download";
 import { formatNumber } from "@/lib/portal/format";
 import type { Tone } from "@/lib/portal/status";
 import { usePresentation } from "@/components/portal-content";
@@ -101,8 +102,7 @@ function Workspace({ demo }: { demo: boolean }) {
     catch { setError("Kopieren nicht möglich. Bitte den Text im Feld markieren und kopieren."); }
   }
   function exportCsv() {
-    const url = URL.createObjectURL(new Blob([leadsCsv(visible)], { type: "text/csv;charset=utf-8;" }));
-    const a = document.createElement("a"); a.href = url; a.download = `gymora-leads-${localDate()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+    downloadBlob(new Blob([leadsCsv(visible)], { type: "text/csv;charset=utf-8;" }), `gymora-leads-${localDate()}.csv`);
   }
   const due = leads.filter(l => isFollowUpDue(l)).length;
   function close() { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) setEditing(false); }
