@@ -6,7 +6,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 // Camera health check, called every 15 minutes by .github/workflows/camera-health.yml with
 // "Authorization: Bearer $CRON_SECRET". Opens an alert for every enabled camera that has not reported for
 // 30 minutes, resolves alerts of cameras that are back, and e-mails the studio owners once per new alert
-// through the Resend REST API when RESEND_API_KEY and CAMERA_ALERT_FROM are set. Without them the alerts
+// through the Brevo REST API when BREVO_API_KEY and CAMERA_ALERT_FROM are set. Without them the alerts
 // only show in the portal (/gym/kameras and /admin/kamera-auftraege).
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
