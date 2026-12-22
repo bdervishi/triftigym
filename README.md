@@ -268,6 +268,8 @@ npm test
 NEXT_DIST_DIR=.next-build npm run build
 ```
 
+GitHub prüft dasselbe automatisch bei jedem Pull Request und auf `main` (`.github/workflows/ci.yml`): Typen, Lint, Tests, Produktions-Build und Datenbank. `npm run test:sql` spielt alle Migrationen in eine frische Wegwerf-Datenbank eines lokalen PostgreSQL ein und führt alle Tests aus `supabase/tests` aus; andere Server lehnt das Skript ab. Damit ein roter Lauf das Mergen verhindert, in GitHub unter Settings → Branches eine Regel für `main` mit den fünf CI-Prüfungen als Pflicht anlegen.
+
 `supabase/tests/onboarding_rollback.sql` und `plans_rollback.sql` prüfen die neuen Verwaltungsfunktionen und rollen sämtliche Teständerungen zurück. `portal_queries.sql` prüft die existierenden Datenprojektionen. Das ersetzt keine vollständigen Multi-Tenant-, Browser- oder Finanztests.
 
 ## Vercel
