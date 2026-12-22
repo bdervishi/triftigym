@@ -24,6 +24,8 @@ export CAMERA_RTSP_URL="rtsp://camera-address/stream"
 python worker.py --zones gymora-zones-<camera>.json
 ```
 
+If a device stays free although somebody uses it, run `python zone_check.py --zones gymora-zones-<camera>.json` and stand in a zone. It says in German what is wrong (feet outside the zone or cut off, picture turned, too dark) and saves `pruefung.jpg` with the zones, the detected people and the point that counts. Nothing is sent; delete the image afterwards.
+
 For a local file, pass `--source ./sample.mp4`. It loops the file as a test feed. On Gymora pages use `/admin/live-floor`, `/gym/live-floor`, and `/member/live-floor`. The entrance screen for a TV is `/gym/display` (device states only, no images).
 
 ## Multiple cameras on one edge host
@@ -43,7 +45,7 @@ With migration `0019_pose_sessions.sql`, members can start a set in the app (aft
 - The zone file is checked at start (UUIDs, no duplicate devices, normalised points). Download it again after changing zones in Gymora.
 - `SIGTERM` (e.g. `docker compose down`) stops the worker cleanly.
 
-Logic tests without camera, model or network: `python -m unittest test_occupancy test_pose test_models`.
+Logic tests without camera, model or network: `python -m unittest test_occupancy test_pose test_models test_zone_check`.
 
 ## Important behavior
 
