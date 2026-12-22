@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CalendarDays, Download, KanbanSquare, LayoutGrid, Rows3, Search } from "lucide-react";
+import { downloadBlob } from "@/lib/download";
 import { formatDate, formatDateTime, formatRelative, formatTime, readPath, shortId } from "@/lib/portal/format";
 import { statusInfo, statusOrder } from "@/lib/portal/status";
 import { Avatar, Badge, DefinitionList, Drawer, EmptyState, Segmented } from "@/components/portal/ui";
@@ -95,9 +96,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
 
   function exportCsv() {
     const blob = new Blob(["﻿" + toCsv(filtered, config.fields)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a"); link.href = url; link.download = `gymora-${storageKey.replace(/\W+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`; link.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `gymora-${storageKey.replace(/\W+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`);
   }
   const open = (row: Row) => onOpen ? onOpen(row) : setSelected(row);
   const keyOpen = (row: Row) => (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(row); } };
