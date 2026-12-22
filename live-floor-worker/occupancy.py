@@ -99,15 +99,18 @@ class ZoneTracker:
                 state["occupancy"] = "clearing"
 
     def observations(self, confidence):
-        return [
-            {
+        """What Gymora receives. A confidence exists only while somebody is there; without one the field is left out."""
+        result = []
+        for device_id, state in self.states.items():
+            item = {
                 "device_id": device_id,
                 "occupancy": state["occupancy"],
-                "confidence": confidence if state["occupancy"] == "occupied" else None,
                 "occupied_since": state["occupied_since"] if state["occupancy"] != "available" else None,
             }
-            for device_id, state in self.states.items()
-        ]
+            if state["occupancy"] == "occupied":
+                item["confidence"] = confidence
+            result.append(item)
+        return result
 
 
 def _default_post(url, json_body, headers, timeout):

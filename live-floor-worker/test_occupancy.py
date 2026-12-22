@@ -5,6 +5,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
 
@@ -34,7 +35,18 @@ class ZoneTrackerTest(unittest.TestCase):
         self.assertEqual(zones.states[DEVICE]["occupancy"], "clearing")
         zones.update({DEVICE: False}, 18)
         self.assertEqual(zones.states[DEVICE]["occupancy"], "available")
-        self.assertEqual(zones.observations(0.35), [{"device_id": DEVICE, "occupancy": "available", "confidence": None, "occupied_since": None}])
+        self.assertEqual(zones.observations(0.35), [{"device_id": DEVICE, "occupancy": "available", "occupied_since": None}])
+
+    def test_sends_what_the_server_test_accepts(self):
+        """payload.example.json is also posted to the real route in tests/camera-keys.test.ts."""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "payload.example.json"), encoding="utf-8") as file:
+            example = json.load(file)
+        free, used, leaving = (item["device_id"] for item in example["observations"])
+        zones = ZoneTracker([free, used, leaving], leave_seconds=3, enter_seconds=0)
+        with mock.patch("occupancy.now_iso", return_value="2026-12-22T18:00:00Z"):
+            zones.update({used: True, leaving: True}, 0)
+        zones.update({used: True}, 4)
+        self.assertEqual({"camera_id": CAMERA, "observations": zones.observations(0.35)}, example)
 
     def test_untouched_device_stays_available(self):
         zones = ZoneTracker([DEVICE])

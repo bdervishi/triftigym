@@ -9,7 +9,8 @@ const ingestSchema = z.object({
   observations: z.array(z.object({
     device_id: z.guid(),
     occupancy: z.enum(["available", "occupied", "clearing", "offline"]),
-    confidence: z.number().min(0).max(1).optional(),
+    // Null or missing while nobody is there (worker copies before 22 December 2026 send null).
+    confidence: z.number().min(0).max(1).nullable().optional(),
     occupied_since: z.string().datetime().nullable().optional(),
   })).max(100),
 });

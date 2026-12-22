@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import example from "@/live-floor-worker/payload.example.json";
 import { db, mockClient } from "./helpers/supabase-mock";
 
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
@@ -39,5 +40,23 @@ describe("Camera keys of a studio", () => {
     const response = await ingest(new Request("https://gymora.example/api/live-floor", { method: "POST", headers: { authorization: `Bearer gymcam_${"ab".repeat(24)}` }, body: JSON.stringify({ camera_id: gym, observations: [] }) }));
     expect(response.status).toBe(403);
     expect(db.calls).toEqual([]);
+  });
+
+  it("stores what the camera worker sends for free, used and just left devices", async () => {
+    // The worker's own test builds exactly this file, so both sides are checked against the same message.
+    const gymId = "b1111111-1111-4111-8111-111111111111";
+    const send = (body: unknown) => ingest(new Request("https://gymora.example/api/live-floor", { method: "POST", headers: { authorization: `Bearer gymcam_${"ab".repeat(24)}` }, body: JSON.stringify(body) }));
+    const saved = () => db.calls.filter(call => call.table === "gym_devices" && call.method === "update").map(call => call.args[0]);
+    db.rpc.mockResolvedValue({ data: "ok", error: null });
+    db.tables.gym_cameras = { data: { id: example.camera_id, gym_id: gymId, enabled: true }, error: null };
+    db.tables.gym_devices = { data: example.observations.map(item => ({ id: item.device_id, camera_id: example.camera_id, gym_id: gymId })), error: null };
+    expect((await send(example)).status).toBe(200);
+    expect(saved()).toMatchObject([
+      { occupancy: "available", confidence: null, occupied_since: null },
+      { occupancy: "occupied", confidence: 0.35, occupied_since: "2026-12-22T18:00:00Z" },
+      { occupancy: "clearing", confidence: null },
+    ]);
+    // Copies installed before the fix send null instead of leaving the field out.
+    expect((await send({ ...example, observations: example.observations.map(item => ({ confidence: null, ...item })) })).status).toBe(200);
   });
 });
