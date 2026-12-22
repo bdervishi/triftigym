@@ -49,6 +49,8 @@ Mitglieder öffnen auf der Startseite über «Abo verwalten» das Stripe-Kundenp
 
 Freigegebene Rewards werden automatisch von der nächsten Monatsrechnung abgezogen, höchstens bis zum Rechnungsbetrag; der Rest bleibt für den Folgemonat im Wallet. Es fliesst kein Geld zurück, darum gibt es keine Auszahlungs- oder Rückerstattungsgebühren, und Stripe berechnet seine Gebühr nur auf den verbleibenden Betrag. Die Gebühr auf diesen Betrag trägt Trifti; sie gehört in den Abo-Preis eingerechnet.
 
+**MWST:** Der Tarifpreis ist der Endpreis inklusive 8,1 % MWST. Neue Abos bekommen dafür einen inklusiven Stripe-Steuersatz (legt die App beim ersten Abschluss selbst an); die Rechnung weist die enthaltene MWST aus, der Betrag fürs Mitglied bleibt gleich. Der Guthaben-Abzug trägt denselben Satz und mindert Umsatz und MWST: bei CHF 100 Abo und CHF 40 Guthaben bezahlt das Mitglied CHF 60, darin sind CHF 4.50 MWST. Vor dieser Änderung abgeschlossene Abos haben keinen Steuersatz. `STRIPE_CAMERA_TAX_MODE=none` schaltet die MWST auch hier aus.
+
 Einrichtung, in dieser Reihenfolge:
 
 1. Migration `0029_reward_redemption.sql` einspielen. Test: `supabase/tests/reward_redemption_rollback.sql` (meldet `reward_redemption_rollback: ok`).

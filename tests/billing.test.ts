@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./helpers/supabase-mock";
 import { stripePriceMismatch } from "@/lib/domain/billing";
 
-const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn() }));
+const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn(), taxList: vi.fn(), taxCreate: vi.fn() }));
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
-vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create } }, prices: { retrieve: stripe.retrieve } }) }));
+vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create } }, prices: { retrieve: stripe.retrieve }, taxRates: { list: stripe.taxList, create: stripe.taxCreate } }) }));
+import { resetSwissVatRateCache } from "@/lib/camera/vat-stripe";
 import { POST as checkout } from "@/app/api/billing/checkout/route";
 import { POST as link } from "@/app/api/admin/plans/stripe-link/route";
 
@@ -13,7 +14,8 @@ const monthly = { active: true, type: "recurring", currency: "chf", unit_amount:
 const post = (path: string, body: unknown, origin = "https://gymora.example") => new Request(`https://gymora.example${path}`, { method: "POST", headers: { origin }, body: JSON.stringify(body) });
 
 beforeEach(() => {
-  db.reset(); stripe.create.mockReset(); stripe.retrieve.mockReset();
+  db.reset(); stripe.create.mockReset(); stripe.retrieve.mockReset(); resetSwissVatRateCache();
+  stripe.taxList.mockReset().mockResolvedValue({ data: [] }); stripe.taxCreate.mockReset().mockResolvedValue({ id: "txr_incl" });
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example/");
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
 });
@@ -62,7 +64,20 @@ describe("Membership checkout", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ url: "https://checkout.stripe.test/s/1" });
     const session = stripe.create.mock.calls[0][0];
-    expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1" } } });
+    expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1" }, default_tax_rates: ["txr_incl"] } });
+  });
+  it("treats the plan price as including Swiss VAT, never the rate added on top for camera packages", async () => {
+    vi.stubEnv("STRIPE_CAMERA_TAX_RATE_ID", "txr_exclusive");
+    db.tables.memberships = { data: [], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+    stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/1" });
+    await checkout(post("/api/billing/checkout", { planId }));
+    expect(stripe.taxList).toHaveBeenCalledWith(expect.objectContaining({ inclusive: true }));
+    expect(stripe.taxCreate).toHaveBeenCalledWith(expect.objectContaining({ inclusive: true, percentage: 8.1, country: "CH" }));
+    vi.stubEnv("STRIPE_CAMERA_TAX_MODE", "none");
+    await checkout(post("/api/billing/checkout", { planId }));
+    expect(stripe.create.mock.calls[0][0].subscription_data.default_tax_rates).toEqual(["txr_incl"]);
+    expect(stripe.create.mock.calls[1][0].subscription_data.default_tax_rates).toBeUndefined();
   });
 });
 

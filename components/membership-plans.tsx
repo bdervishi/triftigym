@@ -11,6 +11,7 @@ const statusLabel: Record<string, string> = { active: "Aktiv", trialing: "Testph
 export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
+  const [vat, setVat] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const [returned, setReturned] = useState<"success" | "cancelled" | null>(null);
@@ -32,7 +33,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       if (!mounted.current) return;
-      setPlans(body.plans); setMembership(body.membership); setError("");
+      setPlans(body.plans); setVat(body.vatPercent ?? null); setMembership(body.membership); setError("");
     } catch (failure) { if (mounted.current) setError(failure instanceof Error && failure.message ? failure.message : "Tarife konnten nicht geladen werden."); }
   }, []);
   useEffect(() => { mounted.current = true; void load(); return () => { mounted.current = false; }; }, [load]);
@@ -78,7 +79,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       <h3>Wähle deine Mitgliedschaft</h3>
       {plans?.length ? <div className="membership-plan-grid">{plans.map(plan => <article key={plan.id} className="membership-plan">
         <h4>{plan.name}</h4>
-        <p className="membership-plan-price"><b>{formatMoney(Number(plan.price), plan.currency)}</b> / Monat</p>
+        <p className="membership-plan-price"><b>{formatMoney(Number(plan.price), plan.currency)}</b> / Monat{vat != null && <small>inkl. MWST</small>}</p>
         {plan.description && <p>{plan.description}</p>}
         <ul>
           <li>{formatMoney(Number(plan.reward_per_visit), plan.currency)} Reward pro gültigem Trainingstag</li>
