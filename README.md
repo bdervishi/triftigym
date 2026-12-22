@@ -56,6 +56,16 @@ Einrichtung, in dieser Reihenfolge:
 
 Ablauf: Stripe erstellt bei der Verlängerung zuerst einen Rechnungsentwurf (`invoice.created`). Der Webhook reserviert das Guthaben (`reserve_invoice_credit`), setzt es als negative Position «Gymora-Guthaben aus deinen Trainings» auf den Entwurf und bestätigt es. Schlägt etwas vorübergehend fehl, antwortet der Webhook mit 500 und Stripe liefert erneut; doppelt gebucht wird nichts. Wird eine Rechnung storniert oder der Entwurf gelöscht, kommt das Guthaben zurück ins Wallet. Eine bereits bezahlte Rechnung, die im Stripe-Dashboard erstattet wird, bucht das Guthaben nicht automatisch zurück. Nach einer Kündigung gibt es keine weitere Rechnung und damit keinen Abzug; das Guthaben bleibt stehen und würde bei einem neuen Abo ab der zweiten Rechnung abgezogen. Die erste Rechnung eines Abos wird nie reduziert.
 
+### E-Mails an Mitglieder
+
+Gymora schickt vier kurze E-Mails: Willkommen (Abo aktiv), Zahlung fehlgeschlagen, Kündigung bestätigt und Abo beendet (wenn es ohne vorherige Kündigung endet, etwa nach offener Zahlung). Einrichtung:
+
+1. Migration `0030_member_mails.sql` einspielen. Test: `supabase/tests/member_mails_rollback.sql` (meldet `member_mails_rollback: ok`).
+2. Bei [Resend](https://resend.com) die eigene Domain verifizieren und in Vercel `RESEND_API_KEY` und `MEMBER_MAIL_FROM` setzen (z. B. `Gymora <abo@<domain>>`). Ohne diese Werte wird nichts verschickt; nach zwei Tagen verfallen offene Mails, damit beim späteren Einschalten keine alten Meldungen rausgehen.
+3. In Stripe die eigenen Kundenmails für fehlgeschlagene Zahlungen ausschalten, sonst kommen zwei. Rechnungen und Quittungen verschickt weiterhin Stripe, falls eingeschaltet.
+
+Ein Datenbank-Trigger auf `memberships` merkt vor, was passiert ist; der Stripe-Webhook verschickt es direkt danach. Klappt das nicht, holt der 15-Minuten-Job (`camera-health.yml` → `/api/cron/member-mails`) es nach, höchstens fünf Versuche. Texte: `lib/member-mails.ts`.
+
 ## Studios verwalten
 
 Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollback.sql`, meldet `gym_management_rollback: ok`):

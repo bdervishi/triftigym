@@ -3,7 +3,8 @@ name: Camera health
 # Every 15 minutes: opens and resolves offline alerts for studio cameras and e-mails studio owners
 # (see app/api/cron/camera-health). Needs the repository secrets GYMORA_URL (e.g. https://gymora.example)
 # and CRON_SECRET (same value as the CRON_SECRET environment variable of the app). Without them the job
-# only prints a notice and succeeds.
+# only prints a notice and succeeds. The second step sends member e-mails that could not be sent right away
+# (see app/api/cron/member-mails).
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -32,3 +33,13 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 60 --retry 2 --retry-delay 10 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" \
             "${GYMORA_URL%/}/api/cron/camera-health"
+      - name: Send open member mails
+        if: always()
+        env:
+          GYMORA_URL: ${{ secrets.GYMORA_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$GYMORA_URL" ] || [ -z "$CRON_SECRET" ]; then exit 0; fi
+          curl --fail-with-body --silent --show-error --max-time 60 --retry 2 --retry-delay 10 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${GYMORA_URL%/}/api/cron/member-mails"
