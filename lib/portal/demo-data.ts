@@ -4,6 +4,7 @@
  * presentation uses exactly the same views as live data. Nothing here is real or written anywhere.
  * Payouts stay empty on purpose: gym compensation is not decided, so the presentation shows no amounts.
  */
+import type { GymPage } from "@/lib/domain/gym-page";
 import { portalViews, type PortalArea } from "@/lib/portal/views";
 
 type Row = Record<string, unknown>;
@@ -137,6 +138,17 @@ let cache: ReturnType<typeof build> | null = null;
 function demo() {
   if (!cache || Date.now() - cache.now > 10 * MINUTE) cache = build();
   return cache;
+}
+
+/** Sample studio page for the presentation; without photos, because there is no real studio to show. */
+export function demoGymPage(id: string): GymPage | null {
+  const gym = demo().approved.find(row => row.id === id);
+  if (!gym) return null;
+  return {
+    id, name: gym.name, description: gym.description, address: gym.address, postalCode: gym.postal_code, city: gym.city, phone: "", website: "",
+    openingHours: { mon: "06:00-22:00", tue: "06:00-22:00", wed: "06:00-22:00", thu: "06:00-22:00", fri: "06:00-21:00", sat: "08:00-18:00", sun: "09:00-17:00" },
+    amenities: ["free_weights", "machines", "cardio", "functional", "showers", "lockers", "parking"], photos: [], devices: [{ category: "Kraft", count: 14 }, { category: "Cardio", count: 9 }],
+  };
 }
 
 const omit = <T extends Row>(row: T, ...keys: string[]) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));

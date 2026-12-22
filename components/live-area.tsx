@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Link2, Pencil, Plus, UserPlus } from "lucide-react";
 import { ProfileForm, TrainingActions, ReviewApplication } from "@/components/live-actions";
 import { HealthExportCard } from "@/components/health-export-card";
@@ -87,6 +87,7 @@ function PlansAdmin({ rows, refresh, readOnly }: { rows: Row[]; refresh: () => v
 
 export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   const pathname = usePathname();
+  const router = useRouter();
   const presenting = usePresentation();
   const section = pathname.split("/")[2] || "overview";
   const [reload, setReload] = useState(0);
@@ -133,7 +134,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
     body = <>
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
-      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit}
+      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit} onOpen={area === "member" && section === "gyms" ? row => router.push(`/member/gyms/${row.id}`) : undefined}
         rowActions={area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
     </>;
   }

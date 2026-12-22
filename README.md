@@ -88,6 +88,10 @@ Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adress
 
 Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichnet aus den Meldungen des Live-Floor-Kamera-Workers Zeiträume pro Gerät auf (frei, belegt, wird frei; keine Bilder, keine Personen). Auslastung ist der Anteil der Zeit, in der die Kamera das Gerät belegt sah; Kameraausfälle über 2 Minuten zählen nicht. Daten entstehen erst ab dem Einspielen der Migration. Mitglieder sehen im Live Floor einen Hinweis, ob ein Gerät um diese Zeit meist frei ist (Durchschnitt der letzten 4 Wochen). Datenbanktest: `supabase/tests/device_usage_rollback.sql`. Mit Migration `0018` nennt die Auswertung zudem die Spitzenstunde jedes Geräts und zeigt Hinweise: Engpass (Gerät zur Spitzenzeit mindestens 85 % belegt, mit freiem Ausweichgerät oder dem Vorschlag, ein zusätzliches Gerät zu prüfen) und selten genutzte Geräte.
 
+## Studio-Seiten für Mitglieder
+
+Mitglieder öffnen aus «Gyms» die Seite eines Studios (`/member/gyms/<id>`): Fotos, Öffnungszeiten mit «Jetzt geöffnet», Ausstattung, Anzahl Geräte mit Live-Anzeige, Telefon, Website und Route. «Route planen» öffnet Google Maps erst nach dem Antippen; eine eingebettete Karte gibt es nicht. Inhaber und Admins pflegen Fotos (höchstens acht, im Browser verkleinert) und Ausstattung unter **Gym-Profil**. Einrichtung: Migration `0033_gym_pages.sql` einspielen; sie legt auch den privaten Speicherbereich `gym-photos` an. Test: `supabase/tests/gym_pages_rollback.sql` (meldet `gym_pages_rollback: ok`). Ohne die Migration zeigt die Seite Adresse, Kontakt und Öffnungszeiten.
+
 ## Kamera-Schlüssel pro Studio
 
 Jedes Studio bekommt einen eigenen Schlüssel für seinen Kamera-Rechner. Er gilt nur für Kameras dieses Studios, gespeichert wird nur sein Hash. Einrichtung ohne Unterbruch:
