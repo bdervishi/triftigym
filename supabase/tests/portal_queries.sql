@@ -10,7 +10,7 @@ select id, name, city, status from public.gyms order by created_at desc limit 0;
 select id, name, city, address, description, status from public.gyms order by created_at desc limit 0;
 select id, gym_id, checked_in_at, checked_out_at, status from public.checkins order by created_at desc limit 0;
 select id, user_id, gym_id, checked_in_at, status from public.checkins order by created_at desc limit 0;
-select id, period_start, period_end, gross_member_revenue, rewards_amount, platform_fee, amount from public.gym_payouts order by created_at desc limit 0;
+select id, period_start, period_end, visits, visit_rate, amount, currency, status, paid_at from public.gym_payouts order by created_at desc limit 0;
 select id, period_start, amount, currency, status from public.gym_payouts order by created_at desc limit 0;
 select id, gym_id, user_id, role from public.gym_staff order by created_at desc limit 0;
 select id, gym_name, city, status, created_at from public.partner_applications order by created_at desc limit 0;

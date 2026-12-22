@@ -21,7 +21,7 @@ const adminNav: NavGroup[] = [
 const gymNav: NavGroup[] = [
   { label: "Studio", items: [{ label: "Übersicht", href: "/gym", icon: LayoutDashboard }, { label: "QR-Check-in", href: "/gym/qr", icon: QrCode }, { label: "Live Floor", href: "/gym/live-floor", icon: Camera }, { label: "Auslastung", href: "/gym/usage", icon: Activity }, { label: "Zonen & Kameras", href: "/gym/zones", icon: SquareDashedMousePointer }, { label: "Eingangs-Display", href: "/gym/display", icon: MonitorPlay }, { label: "Kamera-Paket", href: "/gym/kameras", icon: Cctv }] },
   { label: "Mitglieder", items: [{ label: "Check-ins", href: "/gym/checkins", icon: ClipboardCheck }, { label: "Mitglieder", href: "/gym/members", icon: UsersRound }] },
-  { label: "Finanzen", items: [{ label: "Umsatz", href: "/gym/revenue", icon: TrendingUp }, { label: "Auszahlungen", href: "/gym/payouts", icon: WalletCards }] },
+  { label: "Finanzen", items: [{ label: "Auszahlungen", href: "/gym/payouts", icon: WalletCards }] },
   { label: "Einstellungen", items: [{ label: "Gym-Profil", href: "/gym/profile", icon: Store }, { label: "Team", href: "/gym/settings", icon: Users }] },
 ];
 

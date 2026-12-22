@@ -3,7 +3,7 @@ export type PortalArea = "member" | "gym" | "admin";
 export type PortalView = { table: string; select: string; title: string; owner?: string; note?: string; limit?: number };
 
 const checkinCore = "checked_in_at,checked_out_at,status,duration_minutes,fraud_status,user_id,gyms(name,city),gym_locations(name,city)";
-const payoutCore = "period_start,period_end,gross_member_revenue,rewards_amount,platform_fee,amount,currency,status,gyms(name)";
+const payoutCore = "period_start,period_end,visits,visit_rate,amount,currency,status,paid_at,gyms(name)";
 
 export const portalViews: Record<PortalArea, Record<string, PortalView>> = {
   member: {
@@ -18,8 +18,7 @@ export const portalViews: Record<PortalArea, Record<string, PortalView>> = {
     profile: { table: "gyms", select: "name,city,address,postal_code,description,status,created_at", title: "Gym-Profil" },
     checkins: { table: "checkins", select: checkinCore, title: "Check-ins", limit: 500 },
     members: { table: "checkins", select: checkinCore, title: "Mitglieder", note: "Besuche an deinen Standorten. Kontaktdaten von Mitgliedern bleiben privat.", limit: 1000 },
-    revenue: { table: "gym_payouts", select: payoutCore, title: "Umsatz" },
-    payouts: { table: "gym_payouts", select: payoutCore, title: "Auszahlungen", note: "Auszahlungen werden erst nach Stripe-Connect-Einrichtung und Betreiberfreigabe ausgeführt." },
+    payouts: { table: "gym_payouts", select: payoutCore, title: "Auszahlungen", note: "Gezählt werden gültige Trainings: ausgecheckt, Mindestdauer erreicht, höchstens eines pro Mitglied und Tag. Trifti überweist nach dem Monatsabschluss." },
     settings: { table: "gym_staff", select: "role,created_at,user_id,gyms(name),profiles(full_name,email)", title: "Team & Zugänge" },
   },
   admin: {

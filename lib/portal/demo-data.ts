@@ -171,7 +171,6 @@ export function demoSection(area: PortalArea, section: string): DemoSection | nu
       profile: () => [omit(d.home, "profiles", "owner_id")],
       checkins: () => homeCheckins,
       members: () => homeCheckins,
-      revenue: () => [],
       payouts: () => [],
       settings: () => d.staff,
     },
