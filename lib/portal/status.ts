@@ -56,7 +56,7 @@ const auditActions: Record<string, string> = {
   "reward.cancelled": "Reward verfallen", "reward.redeemed": "Guthaben von Rechnung abgezogen", "reward.redemption_returned": "Guthaben zurückgebucht", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
   "partner_application.reviewed": "Bewerbung bearbeitet", "partner_application.submitted": "Bewerbung eingegangen",
   "stripe.duplicate_subscription": "Doppeltes Stripe-Abo", "stripe.subscription_unmatched": "Stripe-Abo ohne Konto",
-  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert",
+  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert", "camera_key.created": "Kamera-Schlüssel erstellt", "camera_key.revoked": "Kamera-Schlüssel gesperrt",
 };
 export function auditLabel(action: unknown) {
   const key = String(action ?? "");

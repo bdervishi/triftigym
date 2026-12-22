@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Camera, Check, Download, FileText, ImagePlus, MousePointer2, Pentagon, Plus, RectangleHorizontal, Save, Trash2, Undo2, X } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
 import { PrivacySign } from "@/components/portal/privacy-sign";
+import { WorkerKeysCard } from "@/components/portal/worker-keys-card";
 import { Badge, Card, Drawer, EmptyState, PageHeader, Segmented, Skeleton } from "@/components/portal/ui";
 import { useLiveFloor, useNow } from "@/components/portal/use-live-floor";
 import { deviceLight, formatSince, suggestedMaxMinutes } from "@/lib/live-floor/status";
@@ -484,6 +485,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
         </>}
       </aside>
     </div>}
+    {canEdit && !presenting && <WorkerKeysCard gymId={activeGym.id} gymName={activeGym.name} />}
     <Drawer open={signOpen} onClose={() => setSignOpen(false)} title="Hinweisschild Kamera" subtitle="Vorlage zum Ausdrucken · vor dem Aushang rechtlich prüfen lassen" wide>
       <PrivacySign gymName={activeGym.name} city={activeGym.city ?? ""} />
     </Drawer>

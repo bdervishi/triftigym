@@ -60,6 +60,27 @@ describe("member repetition counting", () => {
 });
 
 describe("camera worker counts", () => {
+  const answerCheck = (result: string | null, code?: string) => db.rpc.mockImplementation(async (...args: unknown[]) => args[0] === "check_camera_worker" ? { data: result, error: code ? { code } : null } : { data: null, error: null });
+  beforeEach(() => answerCheck("ok"));
+
+  it("accepts a studio key only for that studio's cameras", async () => {
+    const key = `gymcam_${"ab".repeat(24)}`;
+    db.tables.gym_cameras = { data: { id: camera, enabled: true }, error: null };
+    db.tables.gym_devices = { data: [], error: null };
+    expect((await worker("GET", undefined, key)).status).toBe(200);
+    expect(db.rpc).toHaveBeenCalledWith("check_camera_worker", { p_camera_id: camera, p_key: key });
+    answerCheck("wrong_gym");
+    expect((await worker("GET", undefined, key)).status).toBe(403);
+    expect((await worker("POST", { camera_id: camera, updates: [] }, key)).status).toBe(403);
+    answerCheck("invalid");
+    expect((await worker("GET", undefined, key)).status).toBe(401);
+    // The shared token is refused once the studio uses its own key, and still works before migration 0031.
+    expect((await worker("GET")).status).toBe(401);
+    answerCheck(null, "PGRST202");
+    expect((await worker("GET")).status).toBe(200);
+    expect((await worker("GET", undefined, key)).status).toBe(401);
+  });
+
   it("require the camera token and an enabled camera", async () => {
     expect((await worker("GET", undefined, "wrong")).status).toBe(401);
     db.tables.gym_cameras = { data: { id: camera, enabled: false }, error: null };

@@ -981,3 +981,13 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .mx-wallet h3 { margin: 18px 0 8px; font-size: 14px; }
 .mx-wallet .mx-list b { white-space: normal; }
 .mx-wallet-amount { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Camera worker keys */
+.wk-card { margin-top: 16px; }
+.wk-new { display: grid; gap: 8px; justify-items: start; margin: 12px 0; padding: 14px; border-radius: 12px; border: 1px solid var(--ui-line); background: var(--ui-accent-bg); }
+.wk-new code { max-width: 100%; overflow-wrap: anywhere; font-size: 13px; user-select: all; }
+.wk-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.wk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--ui-line-2); }
+.wk-list li > div { flex: 1 1 200px; display: grid; }
+.wk-list small { color: var(--ui-muted); }
+.wk-confirm { display: flex; flex-wrap: wrap; gap: 6px; }

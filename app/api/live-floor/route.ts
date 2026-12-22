@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { validIngestToken as validToken } from "@/lib/live-floor/token";
+import { refuseWorker, workerCredential } from "@/lib/live-floor/token";
 import { z } from "zod";
 
 const ingestSchema = z.object({
@@ -85,12 +85,15 @@ export async function POST(request: Request) {
     if (result) return result;
     return NextResponse.json({ error: "unknown_action" }, { status: 400 });
   }
-  if (!validToken(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const credential = workerCredential(request);
+  if (!credential) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = ingestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });
   try {
     const admin = createAdminSupabaseClient();
     const { camera_id, observations } = parsed.data;
+    const refused = await refuseWorker(admin, credential, camera_id);
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
     const { data: camera, error: cameraError } = await admin.from("gym_cameras").select("id,gym_id,enabled").eq("id", camera_id).single();
     if (cameraError || !camera?.enabled) return NextResponse.json({ error: "camera_not_enabled" }, { status: 403 });
     const deviceIds = [...new Set(observations.map(item => item.device_id))];

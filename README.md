@@ -88,6 +88,16 @@ Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adress
 
 Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichnet aus den Meldungen des Live-Floor-Kamera-Workers Zeiträume pro Gerät auf (frei, belegt, wird frei; keine Bilder, keine Personen). Auslastung ist der Anteil der Zeit, in der die Kamera das Gerät belegt sah; Kameraausfälle über 2 Minuten zählen nicht. Daten entstehen erst ab dem Einspielen der Migration. Mitglieder sehen im Live Floor einen Hinweis, ob ein Gerät um diese Zeit meist frei ist (Durchschnitt der letzten 4 Wochen). Datenbanktest: `supabase/tests/device_usage_rollback.sql`. Mit Migration `0018` nennt die Auswertung zudem die Spitzenstunde jedes Geräts und zeigt Hinweise: Engpass (Gerät zur Spitzenzeit mindestens 85 % belegt, mit freiem Ausweichgerät oder dem Vorschlag, ein zusätzliches Gerät zu prüfen) und selten genutzte Geräte.
 
+## Kamera-Schlüssel pro Studio
+
+Jedes Studio bekommt einen eigenen Schlüssel für seinen Kamera-Rechner. Er gilt nur für Kameras dieses Studios, gespeichert wird nur sein Hash. Einrichtung ohne Unterbruch:
+
+1. Migration `0031_camera_worker_keys.sql` einspielen. Test: `supabase/tests/camera_worker_keys_rollback.sql` (meldet `camera_worker_keys_rollback: ok`).
+2. Unter **Zonen & Kameras** (`/gym/zones`, Admins `/admin/zones`) beim Studio «Schlüssel erstellen», kopieren und auf dem Kamera-Rechner als `LIVE_FLOOR_INGEST_TOKEN` eintragen; Worker neu starten. Alle Kameras eines Studios müssen gewechselt sein: Ab dem ersten Einsatz des eigenen Schlüssels lehnt Gymora den gemeinsamen Schlüssel für dieses Studio ab.
+3. Wenn alle Studios einen eigenen Schlüssel benutzen, `LIVE_FLOOR_INGEST_TOKEN` in Vercel löschen.
+
+Bei Verlust: neuen Schlüssel erstellen, auf dem Rechner eintragen, alten sperren.
+
 ## Zonen, Ampel und Eingangs-Display
 
 Migration `0018_live_floor_zones.sql` in Supabase einspielen (ergänzt `gym_devices.max_minutes` und die Auswertung; mehrfach ausführbar). Datenbanktest: `supabase/tests/live_floor_zones_rollback.sql`.

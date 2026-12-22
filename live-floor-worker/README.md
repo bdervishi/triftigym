@@ -6,7 +6,7 @@ The worker uses YOLOX person detection (ONNX Runtime) and Supervision ByteTrack 
 
 1. Apply `supabase/migrations/0012_live_floor.sql` (already applied in this environment per operator confirmation).
 2. In Gymora open **Zonen & Kameras** (`/gym/zones`, admins `/admin/zones`; migration `0018_live_floor_zones.sql` adds the limit per device) and add one camera per stream.
-3. Set the same random high-entropy `LIVE_FLOOR_INGEST_TOKEN` in the Gymora server environment and the worker environment. Set `SUPABASE_SERVICE_ROLE_KEY` only on the server.
+3. In **Zonen & Kameras** under **Kamera-Schlüssel** create a key for the studio (migration `0031_camera_worker_keys.sql`) and set it as `LIVE_FLOOR_INGEST_TOKEN` on the worker. It is shown once and only works for cameras of that studio. The older shared token (the same `LIVE_FLOOR_INGEST_TOKEN` on server and worker) keeps working for a studio until its own key has been used once. Set `SUPABASE_SERVICE_ROLE_KEY` only on the server.
 4. Install dependencies in an isolated Python 3.11 or 3.12 environment: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pip install --no-deps mediapipe==0.10.21`. The detector model is downloaded from the YOLOX GitHub release on first start and checked against its SHA-256 (`GYMORA_MODEL_DIR`, default `~/.cache/gymora`); the Docker image already contains it.
 5. Take a still image from the camera's point of view and draw the zones on it:
 
@@ -19,7 +19,7 @@ The worker uses YOLOX person detection (ONNX Runtime) and Supervision ByteTrack 
 
 ```sh
 export GYMORA_API_URL="https://your-gymora-domain"
-export LIVE_FLOOR_INGEST_TOKEN="same-secret-as-server"
+export LIVE_FLOOR_INGEST_TOKEN="gymcam_..."   # key of this studio
 export CAMERA_RTSP_URL="rtsp://camera-address/stream"
 python worker.py --zones gymora-zones-<camera>.json
 ```
