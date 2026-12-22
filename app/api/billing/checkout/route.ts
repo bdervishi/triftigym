@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { memberVatPercent } from "@/lib/camera/vat";
+import { swissVatRateId } from "@/lib/camera/vat-stripe";
 import { getStripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CURRENT_MEMBERSHIP_STATUSES } from "@/lib/domain/billing";
@@ -23,14 +25,18 @@ export async function POST(request: Request) {
     if (planError || !plan?.stripe_price_id) return NextResponse.json({ error: "Dieser Tarif ist aktuell nicht buchbar." }, { status: 409 });
     const base = appUrl.replace(/\/+$/, "");
     const metadata = { plan_id: parsed.data.planId, user_id: user.id };
-    const session = await getStripe().checkout.sessions.create({
+    const stripe = getStripe();
+    // The plan price contains the VAT. As the subscription's default rate it also applies to the reward deduction on
+    // later invoices, so VAT is only shown on what the member really pays.
+    const vatRate = memberVatPercent() === null ? null : await swissVatRateId(stripe, { inclusive: true });
+    const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price: plan.stripe_price_id, quantity: 1 }],
       client_reference_id: user.id,
       customer_email: user.email,
       success_url: `${base}/member?membership=success`,
       cancel_url: `${base}/member?membership=cancelled`,
-      subscription_data: { metadata },
+      subscription_data: { metadata, ...(vatRate ? { default_tax_rates: [vatRate] } : {}) },
       metadata,
     });
     if (!session.url) throw new Error("checkout_session_without_url");

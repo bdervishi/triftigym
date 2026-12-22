@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 
 type InvoiceLike = {
   id?: string; status?: string | null; billing_reason?: string | null; currency?: string | null; customer?: string | { id: string } | null;
-  total?: number | null; amount_due?: number | null;
+  default_tax_rates?: Array<string | { id: string }> | null; total?: number | null; amount_due?: number | null;
   subscription?: string | { id: string } | null;
   parent?: { subscription_details?: { subscription?: string | { id: string } | null } | null } | null;
 };
@@ -25,7 +25,7 @@ export function creditableInvoice(object: unknown) {
   const customer = idOf(invoice.customer);
   const amount = Math.min(invoice.total ?? 0, invoice.amount_due ?? invoice.total ?? 0);
   if (!subscription || !customer || !invoice.currency || amount <= 0) return null;
-  return { id: invoice.id, subscription, customer, currency: invoice.currency, amount };
+  return { id: invoice.id, subscription, customer, currency: invoice.currency, amount, taxRates: (invoice.default_tax_rates ?? []).flatMap(rate => idOf(rate) ?? []) };
 }
 
 /**
@@ -52,6 +52,8 @@ export async function applyInvoiceCredit(object: unknown, { db, stripe }: { db: 
       itemId = (await api.invoiceItems.create({
         customer: invoice.customer, invoice: invoice.id, amount: -credit.amount_cents, currency: invoice.currency,
         description: "Gymora-Guthaben aus deinen Trainings", metadata: { reward_credit_id: credit.id },
+        // Same VAT as the subscription: the deduction lowers the price, so it lowers the VAT too.
+        ...(invoice.taxRates.length ? { tax_rates: invoice.taxRates } : {}),
       }, { idempotencyKey: `reward-credit-${credit.id}` })).id;
     } catch (failure) {
       // Only when Stripe confirms that the invoice can no longer be changed and lacks the line, the balance goes back.

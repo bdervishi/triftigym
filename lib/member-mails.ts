@@ -46,14 +46,14 @@ export function memberMailText(mail: MemberMail, appUrl: string) {
 export async function sendOpenMemberMails(db: Rpc, limit = 10) {
   const from = process.env.MEMBER_MAIL_FROM;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!process.env.RESEND_API_KEY || !from || !appUrl) return { configured: false, sent: 0, failed: 0 };
+  if (!process.env.BREVO_API_KEY || !from || !appUrl) return { configured: false, sent: 0, failed: 0 };
   let sent = 0, failed = 0;
   try {
     const { data, error } = await db.rpc("claim_member_mails", { p_limit: limit });
     if (error) { console.error("member_mail.claim_failed", { code: error.code }); return { configured: true, sent, failed: 1 }; }
     await Promise.all(((data ?? []) as MemberMail[]).map(async mail => {
-      // The key keeps Resend from sending twice when marking fails and the mail is offered again.
-      const ok = await sendMail({ from, to: [mail.email], ...memberMailText(mail, appUrl), idempotencyKey: `member-mail-${mail.id}` });
+      // The key (the mail's UUID) keeps Brevo from sending twice when marking fails and the mail is offered again.
+      const ok = await sendMail({ from, to: [mail.email], ...memberMailText(mail, appUrl), idempotencyKey: mail.id });
       if (!ok) { failed += 1; return; }
       sent += 1;
       const marked = await db.rpc("mark_member_mail_sent", { p_id: mail.id });

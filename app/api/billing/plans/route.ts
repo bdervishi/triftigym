@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { memberVatPercent } from "@/lib/camera/vat";
 import { CURRENT_MEMBERSHIP_STATUSES } from "@/lib/domain/billing";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function GET() {
     const current = membershipResult.data as MembershipRow | null;
     const plan = current ? (Array.isArray(current.membership_plans) ? current.membership_plans[0] : current.membership_plans) : null;
     return NextResponse.json({
-      plans: plans.data ?? [],
+      plans: plans.data ?? [], vatPercent: memberVatPercent(),
       membership: current ? {
         status: current.status, currentPeriodEnd: current.current_period_end, planName: plan?.name ?? null,
         cancelAt: current.cancel_at ?? null,

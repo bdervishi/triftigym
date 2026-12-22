@@ -11,7 +11,7 @@ const PROCESSORS: { name: string; role: string; where: string }[] = [
   { name: "Supabase Inc.", role: "Datenbank, Login, Dateiablage", where: `Daten gespeichert in ${OPERATOR.dataRegion}; Unternehmen in den USA` },
   { name: "Vercel Inc.", role: "Hosting der Website und der App-Inhalte, Serverfunktionen", where: `Serverfunktionen in ${OPERATOR.serverRegion}; Auslieferung über ein weltweites Netz; Unternehmen in den USA` },
   { name: "Stripe Payments Europe, Ltd., mit Stripe, Inc.", role: "Zahlungen für Mitgliedschaften und Kamera-Pakete", where: "Irland und USA" },
-  { name: "Resend", role: "E-Mails zum Abo an Mitglieder und bei Kamera-Störungen an Studios, nur wenn eingeschaltet", where: "USA" },
+  { name: "Brevo (Sendinblue SAS)", role: "E-Mails zum Abo an Mitglieder und bei Kamera-Störungen an Studios, nur wenn eingeschaltet", where: "Frankreich" },
 ];
 
 /** Privacy notice for the website, the member app (iPhone, Android) and the studio portal. */

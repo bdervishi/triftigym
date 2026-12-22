@@ -26,7 +26,7 @@ export function PlanEditor({ plan, onSaved, embedded = false, onClose }: { plan?
   }}>
     {!embedded && <h3>{plan ? "Tarif bearbeiten" : "Neuer Tarif"}</h3>}
     <label>Name<input name="name" defaultValue={String(plan?.name || "")} required minLength={2} maxLength={120} /></label>
-    {field("price", "Monatspreis", plan?.price)}
+    {field("price", "Monatspreis (Endpreis inkl. MWST)", plan?.price)}
     {field("reward", "Reward pro gültigem Tag", plan?.reward_per_visit)}
     {field("max", "Maximaler Monatsreward", plan?.max_reward)}
     {field("minutes", "Mindestaufenthalt in Minuten", plan?.minimum_session_minutes ?? 45, 1440, "1")}

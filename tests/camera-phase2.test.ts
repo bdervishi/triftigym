@@ -353,7 +353,7 @@ describe("camera health cron", () => {
 
   it("marks alerts as portal-only when no e-mail is configured", async () => {
     vi.stubEnv("CRON_SECRET", secret);
-    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("BREVO_API_KEY", "");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     rpcByName({ sync_camera_alerts: { data: { resolved: 1, opened: 1, pending: [pending] }, error: null } });
@@ -363,9 +363,9 @@ describe("camera health cron", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("sends one e-mail per new alert through Resend", async () => {
+  it("sends one e-mail per new alert through Brevo", async () => {
     vi.stubEnv("CRON_SECRET", secret);
-    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-test");
     vi.stubEnv("CAMERA_ALERT_FROM", "Gymora <alarm@gymora.example>");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example");
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
@@ -373,11 +373,11 @@ describe("camera health cron", () => {
     rpcByName({ sync_camera_alerts: { data: { resolved: 0, opened: 1, pending: [pending] }, error: null } });
     expect((await (await call(secret)).json()).emailed).toBe(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.resend.com/emails");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer re_test");
+    expect(url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect((init.headers as Record<string, string>)["api-key"]).toBe("xkeysib-test");
     const mail = JSON.parse(String(init.body));
-    expect(mail).toMatchObject({ from: "Gymora <alarm@gymora.example>", to: ["owner@atlas.ch"], subject: "Kamera offline: Kraft (Atlas)" });
-    expect(mail.text).toContain("https://gymora.example/gym/kameras");
+    expect(mail).toMatchObject({ sender: { name: "Gymora", email: "alarm@gymora.example" }, to: [{ email: "owner@atlas.ch" }], subject: "Kamera offline: Kraft (Atlas)" });
+    expect(mail.textContent).toContain("https://gymora.example/gym/kameras");
     expect(db.rpc).toHaveBeenCalledWith("mark_camera_alert_notified", { p_alert_id: "a1", p_email_sent: true });
   });
 });

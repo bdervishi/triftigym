@@ -467,6 +467,7 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .mx-body .membership-plan { border: 1px solid var(--ui-line); border-radius: 14px; padding: 16px; display: grid; gap: 8px; background: var(--ui-raised); }
 .mx-body .membership-plan h3 { margin: 0; }
 .mx-body .membership-plan-price { font-family: var(--ui-display); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.membership-plan-price small { display: block; margin-top: 2px; font-family: var(--ui-body, inherit); font-size: 13px; font-weight: 500; letter-spacing: 0; }
 
 /* ---------- live floor inside the portal ---------- */
 .ui-content .lf-board, .mx-body .lf-board { padding: 4px 0 0; max-width: none; color: var(--ui-ink); }

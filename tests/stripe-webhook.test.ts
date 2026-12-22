@@ -82,6 +82,14 @@ describe("Reward balance on the renewal invoice", () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
+  it("puts the subscription's VAT on the deduction as well, and none when there is none", async () => {
+    answers({ data: reserved() }); api.create.mockResolvedValue({ id: "ii_1" });
+    await send("invoice.created", { ...draft, default_tax_rates: [{ id: "txr_incl" }] });
+    await send("invoice.created", draft);
+    expect(api.create.mock.calls.at(-2)?.[0].tax_rates).toEqual(["txr_incl"]);
+    expect(api.create.mock.calls.at(-1)?.[0]).not.toHaveProperty("tax_rates");
+  });
+
   it("does not add the line twice when an earlier delivery already did", async () => {
     answers({ data: reserved({ existing: true }) }); api.list.mockResolvedValue({ data: [{ id: "ii_9", metadata: { reward_credit_id: "credit-1" } }] });
     await send("invoice.created", draft);

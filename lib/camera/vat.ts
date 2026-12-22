@@ -23,6 +23,14 @@ export function cameraVatPercent(mode: CameraTaxMode = cameraTaxMode()) {
   return mode === "none" ? null : CH_VAT_PERCENT;
 }
 
+/**
+ * VAT percentage contained in the member plan price, or null while the company charges no VAT. Being registered for
+ * VAT applies to the whole company, so the camera setting "none" also switches it off here.
+ */
+export function memberVatPercent(mode: CameraTaxMode = cameraTaxMode()) {
+  return mode === "none" ? null : CH_VAT_PERCENT;
+}
+
 /** Gross amount for a net amount, rounded to Rappen. */
 export function withVat(net: number, percent: number) {
   return Math.round(net * (100 + percent)) / 100;
