@@ -10,6 +10,7 @@ import { MembershipPlans } from "@/components/membership-plans";
 import type { Row } from "@/components/portal/sections";
 import { usePresentation } from "@/components/presentation-context";
 import { demoSummary } from "@/lib/portal/demo-data";
+import { walletBalance, type RewardWallet } from "@/lib/portal/wallet";
 
 const weekday = (date: Date) => date.toLocaleDateString("de-CH", { weekday: "short" }).replace(".", "");
 const shortDay = (date: Date) => date.toLocaleDateString("de-CH", { day: "numeric", month: "numeric" });
@@ -157,7 +158,7 @@ export function GymDashboard() {
 }
 
 /* ---------------- Member ---------------- */
-type MemberData = { name: string; membership: Row | null; rewards: Row[]; checkins: Row[] };
+type MemberData = { name: string; wallet?: RewardWallet | null; membership: Row | null; rewards: Row[]; checkins: Row[] };
 
 function weekStreak(checkins: Row[]) {
   const weeks = new Set(checkins.filter(row => row.status === "checked_out" || row.status === "checked_in").map(row => { const d = new Date(String(row.checked_in_at)); const monday = new Date(d); monday.setHours(0, 0, 0, 0); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return monday.getTime(); }));
@@ -187,7 +188,8 @@ export function MemberHome() {
   const currency = String(readPath(m, "membership_plans.currency") ?? "CHF");
   const perVisit = Number(readPath(m, "membership_plans.reward_per_visit")) || 0;
   const visits = data.checkins.filter(row => String(row.checked_in_at ?? "").slice(0, 7) === month && row.status === "checked_out").length;
-  const balance = sum(data.rewards.filter(row => row.status === "available"), "amount");
+  // The ledger counts deductions from invoices; released rewards alone would show money already used.
+  const balance = data.wallet ? walletBalance(data.wallet, currency) : sum(data.rewards.filter(row => row.status === "available"), "amount");
   const open = data.checkins.find(row => row.status === "checked_in");
   const streak = weekStreak(data.checkins);
   const info = m ? statusInfo("membership", m.status) : null;
@@ -210,7 +212,7 @@ export function MemberHome() {
     <section className="mx-stats">
       <div><span><Activity size={15} />Trainings</span><b>{visits}</b><small>diesen Monat</small></div>
       <div><span><Flame size={15} />Serie</span><b>{streak}</b><small>{streak === 1 ? "Woche" : "Wochen"} in Folge</small></div>
-      <div><span><WalletCards size={15} />Guthaben</span><b>{formatMoney(balance, currency)}</b><small>{perVisit ? `+${formatMoney(perVisit, currency)} pro Training` : "freigegeben"}</small></div>
+      <div><span><WalletCards size={15} />Guthaben</span><b>{formatMoney(balance, currency)}</b><small>{balance > 0 && data.wallet?.membership?.renews_at ? `Abzug am ${shortDay(new Date(data.wallet.membership.renews_at))}` : perVisit ? `+${formatMoney(perVisit, currency)} pro Training` : "freigegeben"}</small></div>
     </section>
     <div className="mx-section-head"><h2>Letzte Trainings</h2><Link href="/member/activity">Alle</Link></div>
     {data.checkins.length ? <ul className="mx-list">{data.checkins.slice(0, 4).map(row => { const state = statusInfo("checkin", row.status); return <li key={String(row.id)}><span className="mx-list-icon"><Sparkles size={16} /></span><div><b>{String(readPath(row, "gyms.name") ?? "Training")}</b><small>{formatDateTime(row.checked_in_at)}{row.duration_minutes ? ` · ${formatDuration(row.duration_minutes)}` : ""}</small></div><Badge tone={state.tone}>{state.label}</Badge></li>; })}</ul>

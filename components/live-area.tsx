@@ -9,6 +9,7 @@ import { AccountDeleteCard } from "@/components/account-delete-card";
 import { MembershipPlans } from "@/components/membership-plans";
 import { GymProfileEditor } from "@/components/gym-profile-editor";
 import { GymAdminActions } from "@/components/gym-admin-actions";
+import { WalletCard } from "@/components/portal/wallet-card";
 import { readPath } from "@/lib/portal/format";
 import { ReviewCodeCard } from "@/components/review-code-card";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
@@ -108,7 +109,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   </Drawer>;
 
   const openCheckin = area === "member" && section === "activity" ? result?.rows.find(row => row.status === "checked_in") : undefined;
-  const top = area === "member" && section === "activity" ? <Card className="mx-train-card">{presenting ? <p className="ui-note">Vorführung: Check-in und Checkout sind hier nur angedeutet. Es werden keine Trainings und keine Rewards gebucht.</p> : <><ReviewCodeCard /><TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} /></>}</Card> : null;
+  const top = area === "member" && section === "activity" ? <Card className="mx-train-card">{presenting ? <p className="ui-note">Vorführung: Check-in und Checkout sind hier nur angedeutet. Es werden keine Trainings und keine Rewards gebucht.</p> : <><ReviewCodeCard /><TrainingActions openCheckinId={openCheckin ? String(openCheckin.id) : undefined} loading={!result && !error} onSaved={refresh} /></>}</Card> : area === "member" && section === "rewards" ? <WalletCard /> : null;
 
   let body: React.ReactNode;
   if (error) body = <div role="alert" className="ui-alert tone-alert"><p>{error}</p><button className="ui-btn ui-btn-ghost" onClick={refresh}>Erneut versuchen</button></div>;

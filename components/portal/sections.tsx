@@ -115,7 +115,7 @@ const member: Record<string, SectionConfig> = {
     empty: "Noch keine Trainings. Scanne beim nächsten Besuch den QR-Code am Empfang.",
   },
   rewards: {
-    title: "Reward-Wallet", description: "Jedes gültige Training schreibt dir Geld gut, bis zum Monatslimit deines Tarifs.",
+    title: "Reward-Wallet", description: "Jedes gültige Training schreibt dir Guthaben gut, bis zum Monatslimit deines Tarifs. Es wird automatisch von deiner nächsten Abo-Rechnung abgezogen.",
     fields: [
       { key: "reward_date", label: "Datum", kind: "date" },
       { key: "amount", label: "Betrag", kind: "money", currencyPath: "currency", align: "right" },
@@ -126,7 +126,7 @@ const member: Record<string, SectionConfig> = {
     views: ["timeline", "table"], defaultView: "timeline", timeline: "reward_date",
     sorts: [{ label: "Neueste zuerst", key: "reward_date", dir: "desc" }, { label: "Betrag", key: "amount", dir: "desc" }],
     kpis: rows => [
-      { label: "Freigegeben", value: formatMoney(sum(rows.filter(row => row.status === "available"), "amount")), tone: "good", hint: "gutgeschrieben" },
+      { label: "Freigegeben", value: formatMoney(sum(rows.filter(row => row.status === "available"), "amount")), tone: "good", hint: "insgesamt gutgeschrieben" },
       { label: "Vorgemerkt", value: formatMoney(sum(rows.filter(row => row.status === "pending"), "amount")), tone: "info" },
       { label: "In Prüfung", value: formatMoney(sum(rows.filter(row => row.status === "held"), "amount")), tone: "warn" },
     ],
