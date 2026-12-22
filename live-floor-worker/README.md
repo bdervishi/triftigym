@@ -32,7 +32,7 @@ Copy `compose.example.yaml` to `compose.yaml`, create `zones/cardio.json` and `z
 
 ## Repetition counting (voluntary)
 
-With migration `0019_pose_sessions.sql`, members can start a set in the app (after explicit consent). Every 3 seconds the worker asks Gymora which sets run on its camera (`/api/live-floor/pose`: session ID, device, exercise; never who trains). Only while a set runs, it loads MediaPipe Pose, takes the largest person standing in that device zone (bottom of the person's box or visible ankles inside it), estimates the joints on the crop of that person only, computes knee or elbow angles and counts a repetition each time the joint returns to "extended" after reaching "flexed". Hints: `partial_range` (clear movement without full range, not counted), `too_fast` (under 1 s), `uneven` (sides differ by more than 25 degrees). Only the counts are sent back. Thresholds are in `pose.py` (`EXERCISES`) and should be checked per camera angle. Disable on a camera with `--no-pose`. Tests: `python -m unittest test_pose`.
+With migration `0019_pose_sessions.sql`, members can start a set in the app (after explicit consent). Every 3 seconds the worker asks Gymora which sets run on its camera (`/api/live-floor/pose`: session ID, device, exercise; never who trains). Only while a set runs, it loads MediaPipe Pose, takes the largest person standing in that device zone (bottom of the person's box or visible ankles inside it), estimates the joints on the crop of that person only, computes knee or elbow angles and counts a repetition each time the joint returns to "extended" after reaching "flexed". Hints: `partial_range` (clear movement without full range, not counted), `too_fast` (under 1 s), `uneven` (sides differ by more than 25 degrees). Only the counts are sent back. Thresholds are in `pose.py` (`EXERCISES`) and must be checked per camera angle: seen from behind and above, a bent knee looks straighter than it is. In a first real test from that angle only 1 of 11 deep squats was counted (the others were reported as `partial_range`); 3D joint estimates did not help. Prefer a side view for counting. Disable on a camera with `--no-pose`. Tests: `python -m unittest test_pose`.
 
 ## Reliability
 
@@ -48,7 +48,7 @@ Logic tests without camera, model or network: `python -m unittest test_occupancy
 ## Important behavior
 
 - Detection class is person (COCO class 0); zone polygons identify individual machines.
-- A person in a zone marks it occupied. Short detection gaps up to `--leave-seconds` (default 3) are ignored. After that the device is `clearing` for `--grace-seconds` (default 12), then `available`. If the person comes back while it is clearing, the session continues.
+- A person who stays in a zone for `--enter-seconds` (default 3) marks it occupied; somebody walking past does not. Short detection gaps up to `--leave-seconds` (default 3) are ignored. After that the device is `clearing` for `--grace-seconds` (default 12), then `available`. If the person comes back while it is clearing, the session continues.
 - `confidence` is the configured detector threshold, not a calibrated per-zone occupancy probability.
 - Validate camera angle, occlusion, and polygon placement at each site before relying on the display.
 
