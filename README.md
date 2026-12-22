@@ -43,7 +43,7 @@ Mitglieder öffnen im Profil über «Abo verwalten» das Stripe-Kundenportal (`P
 
 1. Migration `0027_member_billing_portal.sql` einspielen. Sie speichert das geplante Ende eines gekündigten Abos (`memberships.cancel_at`); die App zeigt dann «Gekündigt · endet am …». Test: `supabase/tests/member_billing_portal_rollback.sql` (meldet `member_billing_portal_rollback: ok`).
 2. In Stripe unter Einstellungen → Billing → Kundenportal die Standardkonfiguration speichern, im Test- und im Livemodus: Kündigung **zum Ende der Abrechnungsperiode** erlauben, Zahlungsmittel aktualisieren und Rechnungsverlauf einschalten, Tarifwechsel ausschalten (Tarife wechseln Mitglieder nicht selbst). Ohne gespeicherte Konfiguration lehnt Stripe das Portal ab und die App meldet «Abo-Verwaltung gerade nicht erreichbar».
-3. Unter Datenschutz und AGB im Portal die Links zur Website eintragen, sobald die AGB stehen.
+3. Unter Datenschutz und AGB im Portal die Links zur Website eintragen: `/agb` und `/privacy`.
 
 ### Guthaben einlösen (Abzug von der Abo-Rechnung)
 
@@ -256,7 +256,15 @@ curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=<STRA
 
 ## Datenschutzhinweis
 
-`/privacy` beschreibt alle Bearbeitungen der Website, der Mitglieder-App und der Studio-Portale nach DSG (und DSGVO für Personen in der EU): Konto, Zahlung, Check-ins und Rewards, Live Floor, Kamera-Coach, Trainings-Export, Strava, Partner-Studios, Kamera-Paket, Akquise, Auftragsbearbeiter, Bekanntgabe ins Ausland, Aufbewahrung und Rechte. Firmenangaben und Regionen stehen in `lib/legal.ts`: Solange `address` oder `email` fehlen, zeigt die Seite gelbe Platzhalter und einen Entwurfshinweis, und die Seite `/konto-loeschen` verweist auf den Datenschutzhinweis statt auf eine E-Mail-Adresse. Bei einer neuen Datenbearbeitung oder einem neuen Dienstleister den Hinweis und `PRIVACY_UPDATED` anpassen. Vor dem öffentlichen Start rechtlich prüfen lassen.
+`/privacy` beschreibt alle Bearbeitungen der Website, der Mitglieder-App und der Studio-Portale nach DSG (und DSGVO für Personen in der EU): Konto, Zahlung, Check-ins und Rewards, Live Floor, Kamera-Coach, Trainings-Export, Strava, Partner-Studios, Kamera-Paket, Akquise, Auftragsbearbeiter, Bekanntgabe ins Ausland, Aufbewahrung und Rechte. Firmenangaben und Regionen stehen in `lib/legal.ts`. Die dort genannte E-Mail-Adresse muss Mails empfangen. Bei einer neuen Datenbearbeitung oder einem neuen Dienstleister den Hinweis und `PRIVACY_UPDATED` anpassen. Vor dem öffentlichen Start rechtlich prüfen lassen.
+
+## AGB und Impressum
+
+- `/agb` gilt für Mitglieder (Partner-Studios haben eigene Verträge), `/impressum` nennt Firma, Anschrift, E-Mail und UID. Beide sind auf Startseite, Login und im Mitgliederprofil verlinkt.
+- Die AGB beschreiben, was die App tut. Wer eine Regel in der App ändert (Mindestdauer, Guthaben, Kündigung, Zahlung), passt den Text an und setzt in `lib/legal.ts` `TERMS_VERSION` und `TERMS_UPDATED` neu. Änderungen an Preis, Guthabenregeln oder AGB kündigt Gymora bestehenden Mitgliedern mindestens 30 Tage vorher per E-Mail an (Ziffer 13); das geschieht von Hand.
+- Vor dem Bezahlen akzeptieren Mitglieder die AGB und geben an, ob sie volljährig sind oder mit 16 oder 17 die Zustimmung der gesetzlichen Vertretung haben. Beides steht in Stripe in den Metadaten des Abos (`terms_version`, `age_statement`).
+- `TERMS_DRAFT` zeigt auf der Seite einen Entwurfshinweis. Erst nach der rechtlichen Prüfung auf `false` setzen.
+- Guthaben nach Abo-Ende: Migration `0034_balance_expiry.sql` lässt es 12 Monate nach dem Ende des letzten Abos als Gegenbuchung verfallen (`reference_type = 'balance_expiry'`). Das erledigt `/api/cron/member-mails`. Bei laufendem Abo verfällt nichts. Test: `supabase/tests/balance_expiry_rollback.sql`.
 
 ## Konto löschen
 

@@ -1,4 +1,5 @@
 import { formatMoney } from "@/lib/format";
+import { BALANCE_VALID_MONTHS } from "@/lib/legal";
 import { sendMail } from "@/lib/mail";
 
 export type MemberMail = {
@@ -8,6 +9,8 @@ export type MemberMail = {
 type Rpc = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string } | null }> };
 
 const day = (value: string | null) => value ? new Date(value).toLocaleDateString("de-CH", { timeZone: "Europe/Zurich", day: "numeric", month: "long", year: "numeric" }) : null;
+
+const BALANCE_AFTER_END = `Hast du noch Guthaben, bleibt es nach dem Ende ${BALANCE_VALID_MONTHS} Monate gültig: Mit einem neuen Abo kannst du es weiter nutzen, danach verfällt es.`;
 
 /** Subject and text in the member's tone (Du). */
 export function memberMailText(mail: MemberMail, appUrl: string) {
@@ -32,14 +35,27 @@ export function memberMailText(mail: MemberMail, appUrl: string) {
     cancelled: { subject: "Deine Kündigung ist eingegangen", lines: [
       `wir bestätigen die Kündigung deines Abos «${mail.plan}».${ends ? ` Es endet am ${ends}.` : ""}`, "",
       "Bis dahin kannst du wie gewohnt trainieren. Es kommt keine weitere Rechnung, darum wird auch kein Guthaben mehr abgezogen.", "",
+      BALANCE_AFTER_END, "",
       `Anders überlegt? Bis zum Ende kannst du die Kündigung zurücknehmen: ${manage}`,
     ] },
     ended: { subject: "Dein Abo ist beendet", lines: [
       `dein Abo «${mail.plan}» ist${ends ? ` seit dem ${ends}` : ""} beendet. Es wird nichts mehr abgebucht, und Check-ins sind nicht mehr möglich.`, "",
+      BALANCE_AFTER_END, "",
       `Möchtest du wieder trainieren, kannst du jederzeit ein neues Abo abschliessen: ${base}/member`,
     ] },
   }[mail.kind];
   return { subject: content.subject, text: [`Hallo${first ? ` ${first}` : ""}`, "", ...content.lines, "", "Sportliche Grüsse", "Gymora"].join("\n") };
+}
+
+/** Lets reward balances lapse 12 months after the last subscription ended (migration 0034). Never throws. */
+export async function expireRewardBalances(db: Rpc) {
+  try {
+    const { data, error } = await db.rpc("expire_reward_balances", {});
+    if (!error) return Number(data ?? 0);
+    // Before the migration the function does not exist yet; nothing is due then either.
+    if (!["42883", "PGRST202"].includes(error.code ?? "")) console.error("reward.expiry_failed", { code: error.code });
+  } catch (failure) { console.error("reward.expiry_failed", { message: failure instanceof Error ? failure.message : "unknown" }); }
+  return 0;
 }
 
 /** Sends open member mails (migration 0030). Never throws: a mail problem must not fail a Stripe webhook. */

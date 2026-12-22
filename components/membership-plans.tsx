@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/format";
+import { BALANCE_VALID_MONTHS, MINIMUM_AGE, TERMS_VERSION } from "@/lib/legal";
 
 type Plan = { id: string; name: string; description: string | null; price: number; currency: string; reward_per_visit: number; max_reward: number; minimum_session_minutes: number };
 type Membership = { status: string; currentPeriodEnd: string | null; planName: string | null; cancelAt?: string | null; manageable?: boolean };
@@ -14,6 +15,11 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
   const [vat, setVat] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
+  const [age, setAge] = useState<"" | "adult" | "guardian_consent">("");
+  const [terms, setTerms] = useState(false);
+  const [chosen, setChosen] = useState<Plan | null>(null);
+  const consent = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (chosen) consent.current?.scrollIntoView({ block: "center" }); }, [chosen]);
   const [returned, setReturned] = useState<"success" | "cancelled" | "ending" | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -62,7 +68,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
   async function book(planId: string) {
     setPending(planId); setError("");
     try {
-      const response = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId }) });
+      const response = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId, termsVersion: TERMS_VERSION, age }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Der Bezahlvorgang konnte nicht gestartet werden.");
       window.location.assign(body.url);
@@ -84,7 +90,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       <p className="fine-print">Zum Einchecken den QR-Code am Empfang deines Gyms scannen oder unter „Trainings“ den Code darunter eintippen.</p>
     </div> : plans === null && !error ? <p role="status">Tarife werden geladen …</p> : <div>
       <h3>Wähle deine Mitgliedschaft</h3>
-      {plans?.length ? <div className="membership-plan-grid">{plans.map(plan => <article key={plan.id} className="membership-plan">
+      {plans?.length ? <><div className="membership-plan-grid">{plans.map(plan => <article key={plan.id} className="membership-plan">
         <h4>{plan.name}</h4>
         <p className="membership-plan-price"><b>{formatMoney(Number(plan.price), plan.currency)}</b> / Monat{vat != null && <small>inkl. MWST</small>}</p>
         {plan.description && <p>{plan.description}</p>}
@@ -93,9 +99,20 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
           <li>Bis zu {formatMoney(Number(plan.max_reward), plan.currency)} pro Monat</li>
           <li>Mindestens {plan.minimum_session_minutes} Minuten Training</li>
         </ul>
-        <button className="button button-lime" disabled={Boolean(pending)} onClick={() => void book(plan.id)}>{pending === plan.id ? "Weiter zu Stripe …" : "Abo abschliessen"}</button>
-      </article>)}</div> : <p>Aktuell ist kein Tarif online buchbar. Bitte versuche es später erneut.</p>}
-      <p className="fine-print">Die Zahlung läuft über Stripe. Das Abo verlängert sich monatlich; Rewards gibt es nur für bestätigte Trainings. Dein Guthaben wird automatisch von der nächsten Monatsrechnung abgezogen, höchstens bis zum Rechnungsbetrag; der Rest bleibt für den Folgemonat stehen.</p>
+        <button className="button button-lime" disabled={Boolean(pending)} aria-pressed={chosen?.id === plan.id} onClick={() => setChosen(plan)}>{chosen?.id === plan.id ? "Ausgewählt" : "Abo auswählen"}</button>
+      </article>)}</div>
+        {chosen && <form className="membership-consent" ref={consent} onSubmit={event => { event.preventDefault(); void book(chosen.id); }}>
+          <h4>{chosen.name} für {formatMoney(Number(chosen.price), chosen.currency)} pro Monat</h4>
+          <p className="fine-print">Verlängert sich jeden Monat, bis du kündigst. Kündigen kannst du jederzeit auf das Ende des bezahlten Monats.</p>
+          <fieldset><legend>Dein Alter</legend>
+            <label><input type="radio" name="age" required checked={age === "adult"} onChange={() => setAge("adult")} /><span>Ich bin mindestens 18 Jahre alt.</span></label>
+            <label><input type="radio" name="age" required checked={age === "guardian_consent"} onChange={() => setAge("guardian_consent")} /><span>Ich bin {MINIMUM_AGE} oder 17 und habe die Zustimmung meiner Eltern oder meiner gesetzlichen Vertretung.</span></label>
+          </fieldset>
+          <label><input type="checkbox" name="terms" required checked={terms} onChange={event => setTerms(event.target.checked)} /><span>Ich akzeptiere die <a href="/agb" target="_blank" rel="noopener">AGB</a> und habe den <a href="/privacy" target="_blank" rel="noopener">Datenschutzhinweis</a> gelesen.</span></label>
+          <button className="button button-lime" disabled={Boolean(pending) || !age || !terms}>{pending ? "Weiter zu Stripe …" : "Weiter zur Zahlung"}</button>
+          {(!age || !terms) && <p className="fine-print">{!age && !terms ? "Gib dein Alter an und akzeptiere die AGB." : !age ? "Gib dein Alter an." : "Akzeptiere die AGB."}</p>}
+        </form>}</> : <p>Aktuell ist kein Tarif online buchbar. Bitte versuche es später erneut.</p>}
+      <p className="fine-print">Die Zahlung läuft über Stripe. Das Abo verlängert sich monatlich; Rewards gibt es nur für bestätigte Trainings. Dein Guthaben wird automatisch von der nächsten Monatsrechnung abgezogen, höchstens bis zum Rechnungsbetrag; der Rest bleibt für den Folgemonat stehen. Endet dein Abo, bleibt es noch {BALANCE_VALID_MONTHS} Monate gültig.</p>
     </div>}
   </section>;
 }

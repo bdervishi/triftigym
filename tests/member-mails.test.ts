@@ -4,7 +4,7 @@ import { db, mockClient } from "./helpers/supabase-mock";
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabaseClient: () => mockClient() }));
 import { POST } from "@/app/api/cron/member-mails/route";
 import { parseSender } from "@/lib/mail";
-import { memberMailText, sendOpenMemberMails, type MemberMail } from "@/lib/member-mails";
+import { expireRewardBalances, memberMailText, sendOpenMemberMails, type MemberMail } from "@/lib/member-mails";
 
 const mail: MemberMail = { id: "7d0c6d53-0c1f-4c37-9a51-3f4f0b1f0a11", kind: "welcome", email: "mia@example.test", name: "Mia Muster", ends_at: null, plan: "Basic", price: 100, currency: "CHF", reward: 5, minutes: 45, renews_at: "2027-01-06T00:00:00Z" };
 const fetchMock = vi.fn();
@@ -22,6 +22,7 @@ describe("Member mails", () => {
     expect(memberMailText(mail, "https://gymora.example/").text).toMatch(/^Hallo Mia\n[\s\S]*45 Minuten[\s\S]*CHF\s5/);
     const cancelled = memberMailText({ ...mail, kind: "cancelled", ends_at: "2027-01-06T00:00:00Z" }, "https://gymora.example");
     expect(cancelled.text).toContain("Es endet am 6. Januar 2027.");
+    expect(cancelled.text).toContain("12 Monate gültig");
     expect(cancelled.text).toContain("https://gymora.example/member/profile#abo");
     expect(memberMailText({ ...mail, kind: "payment_failed", name: null }, "https://gymora.example").text).toMatch(/^Hallo\n/);
     for (const kind of ["welcome", "payment_failed", "cancelled", "ended"] as const) expect(memberMailText({ ...mail, kind }, "https://x.example").text).not.toMatch(/ß|undefined|null/);
@@ -68,6 +69,17 @@ describe("Member mails", () => {
     vi.stubEnv("CRON_SECRET", "0123456789abcdef");
     const call = (token: string) => POST(new Request("https://gymora.example/api/cron/member-mails", { method: "POST", headers: { authorization: `Bearer ${token}` } }));
     expect((await call("wrong")).status).toBe(401);
-    expect(await (await call("0123456789abcdef")).json()).toMatchObject({ sent: 1 });
+    expect(await (await call("0123456789abcdef")).json()).toMatchObject({ sent: 1, expired: 0 });
+  });
+
+  it("lets due balances lapse and copes with a missing migration", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.rpc.mockImplementation(async (...args: unknown[]) => ({ data: args[0] === "expire_reward_balances" ? 3 : null, error: null }));
+    expect(await expireRewardBalances(client())).toBe(3);
+    db.rpc.mockResolvedValue({ data: null, error: { code: "PGRST202" } });
+    expect(await expireRewardBalances(client())).toBe(0);
+    expect(console.error).not.toHaveBeenCalled();
+    db.rpc.mockRejectedValue(new Error("down"));
+    expect(await expireRewardBalances(client())).toBe(0);
   });
 });

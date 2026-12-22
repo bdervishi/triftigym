@@ -126,7 +126,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       <HealthExportCard />
       <StravaExportCard />
       <AccountDeleteCard />
-      <p className="ui-muted mx-legal-links"><a href="/privacy">Datenschutzhinweis</a> · <a href="/konto-loeschen">Konto löschen (Info)</a></p>
+      <p className="ui-muted mx-legal-links"><a href="/agb">AGB</a> · <a href="/privacy">Datenschutzhinweis</a> · <a href="/impressum">Impressum</a> · <a href="/konto-loeschen">Konto löschen (Info)</a></p>
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;
   } else if (!config) body = <EmptyState title="Dieser Bereich ist noch nicht verfügbar" />;
   else {

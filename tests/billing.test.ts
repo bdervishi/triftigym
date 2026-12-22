@@ -6,10 +6,12 @@ const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn(), taxList: 
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
 vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create } }, prices: { retrieve: stripe.retrieve }, taxRates: { list: stripe.taxList, create: stripe.taxCreate } }) }));
 import { resetSwissVatRateCache } from "@/lib/camera/vat-stripe";
+import { TERMS_VERSION } from "@/lib/legal";
 import { POST as checkout } from "@/app/api/billing/checkout/route";
 import { POST as link } from "@/app/api/admin/plans/stripe-link/route";
 
 const planId = "a0bce1a3-8080-4d6a-a6d0-f45ff642a780";
+const order = { planId, termsVersion: TERMS_VERSION, age: "adult" };
 const monthly = { active: true, type: "recurring", currency: "chf", unit_amount: 15000, recurring: { interval: "month", interval_count: 1 } };
 const post = (path: string, body: unknown, origin = "https://gymora.example") => new Request(`https://gymora.example${path}`, { method: "POST", headers: { origin }, body: JSON.stringify(body) });
 
@@ -37,45 +39,56 @@ describe("Stripe price verification", () => {
 describe("Membership checkout", () => {
   it("refuses to start without the public app address or Stripe key", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
-    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(503);
+    expect((await checkout(post("/api/billing/checkout", order))).status).toBe(503);
     expect(stripe.create).not.toHaveBeenCalled();
   });
   it("rejects cross-origin requests and anonymous users", async () => {
-    expect((await checkout(post("/api/billing/checkout", { planId }, "https://evil.example"))).status).toBe(403);
+    expect((await checkout(post("/api/billing/checkout", order, "https://evil.example"))).status).toBe(403);
     db.user = null;
-    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(401);
+    expect((await checkout(post("/api/billing/checkout", order))).status).toBe(401);
+  });
+  it("needs the current terms and an age statement", async () => {
+    db.tables.memberships = { data: [], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+    for (const body of [{ planId }, { ...order, age: undefined }, { ...order, age: "child" }, { ...order, termsVersion: "2020-01-01" }]) {
+      expect((await checkout(post("/api/billing/checkout", body))).status).toBe(400);
+    }
+    expect(stripe.create).not.toHaveBeenCalled();
+    stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/1" });
+    expect((await checkout(post("/api/billing/checkout", { ...order, age: "guardian_consent" }))).status).toBe(200);
+    expect(stripe.create.mock.calls[0][0].metadata).toMatchObject({ terms_version: TERMS_VERSION, age_statement: "guardian_consent" });
   });
   it("does not sell a second subscription to a member with a current membership", async () => {
     db.tables.memberships = { data: [{ id: "m-1" }], error: null };
     db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
-    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(409);
+    expect((await checkout(post("/api/billing/checkout", order))).status).toBe(409);
     expect(stripe.create).not.toHaveBeenCalled();
   });
   it("does not offer plans without a Stripe price", async () => {
     db.tables.memberships = { data: [], error: null };
     db.tables.membership_plans = { data: { stripe_price_id: null }, error: null };
-    expect((await checkout(post("/api/billing/checkout", { planId }))).status).toBe(409);
+    expect((await checkout(post("/api/billing/checkout", order))).status).toBe(409);
   });
   it("creates a subscription checkout carrying user and plan for the webhook", async () => {
     db.tables.memberships = { data: [], error: null };
     db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
     stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/1" });
-    const response = await checkout(post("/api/billing/checkout", { planId }));
+    const response = await checkout(post("/api/billing/checkout", order));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ url: "https://checkout.stripe.test/s/1" });
     const session = stripe.create.mock.calls[0][0];
-    expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1" }, default_tax_rates: ["txr_incl"] } });
+    expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1", terms_version: TERMS_VERSION, age_statement: "adult" }, default_tax_rates: ["txr_incl"] } });
   });
   it("treats the plan price as including Swiss VAT, never the rate added on top for camera packages", async () => {
     vi.stubEnv("STRIPE_CAMERA_TAX_RATE_ID", "txr_exclusive");
     db.tables.memberships = { data: [], error: null };
     db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
     stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/1" });
-    await checkout(post("/api/billing/checkout", { planId }));
+    await checkout(post("/api/billing/checkout", order));
     expect(stripe.taxList).toHaveBeenCalledWith(expect.objectContaining({ inclusive: true }));
     expect(stripe.taxCreate).toHaveBeenCalledWith(expect.objectContaining({ inclusive: true, percentage: 8.1, country: "CH" }));
     vi.stubEnv("STRIPE_CAMERA_TAX_MODE", "none");
-    await checkout(post("/api/billing/checkout", { planId }));
+    await checkout(post("/api/billing/checkout", order));
     expect(stripe.create.mock.calls[0][0].subscription_data.default_tax_rates).toEqual(["txr_incl"]);
     expect(stripe.create.mock.calls[1][0].subscription_data.default_tax_rates).toBeUndefined();
   });

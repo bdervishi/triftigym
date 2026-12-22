@@ -1,8 +1,10 @@
-/** Result of the my_reward_wallet() database function (migration 0029). */
+/** Result of the my_reward_wallet() database function (migrations 0029 and 0034). */
 export type RewardWallet = {
   balances: Array<{ currency: string; amount: number | string }>;
   deductions: Array<{ id: string; amount: number | string; currency: string; status: "reserved" | "applied" | "returned"; created_at: string }>;
   membership: { renews_at: string | null; ends_at: string | null; price: number | string; currency: string } | null;
+  /** When an open balance lapses; only after the last subscription has ended. */
+  expires_at?: string | null;
 };
 
 export const walletBalance = (wallet: RewardWallet, currency: string) =>
