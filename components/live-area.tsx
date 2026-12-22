@@ -122,9 +122,9 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
     body = profile ? <div className="ui-grid-2">
       <Card title="Konto"><DefinitionList items={[{ label: "Name", value: String(profile.full_name || "—") }, { label: "E-Mail", value: String(profile.email || "—") }, { label: "Mitglied seit", value: formatDate(profile.created_at) }]} /></Card>
       <Card title="Profil bearbeiten">{presenting ? <p className="ui-note">In der Vorführung wird das Profil nicht gespeichert.</p> : <ProfileForm profile={profile} onSaved={refresh} />}</Card>
+      {!presenting && <MembershipPlans />}
       <HealthExportCard />
       <StravaExportCard />
-      {!presenting && <MembershipPlans />}
       <AccountDeleteCard />
       <p className="ui-muted mx-legal-links"><a href="/privacy">Datenschutzhinweis</a> · <a href="/konto-loeschen">Konto löschen (Info)</a></p>
     </div> : <EmptyState title="Profil nicht gefunden">Bitte melde dich erneut an.</EmptyState>;

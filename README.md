@@ -39,7 +39,7 @@ Checkout (inklusive Tarifwahl für Mitglieder) und signierte, idempotente Webhoo
 
 ### Abo verwalten (Stripe-Kundenportal)
 
-Mitglieder öffnen auf der Startseite über «Abo verwalten» das Stripe-Kundenportal (`POST /api/billing/portal`): kündigen, Kündigung zurücknehmen, Zahlungsmittel ändern und Rechnungen ansehen. Bei offener Zahlung heisst der Knopf «Zahlungsmittel aktualisieren». Einrichtung:
+Mitglieder öffnen im Profil über «Abo verwalten» das Stripe-Kundenportal (`POST /api/billing/portal`): kündigen, Kündigung zurücknehmen, Zahlungsmittel ändern und Rechnungen ansehen. Bei offener Zahlung heisst der Knopf «Zahlungsmittel aktualisieren». Der Knopf «Abo kündigen» öffnet direkt die Kündigung (`{"action":"cancel"}`); danach leitet Stripe von selbst zu Gymora zurück, während das Portal nur einen Link «Zurück» hat. Einrichtung:
 
 1. Migration `0027_member_billing_portal.sql` einspielen. Sie speichert das geplante Ende eines gekündigten Abos (`memberships.cancel_at`); die App zeigt dann «Gekündigt · endet am …». Test: `supabase/tests/member_billing_portal_rollback.sql` (meldet `member_billing_portal_rollback: ok`).
 2. In Stripe unter Einstellungen → Billing → Kundenportal die Standardkonfiguration speichern, im Test- und im Livemodus: Kündigung **zum Ende der Abrechnungsperiode** erlauben, Zahlungsmittel aktualisieren und Rechnungsverlauf einschalten, Tarifwechsel ausschalten (Tarife wechseln Mitglieder nicht selbst). Ohne gespeicherte Konfiguration lehnt Stripe das Portal ab und die App meldet «Abo-Verwaltung gerade nicht erreichbar».
