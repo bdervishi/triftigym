@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       const admin = createAdminSupabaseClient();
       const { data: existing, error: lookupError } = await db.from("profiles").select("id").ilike("email", parsed.data.email.replaceAll("%", "\\%").replaceAll("_", "\\_")).limit(1);
       if (lookupError) return NextResponse.json({ error: "Kontoprüfung fehlgeschlagen." }, { status: 503 });
-      if (existing?.length) return NextResponse.json({ error: "Für diese E-Mail-Adresse besteht bereits ein Konto." }, { status: 409 });
+      if (existing?.length) return NextResponse.json({ error: "Für diese E-Mail-Adresse besteht bereits ein Konto. Ist eine frühere Einladung abgelaufen, kann die Person auf der Anmeldeseite über «Passwort vergessen?» selbst einen neuen Link anfordern." }, { status: 409 });
       const appUrl = process.env.NEXT_PUBLIC_APP_URL;
       if (!appUrl) return NextResponse.json({ error: "Die öffentliche Anwendungsadresse fehlt." }, { status: 503 });
       const { data, error } = await admin.auth.admin.inviteUserByEmail(parsed.data.email, {

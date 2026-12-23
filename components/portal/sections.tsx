@@ -326,7 +326,7 @@ const admin: Record<string, SectionConfig> = {
   },
   payouts: { title: "Gym-Auszahlungen", description: "Monatliche Abrechnungen aller Partner-Gyms.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["table", "board", "cards"], sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }, { label: "Höchste Auszahlung", key: "amount", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Sie entstehen beim Abschliessen eines Monats." },
   fraud: {
-    title: "Prüffälle", description: "Auffällige Check-ins. Betroffene Rewards bleiben zurückgehalten, bis der Fall erledigt ist.",
+    title: "Prüffälle", description: "Auffällige Check-ins zum Nachsehen. Ein zweites Training am selben Tag ist kein Prüffall: Es zählt nur einmal.",
     fields: [
       { key: "type", label: "Auffälligkeit", kind: "strong", text: row => fraudTypeLabel(row.type) },
       { key: "member", label: "Mitglied", kind: "custom", text: memberLabel },

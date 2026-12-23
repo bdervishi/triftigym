@@ -86,7 +86,7 @@ export function AdminDashboard() {
       { label: "Check-ins · 30 Tage", value: formatNumber(data.checkins.length), hint: `${formatNumber(series.slice(-7).reduce((a, b) => a + b.value, 0))} in den letzten 7 Tagen`, trend: series.map(item => item.value) },
       { label: "Rewards freigegeben", value: formatMoney(released), hint: "letzte 30 Tage", tone: "good" },
       { label: "Partner-Gyms", value: formatNumber(approved), hint: reviewing ? `${reviewing} in Prüfung` : "alle geprüft" },
-      { label: "Offene Prüffälle", value: formatNumber(data.openFraud), hint: data.openFraud ? "Rewards zurückgehalten" : "alles unauffällig", tone: data.openFraud ? "alert" : "good" },
+      { label: "Offene Prüffälle", value: formatNumber(data.openFraud), hint: data.openFraud ? "bitte nachsehen" : "alles unauffällig", tone: data.openFraud ? "alert" : "good" },
     ]} />
     <div className="ui-grid-2-1">
       <Card title="Check-ins pro Tag" action={<span className="ui-muted">letzte 30 Tage</span>}>

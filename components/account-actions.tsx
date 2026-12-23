@@ -5,8 +5,9 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { isDemoMode } from "@/lib/demo/mode";
 export function AccountActions() {
   const [error, setError] = useState("");
+  // Only this device: signing out on the phone must not switch off the QR code on the reception tablet.
   async function signOut() {
-    try { const { error } = await createBrowserSupabaseClient().auth.signOut(); if (error) throw error; window.location.assign("/login"); }
+    try { const { error } = await createBrowserSupabaseClient().auth.signOut({ scope: "local" }); if (error) throw error; window.location.assign("/login"); }
     catch { setError("Abmelden fehlgeschlagen. Bitte erneut versuchen."); }
   }
   if (isDemoMode) return <Link href="/">Website ↗</Link>;

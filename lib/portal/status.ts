@@ -56,7 +56,7 @@ const auditActions: Record<string, string> = {
   "reward.cancelled": "Reward verfallen", "reward.redeemed": "Guthaben von Rechnung abgezogen", "reward.redemption_returned": "Guthaben zurückgebucht", "gym.onboarded": "Gym aufgenommen", "member.invited": "Mitglied eingeladen",
   "partner_application.reviewed": "Bewerbung bearbeitet", "partner_application.submitted": "Bewerbung eingegangen",
   "stripe.duplicate_subscription": "Doppeltes Stripe-Abo", "stripe.subscription_unmatched": "Stripe-Abo ohne Konto",
-  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert", "gym.photo_added": "Studio-Foto hinzugefügt", "gym.photo_removed": "Studio-Foto gelöscht", "camera_key.created": "Kamera-Schlüssel erstellt", "camera_key.revoked": "Kamera-Schlüssel gesperrt",
+  "partner.approved": "Partner freigegeben", "gym.status_changed": "Studio-Status geändert", "review.closed": "Prüffall erledigt", "gym.owner_assigned": "Studio-Inhaber zugewiesen", "gym.profile_updated": "Studio-Profil geändert", "gym.photo_added": "Studio-Foto hinzugefügt", "gym.photo_removed": "Studio-Foto gelöscht", "camera_key.created": "Kamera-Schlüssel erstellt", "camera_key.revoked": "Kamera-Schlüssel gesperrt",
   "payout.month_closed": "Studio-Abrechnung abgeschlossen", "payout.month_reopened": "Studio-Abrechnung zurückgenommen", "payout.paid": "Auszahlung überwiesen", "payout.paid_undone": "Überweisung zurückgenommen", "payout.settings_changed": "Studio-Vergütung geändert",
 };
 export function auditLabel(action: unknown) {
@@ -77,6 +77,7 @@ export function stripeEventLabel(type: unknown) {
 const fraudTypes: Record<string, string> = {
   impossible_travel: "Unmögliche Reisezeit", duplicate_device: "Gerät mehrfach genutzt", short_session_pattern: "Auffällig kurze Trainings",
   qr_reuse: "QR-Code wiederverwendet", gps_mismatch: "Standort passt nicht", flagged_checkout: "Checkout markiert",
+  duplicate_daily_reward: "Zweites Training am selben Tag", reward_review: "Reward zur Prüfung",
 };
 export function fraudTypeLabel(type: unknown) {
   const key = String(type ?? "");
