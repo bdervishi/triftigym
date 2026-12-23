@@ -230,6 +230,7 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .ui-skeleton span:first-child { height: 96px; }
 .ui-alert { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid #f1c9c7; background: var(--ui-alert-bg); color: #7e2525; margin-bottom: 16px; }
 .ui-alert p { margin: 0; font-size: 14px; }
+.ui-alert ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
 
 /* ---------- data view ---------- */
 .ui-dataview { display: grid; }
