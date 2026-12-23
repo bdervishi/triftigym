@@ -24,7 +24,7 @@ Vor dem Push Projektzuordnung prüfen. Niemals einen Reset oder das Entwicklungs
 
 - Admin → Gyms → Live-Daten: Gym-Wizard, atomare Speicherung mit Hauptstandort und Audit, Status „In Prüfung“.
 - Admin → Members → Live-Daten: Einladungs-Wizard. Benötigt `SUPABASE_SERVICE_ROLE_KEY` ausschliesslich serverseitig. Rückkehradresse `/auth/invite` in Supabase erlauben; E-Mail-Zustellung und vollständigen Einladungsablauf vor Freigabe testen.
-- Admin → Memberships → Live-Daten: Tarife erstellen/bearbeiten. Laufende Trainings behalten ihre gespeicherte Mindestdauer. Änderungen betreffen künftige Check-ins bestehender Mitglieder; Tarifdeaktivierung verhindert solche Check-ins. Verknüpfte Stripe-Preise nicht hier umstellen.
+- Admin → Memberships → Live-Daten: Tarife erstellen/bearbeiten. Laufende Trainings behalten ihre gespeicherte Mindestdauer. Änderungen betreffen künftige Check-ins bestehender Mitglieder; Tarifdeaktivierung stoppt nur neue Buchungen, bestehende Mitglieder checken weiter ein (Migration `0037_inactive_plans.sql`, Test `supabase/tests/inactive_plans_rollback.sql`). Verknüpfte Stripe-Preise nicht hier umstellen.
 - Mitglied → Profil: eigenen Namen und Kontosprache bearbeiten.
 - Admin → Memberships → Live-Daten: Tarif mit einem monatlichen Stripe-Preis verknüpfen (`price_…`). Der Preis wird bei Stripe geprüft (aktiv, monatlich, gleicher Betrag, gleiche Währung). Erst verknüpfte, aktive Tarife sind für Mitglieder buchbar; eine Verknüpfung wird hier nicht mehr geändert.
 - Mitglied → Home: Tarifwahl und Abo-Abschluss über Stripe Checkout. Die Mitgliedschaft wird erst durch den Stripe-Webhook aktiv. Ein zweites Abo bei laufender Mitgliedschaft wird abgewiesen.
