@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sendOpenPartnerMails } from "@/lib/partner-mails";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 const schema = z.object({ id: z.guid(), status: z.enum(["reviewing", "rejected", "accepted"]) });
 export async function PATCH(request: Request) {
@@ -15,6 +16,7 @@ export async function PATCH(request: Request) {
     if (parsed.data.status === "accepted") {
       const { data, error } = await supabase.rpc("approve_partner_application", { p_id: parsed.data.id });
       if (error) return NextResponse.json({ error: "Freigabe nicht möglich. Vollständige Selbstregistrierung und prüfbaren Status sicherstellen." }, { status: 409 });
+      await sendOpenPartnerMails();
       return NextResponse.json({ saved: true, gymId: data });
     }
     const { data, error } = await supabase.from("partner_applications").update({ status: parsed.data.status }).eq("id", parsed.data.id).neq("status", "accepted").select("id").single();

@@ -6,7 +6,7 @@ export function parseSender(value: string | undefined): { email: string; name?: 
 }
 
 /** Sends one plain-text e-mail through the Brevo REST API. False when it did not work; the reason is only logged. */
-export async function sendMail({ from, to, subject, text, idempotencyKey }: { from: string | undefined; to: string[]; subject: string; text: string; /** A UUID; Brevo refuses the same one again for a while. */ idempotencyKey?: string }) {
+export async function sendMail({ from, to, replyTo, subject, text, idempotencyKey }: { from: string | undefined; to: string[]; replyTo?: string; subject: string; text: string; /** A UUID; Brevo refuses the same one again for a while. */ idempotencyKey?: string }) {
   const key = process.env.BREVO_API_KEY;
   if (!key || !from || !to.length) return false;
   const sender = parseSender(from);
@@ -16,7 +16,7 @@ export async function sendMail({ from, to, subject, text, idempotencyKey }: { fr
       method: "POST",
       headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
       // No personal open tracking; Brevo ignores the field on accounts without this feature.
-      body: JSON.stringify({ sender, to: to.map(email => ({ email, contactPixelTrackingConsent: false })), subject, textContent: text, ...(idempotencyKey ? { headers: { idempotencyKey } } : {}) }),
+      body: JSON.stringify({ sender, to: to.map(email => ({ email, contactPixelTrackingConsent: false })), ...(replyTo ? { replyTo: { email: replyTo } } : {}), subject, textContent: text, ...(idempotencyKey ? { headers: { idempotencyKey } } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (response.ok) return true;
