@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 import { CalendarClock, Check, ClipboardCheck, Database, HardHat, MapPin, Phone } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
@@ -44,7 +45,7 @@ export function InstallerWorkspace() {
       await reload();
       return true;
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Speichern fehlgeschlagen.") });
       return false;
     } finally { setBusy(false); }
   }

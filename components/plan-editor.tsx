@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 /** With `embedded` the form starts open (e.g. inside a drawer); cancelling or saving calls `onClose`. */
 export function PlanEditor({ plan, onSaved, embedded = false, onClose }: { plan?: Record<string, unknown>; onSaved: () => void; embedded?: boolean; onClose?: () => void }) {
@@ -21,7 +22,7 @@ export function PlanEditor({ plan, onSaved, embedded = false, onClose }: { plan?
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setOpen(false); onSaved(); onClose?.();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Speicherung fehlgeschlagen."); }
+    } catch (error) { setMessage(errorText(error, "Speicherung fehlgeschlagen.")); }
     finally { setPending(false); }
   }}>
     {!embedded && <h3>{plan ? "Tarif bearbeiten" : "Neuer Tarif"}</h3>}

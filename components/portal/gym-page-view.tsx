@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, Navigation, Phone, QrCode } from "lucide-react";
@@ -22,7 +23,7 @@ export function GymPageView({ id }: { id: string }) {
     const controller = new AbortController();
     fetch(`/api/gyms/${encodeURIComponent(id)}`, { cache: "no-store", signal: controller.signal })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setGym(body.gym); })
-      .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Das Studio konnte nicht geladen werden."); });
+      .catch(failure => { if (failure.name !== "AbortError") setError(errorText(failure, "Das Studio konnte nicht geladen werden.")); });
     return () => controller.abort();
   }, [id, presenting]);
 

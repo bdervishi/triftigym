@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useEffect, useState } from "react";
 import { ReceiptText } from "lucide-react";
 import { Card } from "@/components/portal/ui";
@@ -20,7 +21,7 @@ export function WalletCard() {
     const controller = new AbortController();
     fetch("/api/billing/wallet", { signal: controller.signal, cache: "no-store" })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setWallet(body.wallet); })
-      .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Dein Guthaben konnte nicht geladen werden."); });
+      .catch(failure => { if (failure.name !== "AbortError") setError(errorText(failure, "Dein Guthaben konnte nicht geladen werden.")); });
     return () => controller.abort();
   }, [presenting]);
   if (error) return <p role="alert" className="ui-alert tone-alert">{error}</p>;

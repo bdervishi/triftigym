@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useEffect, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -31,7 +32,7 @@ export default function NewPasswordPage() {
       if (error || !data.user) throw new Error("Das Passwort konnte nicht gespeichert werden. Bitte versuche es erneut.");
       setMessage("Passwort gespeichert. Du wirst weitergeleitet …");
       window.location.assign(await portalPathFor(supabase, data.user.id));
-    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Das Passwort konnte nicht gespeichert werden."); setBusy(false); }
+    } catch (failure) { setMessage(errorText(failure, "Das Passwort konnte nicht gespeichert werden.")); setBusy(false); }
   }
   return <div className="marketing-site"><SiteHeader /><main className="editorial-section partner-form-section" style={{ minHeight: "calc(100vh - 88px)" }}>
     <div><p className="sport-kicker">KONTO.</p><h1 style={{ fontSize: "clamp(45px,6vw,80px)", letterSpacing: "-.065em", lineHeight: 1 }}>Neues<br />Passwort.</h1><p>Lege ein neues Passwort fest. Danach meldest du dich damit auf der Website und in der App an.</p></div>

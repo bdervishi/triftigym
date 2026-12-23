@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 
 type Action = "approve" | "reject" | "suspend" | "reactivate" | "review";
@@ -19,7 +20,7 @@ export function GymAdminActions({ id, status, hasOwner, onSaved }: { id: string;
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Die Änderung konnte nicht gespeichert werden.");
       setReasonFor(null); setReason(""); setEmail(""); onSaved();
-    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Die Änderung konnte nicht gespeichert werden."); }
+    } catch (failure) { setMessage(errorText(failure, "Die Änderung konnte nicht gespeichert werden.")); }
     finally { setPending(false); }
   }
   function act(action: Action) {

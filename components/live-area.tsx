@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Link2, Pencil, Plus, UserPlus } from "lucide-react";
@@ -46,7 +47,7 @@ function useSection(area: "member" | "gym" | "admin", section: string, reload: n
     setError("");
     fetch(`/api/portal?area=${area}&section=${encodeURIComponent(section)}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setResult(body); })
-      .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Daten konnten nicht geladen werden."); });
+      .catch(failure => { if (failure.name !== "AbortError") setError(errorText(failure, "Daten konnten nicht geladen werden.")); });
     return () => controller.abort();
   }, [area, section, reload, enabled, presenting]);
   return { result, error };

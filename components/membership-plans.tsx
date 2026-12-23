@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/format";
 import { BALANCE_VALID_MONTHS, MINIMUM_AGE, TERMS_VERSION } from "@/lib/legal";
@@ -63,7 +64,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Die Abo-Verwaltung konnte nicht geöffnet werden.");
       window.location.assign(body.url);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Die Abo-Verwaltung konnte nicht geöffnet werden."); setPending(""); }
+    } catch (failure) { setError(errorText(failure, "Die Abo-Verwaltung konnte nicht geöffnet werden.")); setPending(""); }
   }
   async function book(planId: string) {
     setPending(planId); setError("");
@@ -72,7 +73,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Der Bezahlvorgang konnte nicht gestartet werden.");
       window.location.assign(body.url);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Der Bezahlvorgang konnte nicht gestartet werden."); setPending(""); }
+    } catch (failure) { setError(errorText(failure, "Der Bezahlvorgang konnte nicht gestartet werden.")); setPending(""); }
   }
   return <section ref={card} className="portal-card membership-plans" id="abo" style={{ marginBottom: 24, scrollMarginTop: 88 }}>
     {returned === "success" && !membership && <p role="status" className="form-message">Danke! Die Zahlung ist bei Stripe eingegangen. Deine Mitgliedschaft wird aktiviert, sobald Stripe sie bestätigt – das dauert meist wenige Sekunden.</p>}

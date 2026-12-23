@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, ArrowRight, Building2, Camera, CreditCard, Flame, QrCode, ShieldAlert, Sparkles, Timer, UserPlus, WalletCards } from "lucide-react";
@@ -26,7 +27,7 @@ function useSummary<T>(area: "admin" | "gym" | "member", reload: number) {
     const controller = new AbortController();
     fetch(`/api/portal/summary?area=${area}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setLoaded({ presenting, data: body, at: new Date() }); setError(""); })
-      .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Übersicht konnte nicht geladen werden."); });
+      .catch(failure => { if (failure.name !== "AbortError") setError(errorText(failure, "Übersicht konnte nicht geladen werden.")); });
     return () => controller.abort();
   }, [area, reload, presenting]);
   const current = loaded?.presenting === presenting ? loaded : null;

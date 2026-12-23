@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 import { gymOnboardingSchema, memberOnboardingSchema } from "@/lib/schemas/onboarding";
 
@@ -26,7 +27,7 @@ export function OnboardingWizard({ kind, onSaved, embedded = false, onClose }: {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setMessage(data.message); setDone(true); onSaved();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Speicherung konnte nicht bestätigt werden."); }
+    } catch (error) { setMessage(errorText(error, "Speicherung konnte nicht bestätigt werden.")); }
     finally { setBusy(false); }
   }
   const input = (key: keyof typeof fields, label: string, type = "text") => <label key={key}>{label}<input type={type} value={fields[key]} required={key !== "description"} maxLength={key === "description" ? 2000 : key === "email" ? 254 : 200} onChange={event => setFields(value => ({ ...value, [key]: event.target.value }))} /></label>;

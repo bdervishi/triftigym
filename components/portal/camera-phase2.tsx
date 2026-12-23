@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, ImagePlus, Minus, PenLine, Plus, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/portal/ui";
@@ -77,7 +78,7 @@ export function OrderPhotos({ orderId, presenting, allowUpload = true, title = "
       setEditable(Boolean(body.editable));
     } catch (failure) {
       setPhotos([]);
-      setMessage(failure instanceof Error ? failure.message : "Fotos konnten nicht geladen werden.");
+      setMessage(errorText(failure, "Fotos konnten nicht geladen werden."));
     }
   }, [orderId, presenting]);
   useEffect(() => { void load(); }, [load]);
@@ -90,13 +91,13 @@ export function OrderPhotos({ orderId, presenting, allowUpload = true, title = "
       await uploadOrderPhotos(orderId, files.slice(0, room));
       if (files.length > room) setMessage(ERROR_TEXT.photo_limit);
     } catch (failure) {
-      setMessage(failure instanceof Error ? failure.message : ERROR_TEXT.photo_upload_failed);
+      setMessage(errorText(failure, ERROR_TEXT.photo_upload_failed));
     } finally { setBusy(false); await load(); }
   }
   async function remove(photo: OrderPhoto) {
     if (!window.confirm("Foto löschen?")) return;
     setBusy(true); setMessage("");
-    try { await photoCall({ action: "delete", photo_id: photo.id }); } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Löschen fehlgeschlagen."); }
+    try { await photoCall({ action: "delete", photo_id: photo.id }); } catch (failure) { setMessage(errorText(failure, "Löschen fehlgeschlagen.")); }
     finally { setBusy(false); await load(); }
   }
 

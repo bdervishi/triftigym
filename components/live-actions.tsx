@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useEffect, useState, type FormEvent } from "react";
 import { checkoutResultMessage } from "@/lib/domain/checkin-messages";
 import { TRAINING_FINISHED_EVENT } from "@/lib/native/run-health-sync";
@@ -15,7 +16,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Record<string, unkn
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget); setPending(true);
     try { await send("/api/profile", "PATCH", { fullName: form.get("fullName"), locale: form.get("locale") }); setMessage("Profil gespeichert."); onSaved(); }
-    catch (failure) { setMessage(failure instanceof Error ? failure.message : "Speichern fehlgeschlagen."); } finally { setPending(false); }
+    catch (failure) { setMessage(errorText(failure, "Speichern fehlgeschlagen.")); } finally { setPending(false); }
   }
   return <form className="partner-form" onSubmit={save}><label>Name<input name="fullName" required minLength={2} maxLength={120} defaultValue={String(profile.full_name ?? "")} /></label><label>Kontosprache<select name="locale" defaultValue={String(profile.locale ?? "de")}><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option></select></label><p className="fine-print">Gymora ist vorerst nur auf Deutsch verfügbar. Deine Wahl wird gespeichert und gilt, sobald weitere Sprachen dazukommen.</p><button className="button button-lime" disabled={pending}>Änderungen speichern</button>{message && <p role="status">{message}</p>}</form>;
 }
@@ -25,7 +26,7 @@ export function ReviewApplication({ id, onSaved }: { id: string; onSaved: () => 
   async function change(status: "reviewing" | "rejected" | "accepted") {
     setPending(true); setMessage("");
     try { await send("/api/partner-review", "PATCH", { id, status }); onSaved(); }
-    catch (failure) { setMessage(failure instanceof Error ? failure.message : "Änderung fehlgeschlagen."); } finally { setPending(false); }
+    catch (failure) { setMessage(errorText(failure, "Änderung fehlgeschlagen.")); } finally { setPending(false); }
   }
   return <div className="ui-actions"><button className="ui-btn ui-btn-primary" disabled={pending} onClick={() => { if (window.confirm("Partner nach abgeschlossener Prüfung freigeben? Das Gym wird öffentlich und erhält Betreiberzugang. Konditionen und Verifikation müssen separat geklärt sein.")) void change("accepted"); }}>Freigeben</button><button className="ui-btn ui-btn-ghost" disabled={pending} onClick={() => change("reviewing")}>In Prüfung nehmen</button><button className="ui-btn ui-btn-danger" disabled={pending} onClick={() => change("rejected")}>Ablehnen</button>{message && <span role="alert" className="ui-error-text">{message}</span>}</div>;
 }
@@ -57,7 +58,7 @@ export function TrainingActions({ openCheckinId, loading = false, onSaved }: { o
       if (openCheckinId) { setMessage(checkoutResultMessage(await send("/api/checkins/complete", "POST", { checkinId: openCheckinId, qrToken: token }))); window.dispatchEvent(new Event(TRAINING_FINISHED_EVENT)); }
       else { const data = await send("/api/checkins", "POST", { qrToken: token, idempotencyKey: key }); setMessage(`Check-in bei ${data.gym.name} erfasst. Scanne beim Gehen den QR-Code erneut, um dein Training zu beenden.`); }
       setToken(""); setFromQr(false); setKey(crypto.randomUUID()); onSaved();
-    } catch (failure) { setMessage(failure instanceof Error ? failure.message : checkout ? "Checkout fehlgeschlagen." : "Check-in fehlgeschlagen."); }
+    } catch (failure) { setMessage(errorText(failure, checkout ? "Checkout fehlgeschlagen." : "Check-in fehlgeschlagen.")); }
     finally { setPending(false); }
   }
   return <form className="partner-form" onSubmit={submit} style={{ marginBottom: 24 }}>

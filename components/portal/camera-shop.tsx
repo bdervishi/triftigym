@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Cctv, Check, CreditCard, Database, EyeOff, Lock, MonitorPlay, ShieldCheck, SquareDashedMousePointer, Wrench } from "lucide-react";
@@ -85,13 +86,13 @@ export function CameraShop() {
       setForm(null);
       let photoNote = "";
       if (files.length && created.order_id) {
-        try { await uploadOrderPhotos(created.order_id, files); } catch (failure) { photoNote = ` ${failure instanceof Error ? failure.message : ERROR_TEXT.photo_upload_failed} Du kannst die Fotos unten in der Anfrage nochmals hinzufügen.`; }
+        try { await uploadOrderPhotos(created.order_id, files); } catch (failure) { photoNote = ` ${errorText(failure, ERROR_TEXT.photo_upload_failed)} Du kannst die Fotos unten in der Anfrage nochmals hinzufügen.`; }
       }
       setFiles([]);
       setFlash({ tone: photoNote ? "alert" : "good", text: `Danke! Die Anfrage ist bei Gymora eingegangen. Du siehst den Stand oben auf dieser Seite.${photoNote}` });
       await reload();
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Senden fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Senden fehlgeschlagen.") });
     } finally { setBusy(false); }
   }
 
@@ -104,7 +105,7 @@ export function CameraShop() {
       setFlash({ tone: "good", text: "Abnahme bestätigt. Das Kamera-Paket ist jetzt live." });
       await reload();
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Speichern fehlgeschlagen.") });
     } finally { setBusy(false); }
   }
 
@@ -117,7 +118,7 @@ export function CameraShop() {
       if (!response.ok || !result.url) throw new Error(ERROR_TEXT[result.error] ?? "Die Zahlung konnte nicht gestartet werden. Bitte erneut versuchen.");
       window.location.assign(result.url);
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Die Zahlung konnte nicht gestartet werden." });
+      setFlash({ tone: "alert", text: errorText(failure, "Die Zahlung konnte nicht gestartet werden.") });
       setBusy(false);
     }
   }
@@ -132,7 +133,7 @@ export function CameraShop() {
       setFlash({ tone: "good", text: decision === "accept" ? "Angebot angenommen. Gymora plant jetzt die Begehung." : decision === "decline" ? "Angebot abgelehnt." : "Anfrage zurückgezogen." });
       await reload();
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Speichern fehlgeschlagen.") });
     } finally { setBusy(false); }
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { Badge, Card, DefinitionList, EmptyState, Skeleton } from "@/components/portal/ui";
 import { GymPageEditor } from "@/components/portal/gym-page-editor";
@@ -49,7 +50,7 @@ function GymProfileCard({ gym, onSaved }: { gym: Gym; onSaved: () => void }) {
       if (!response.ok) throw new Error(body.error || "Das Profil konnte nicht gespeichert werden.");
       setMessage({ tone: "ok", text: "Gespeichert. Mitglieder sehen die Angaben ab sofort." });
       onSaved();
-    } catch (failure) { setMessage({ tone: "error", text: failure instanceof Error ? failure.message : "Das Profil konnte nicht gespeichert werden." }); }
+    } catch (failure) { setMessage({ tone: "error", text: errorText(failure, "Das Profil konnte nicht gespeichert werden.") }); }
     finally { setBusy(false); }
   }
   const title = <>{gym.name} <Badge tone={info.tone}>{info.label}</Badge></>;

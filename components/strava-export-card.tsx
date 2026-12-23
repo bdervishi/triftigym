@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 import { usePresentation } from "@/components/presentation-context";
@@ -88,7 +89,7 @@ export function StravaExportCard() {
 
   async function run(task: () => Promise<void>) {
     setBusy(true); setError(""); setMessage("");
-    try { await task(); } catch (failure) { setError(failure instanceof Error ? failure.message : "Das hat nicht geklappt."); } finally { setBusy(false); }
+    try { await task(); } catch (failure) { setError(errorText(failure, "Das hat nicht geklappt.")); } finally { setBusy(false); }
   }
 
   const connect = () => run(async () => {

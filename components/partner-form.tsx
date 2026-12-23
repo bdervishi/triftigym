@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
@@ -15,7 +16,7 @@ export function PartnerForm({ configured }: { configured: boolean }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Die Bewerbung konnte nicht gespeichert werden.");
       setReference(body.reference);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Bitte prüfe deine Verbindung und versuche es erneut."); }
+    } catch (failure) { setError(errorText(failure, "Bitte prüfe deine Verbindung und versuche es erneut.")); }
     finally { setPending(false); }
   }
   if (reference) return <div className="partner-form" role="status"><CheckCircle2 size={40} /><h3>Bewerbung eingegangen.</h3><p>Deine Angaben wurden gespeichert. Das Gymora-Team kann deine Bewerbung jetzt prüfen.</p><p>Referenz: <strong>{reference}</strong></p><Link className="button button-lime" href="/">Zur Startseite</Link></div>;

@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { Card, DefinitionList, Skeleton } from "@/components/portal/ui";
 import { formatDate, formatMoney, formatNumber } from "@/lib/portal/format";
@@ -17,7 +18,7 @@ async function send(body: Record<string, unknown>) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Das hat nicht geklappt.");
 }
-const reason = (failure: unknown) => failure instanceof Error ? failure.message : "Das hat nicht geklappt.";
+const reason = (failure: unknown) => errorText(failure, "Das hat nicht geklappt.");
 
 /** Monthly studio settlement: preview from Stripe and the visits, closing, and the two settings behind it. */
 export function PayoutsAdmin({ onSaved }: { onSaved: () => void }) {

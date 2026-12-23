@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Plus } from "lucide-react";
 import { Card } from "@/components/portal/ui";
@@ -20,7 +21,7 @@ export function WorkerKeysCard({ gymId, gymName }: { gymId: string; gymName: str
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       setKeys(body.keys); setError("");
-    } catch (failure) { if ((failure as Error).name !== "AbortError") setError((failure as Error).message || "Schlüssel konnten nicht geladen werden."); }
+    } catch (failure) { if ((failure as Error).name !== "AbortError") setError(errorText(failure, "Schlüssel konnten nicht geladen werden.")); }
   }, [gymId]);
   useEffect(() => { const controller = new AbortController(); setKeys(null); setCreated(""); setConfirm(""); setError(""); void load(controller.signal); return () => controller.abort(); }, [load]);
   async function change(method: "POST" | "DELETE", payload: object) {
@@ -32,7 +33,7 @@ export function WorkerKeysCard({ gymId, gymName }: { gymId: string; gymName: str
       if (body.created) { setCreated(body.created.key); setCopied(false); }
       setConfirm("");
       await load();
-    } catch (failure) { setError((failure as Error).message || "Das hat nicht geklappt."); }
+    } catch (failure) { setError(errorText(failure, "Das hat nicht geklappt.")); }
     finally { setBusy(false); }
   }
   return <Card title="Kamera-Schlüssel" className="wk-card" action={<button type="button" className="ui-btn ui-btn-ghost" disabled={busy || !keys} onClick={() => void change("POST", { gym_id: gymId })}><Plus size={15} /> Schlüssel erstellen</button>}>
