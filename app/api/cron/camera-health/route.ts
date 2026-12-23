@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { cronAuthorised as authorised } from "@/lib/cron-auth";
+import { refuseCron } from "@/lib/cron-auth";
 import { sendMail } from "@/lib/mail";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
-// Camera health check, called every 15 minutes by .github/workflows/camera-health.yml with
-// "Authorization: Bearer $CRON_SECRET". Opens an alert for every enabled camera that has not reported for
+// Camera health check, called every 5 minutes by the database timer (migration 0036), and as a fallback by
+// .github/workflows/camera-health.yml with "Authorization: Bearer $CRON_SECRET". Opens an alert for every enabled camera that has not reported for
 // 30 minutes, resolves alerts of cameras that are back, and e-mails the studio owners once per new alert
 // through the Brevo REST API when BREVO_API_KEY and CAMERA_ALERT_FROM are set. Without them the alerts
 // only show in the portal (/gym/kameras and /admin/kamera-auftraege).
@@ -24,12 +24,13 @@ async function sendAlertMail(alert: Pending, appUrl: string | undefined) {
     ...(link ? [``, `Details: ${link}`] : []),
     ``, `Gymora`,
   ].join("\n");
-  return sendMail({ from: process.env.CAMERA_ALERT_FROM, to: alert.emails, subject: `Kamera offline: ${alert.camera_name} (${alert.gym_name})`, text });
+  // The key keeps Brevo from sending twice when the database timer and the GitHub job run at the same moment.
+  return sendMail({ idempotencyKey: alert.alert_id, from: process.env.CAMERA_ALERT_FROM, to: alert.emails, subject: `Kamera offline: ${alert.camera_name} (${alert.gym_name})`, text });
 }
 
 async function run(request: Request) {
-  if (!process.env.CRON_SECRET) return NextResponse.json({ error: "cron_not_configured" }, { status: 503 });
-  if (!authorised(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const refused = await refuseCron(request, "camera-health", createAdminSupabaseClient);
+  if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
   try {
     const supabase = createAdminSupabaseClient();
     const { data, error } = await supabase.rpc("sync_camera_alerts", { p_minutes: OFFLINE_MINUTES });

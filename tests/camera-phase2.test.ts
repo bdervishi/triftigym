@@ -351,6 +351,22 @@ describe("camera health cron", () => {
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
+  it("accepts the database timer once per code, without CRON_SECRET", async () => {
+    const code = "ab".repeat(24);
+    const timer = (value: string) => CRON(new Request(`${origin}/api/cron/camera-health`, { method: "POST", headers: { "x-gymora-timer": value } }));
+    rpcByName({ claim_app_timer_call: { data: true, error: null }, sync_camera_alerts: { data: { resolved: 0, opened: 0, pending: [] }, error: null } });
+    expect((await timer(code)).status).toBe(200);
+    expect(db.rpc).toHaveBeenCalledWith("claim_app_timer_call", { p_job: "camera-health", p_code: code });
+    for (const answer of [{ data: false, error: null }, { data: null, error: { code: "PGRST202" } }]) {
+      db.rpc.mockClear(); rpcByName({ claim_app_timer_call: answer });
+      expect((await timer(code)).status).toBe(401);
+      expect(db.rpc).not.toHaveBeenCalledWith("sync_camera_alerts", expect.anything());
+    }
+    db.rpc.mockClear();
+    expect((await timer("nonsense")).status).toBe(401);
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
   it("marks alerts as portal-only when no e-mail is configured", async () => {
     vi.stubEnv("CRON_SECRET", secret);
     vi.stubEnv("BREVO_API_KEY", "");
