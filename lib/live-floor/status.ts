@@ -55,6 +55,15 @@ export function lightCounts(devices: LightInput[], now: number) {
   }, { green: 0, red: 0, yellow: 0, grey: 0 } as Record<Light, number>);
 }
 
+/** After this long without an answer from the server nobody knows whether a device is still free. */
+export const STALE_AFTER_MS = 30_000;
+
+/** Devices to show while the connection is down: the last values for a moment, then "Keine Kameradaten". */
+export function withoutConnection<T extends LightInput>(devices: T[], loadedAt: number | null, now: number): T[] {
+  if (loadedAt !== null && now - loadedAt < STALE_AFTER_MS) return devices;
+  return devices.map(device => device.occupancy === "offline" ? device : { ...device, occupancy: "offline" as const, occupied_since: null });
+}
+
 /** Suggested limit when a device is created: cardio sessions run longer than a strength station. */
 export function suggestedMaxMinutes(category: string): number | null {
   const value = category.toLowerCase();

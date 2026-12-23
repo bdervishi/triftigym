@@ -18,22 +18,29 @@ const sum = (rows: Row[], path: string) => rows.reduce((total, row) => total + (
 
 function useSummary<T>(area: "admin" | "gym" | "member", reload: number) {
   const presenting = usePresentation();
-  const [data, setData] = useState<T | null>(null);
+  // Sample data and real data are kept apart: a failed request must never leave the sample figures on screen.
+  const [loaded, setLoaded] = useState<{ presenting: boolean; data: T; at: Date } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (presenting) { setError(""); setData(demoSummary(area) as T); return; }
+    if (presenting) { setError(""); setLoaded({ presenting, data: demoSummary(area) as T, at: new Date() }); return; }
     const controller = new AbortController();
-    setError("");
     fetch(`/api/portal/summary?area=${area}`, { signal: controller.signal, cache: "no-store" })
-      .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setData(body); })
+      .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setLoaded({ presenting, data: body, at: new Date() }); setError(""); })
       .catch(failure => { if (failure.name !== "AbortError") setError(failure.message || "Übersicht konnte nicht geladen werden."); });
     return () => controller.abort();
   }, [area, reload, presenting]);
-  return { data, error };
+  const current = loaded?.presenting === presenting ? loaded : null;
+  return { data: current?.data ?? null, at: current?.at ?? null, error };
 }
 
 function Failure({ message, retry }: { message: string; retry: () => void }) {
   return <div role="alert" className="ui-alert tone-alert"><p>{message}</p><button className="ui-btn ui-btn-ghost" onClick={retry}>Erneut versuchen</button></div>;
+}
+
+/** A single failed refresh keeps the last figures and says how old they are. */
+function Outdated({ error, at, retry }: { error: string; at: Date | null; retry: () => void }) {
+  if (!error || !at) return null;
+  return <div role="status" className="ui-alert tone-alert"><p>Aktualisieren hat nicht geklappt. Stand von {formatTime(at.toISOString())} Uhr.</p><button className="ui-btn ui-btn-ghost" onClick={retry}>Erneut versuchen</button></div>;
 }
 
 function QuickLink({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
@@ -51,10 +58,10 @@ type AdminData = { gyms: Row[]; accountCount: number; memberCount: number; membe
 
 export function AdminDashboard() {
   const [reload, setReload] = useState(0);
-  const { data, error } = useSummary<AdminData>("admin", reload);
+  const { data, at, error } = useSummary<AdminData>("admin", reload);
   const today = new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
   const header = <PageHeader eyebrow={`Plattform · ${today}`} title="Übersicht" description="Wie sich Gymora gerade entwickelt: Mitglieder, Trainings, Rewards und offene Aufgaben." />;
-  if (error) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
+  if (error && !data) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
   if (!data) return <>{header}<Skeleton rows={6} /></>;
   const series = dailySeries(data.checkins.map(row => row.checked_in_at), 30);
   const active = data.memberships.filter(row => ["active", "trialing", "past_due"].includes(String(row.status)));
@@ -68,6 +75,7 @@ export function AdminDashboard() {
   const ranking = [...perGym.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: gymNames.get(id) ?? "Gym", value, sub: String(data.gyms.find(row => row.id === id)?.city ?? "") }));
   return <>
     {header}
+    <Outdated error={error} at={at} retry={() => setReload(value => value + 1)} />
     {Boolean(data.billingProblems?.length) && <div role="alert" className="ui-alert tone-alert"><div>
       <p><b>{data.billingProblems!.length === 1 ? "Ein Stripe-Abo wird belastet, gehört" : `${data.billingProblems!.length} Stripe-Abos werden belastet, gehören`} hier aber zu keiner Mitgliedschaft.</b> Bitte bei Stripe prüfen, kündigen und den Betrag zurückerstatten. Danach verschwindet der Hinweis von selbst.</p>
       <ul>{data.billingProblems!.map(row => <li key={String(row.subscription_id)}>{row.kind === "duplicate" ? "Zweites Abo" : "Abo ohne passendes Konto"}{row.name || row.email ? ` von ${[row.name, row.email].filter(Boolean).join(", ")}` : ""} · seit {formatDate(row.since)} · <a className="ui-link" href={`https://dashboard.stripe.com/subscriptions/${encodeURIComponent(String(row.subscription_id))}`} target="_blank" rel="noopener noreferrer">Bei Stripe öffnen</a></li>)}</ul>
@@ -111,12 +119,12 @@ type GymData = { gyms: Row[]; checkins: Row[]; payouts: Row[] };
 
 export function GymDashboard() {
   const [reload, setReload] = useState(0);
-  const { data, error } = useSummary<GymData>("gym", reload);
+  const { data, at, error } = useSummary<GymData>("gym", reload);
   useEffect(() => { const timer = window.setInterval(() => setReload(value => value + 1), 60_000); return () => window.clearInterval(timer); }, []);
   const names = data?.gyms.map(row => String(row.name)).join(", ");
   const header = <PageHeader eyebrow={new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })} title={names ? `Heute bei ${names}` : "Übersicht"} description="Besuche, laufende Trainings und Abrechnungen deines Studios. Aktualisiert sich jede Minute."
     actions={<Link href="/gym/qr" className="ui-btn ui-btn-primary"><QrCode size={16} />QR-Code anzeigen</Link>} />;
-  if (error) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
+  if (error && !data) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
   if (!data) return <>{header}<Skeleton rows={6} /></>;
   if (!data.gyms.length) return <>{header}<EmptyState icon={<Building2 />} title="Noch kein Gym zugeordnet">Sobald das Gymora-Team dein Gym freigibt, siehst du hier deine Besuche.</EmptyState></>;
   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
@@ -129,6 +137,7 @@ export function GymDashboard() {
   const next = data.payouts.find(row => ["pending", "available", "in_transit"].includes(String(row.status)));
   return <>
     {header}
+    <Outdated error={error} at={at} retry={() => setReload(value => value + 1)} />
     <KpiGrid items={[
       { label: "Heute eingecheckt", value: formatNumber(today.length), hint: `${formatNumber(series.at(-2)?.value ?? 0)} gestern`, tone: "accent" },
       { label: "Gerade im Training", value: formatNumber(live.length), hint: live.length ? "jetzt im Studio" : "niemand eingecheckt", tone: live.length ? "good" : "neutral" },
@@ -177,7 +186,7 @@ export function MemberHome() {
   const { data, error } = useSummary<MemberData>("member", reload);
   const [returning, setReturning] = useState(false);
   useEffect(() => { setReturning(new URLSearchParams(window.location.search).has("membership")); }, []);
-  if (error) return <Failure message={error} retry={() => setReload(value => value + 1)} />;
+  if (error && !data) return <Failure message={error} retry={() => setReload(value => value + 1)} />;
   if (!data) return <Skeleton rows={5} />;
   const first = data.name.split(" ")[0];
   const hour = new Date().getHours();

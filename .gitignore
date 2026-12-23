@@ -16,3 +16,7 @@ supabase/.temp/
 *.jks
 *.keystore
 android/keystore.properties
+
+# Python
+__pycache__/
+*.pyc

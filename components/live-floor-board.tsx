@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, ChevronRight, CircleHelp, Clock3, MonitorPlay, RefreshCw, ShieldCheck, Signal, SquareDashedMousePointer } from "lucide-react";
 import { forecastHint, type ForecastHour } from "@/lib/portal/usage";
-import { deviceLight, formatSince, type Light } from "@/lib/live-floor/status";
+import { deviceLight, formatSince, withoutConnection, type Light } from "@/lib/live-floor/status";
+import { timeoutSignal } from "@/lib/portal/timeout-signal";
 import { downloadWorkerConfig, isValidZone } from "@/lib/live-floor/zones";
 import { PoseCoach } from "@/components/pose-coach";
 import { Badge, KpiGrid, PageHeader } from "@/components/portal/ui";
@@ -53,21 +54,23 @@ export function LiveFloorBoard({ audience }: { audience: "admin" | "gym" | "memb
     // Leaving a presentation: drop its sample studio before the real data arrives.
     if (!isDemoMode) { setDevices([]); setGyms([]); setCameras([]); setDemoMode(false); setLoadState("loading"); }
     let active = true;
+    let loadedAt: number | null = null;
     const load = async () => {
       try {
         // The typical load per hour changes slowly: fetch it with the first request and then every 10 minutes.
         const withForecast = Date.now() - forecastLoadedAt.current > 600_000;
-        const response = await fetch(withForecast ? "/api/live-floor?forecast=1" : "/api/live-floor", { cache: "no-store" });
+        const response = await fetch(withForecast ? "/api/live-floor?forecast=1" : "/api/live-floor", { cache: "no-store", signal: timeoutSignal(10_000) });
         if (!response.ok) throw new Error("unavailable");
         const result = await response.json();
         if (!active) return;
+        loadedAt = Date.now();
         setDevices(result.devices ?? []); setConnected((result.devices ?? []).some((d: Device) => d.camera_online)); setGyms(result.gyms ?? []); setCameras(result.cameras ?? []); setDemoMode(false); setLoadState("loaded"); setUpdated(new Date());
         if (withForecast) { forecastLoadedAt.current = Date.now(); setForecast(result.forecast ?? {}); }
       } catch {
-        // Keep the last real values on screen; the local demo build falls back to its sample studio.
+        // Keep the last real values for a moment, then show them as unknown; the local demo build falls back to its sample studio.
         if (!active) return;
         setConnected(false);
-        if (isDemoMode) { setDemoMode(true); setLoadState("loaded"); } else setLoadState(state => state === "loaded" ? state : "failed");
+        if (isDemoMode) { setDemoMode(true); setLoadState("loaded"); } else { setDevices(shown => withoutConnection(shown, loadedAt, Date.now())); setLoadState(state => state === "loaded" ? state : "failed"); }
       }
     };
     void load(); const timer = window.setInterval(load, 5000);

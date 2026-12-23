@@ -974,6 +974,7 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .gym-qr-stage { display: grid; gap: 14px; justify-items: center; text-align: center; }
 .gym-qr-stage .gym-qr-head { text-align: left; }
 .gym-qr-timer { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; }
+.gym-qr-missing { max-width: 420px; margin: 40px 0; font-size: 18px; font-weight: 600; line-height: 1.5; }
 
 /* Member wallet: balance and deductions from the subscription invoice */
 .mx-wallet { margin-bottom: 16px; }

@@ -6,6 +6,7 @@ import { Expand, Minimize, ShieldCheck } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
 import { PageHeader } from "@/components/portal/ui";
 import { useLiveFloor, useNow } from "@/components/portal/use-live-floor";
+import { useWakeLock } from "@/components/portal/use-wake-lock";
 import { deviceLight, formatSince, lightCounts } from "@/lib/live-floor/status";
 
 const GYM_KEY = "gymora.display.gym";
@@ -17,11 +18,14 @@ export function EntranceDisplay({ audience }: { audience: "admin" | "gym" }) {
   const presenting = usePresentation();
   const { data, error, updated } = useLiveFloor({ presenting, intervalMs: presenting ? 0 : 5_000 });
   const now = useNow(5_000);
+  useWakeLock(!presenting);
   const [gymId, setGymId] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
+  // The server renders in another time zone: the clock appears once the browser has taken over.
+  const [mounted, setMounted] = useState(false);
   const screen = useRef<HTMLElement>(null);
 
-  useEffect(() => { try { setGymId(window.localStorage.getItem(GYM_KEY) ?? ""); } catch { /* storage blocked */ } }, []);
+  useEffect(() => { setMounted(true); try { setGymId(window.localStorage.getItem(GYM_KEY) ?? ""); } catch { /* storage blocked */ } }, []);
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === screen.current);
     document.addEventListener("fullscreenchange", sync);
@@ -63,7 +67,7 @@ export function EntranceDisplay({ audience }: { audience: "admin" | "gym" }) {
           <span className="light-yellow"><b>{counts.yellow}</b> bald frei</span>
         </div>
         <div className="tv-clock">
-          <b>{new Date(now).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</b>
+          <b>{mounted ? new Date(now).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) : "–:–"}</b>
           <button type="button" className="tv-fullscreen" onClick={() => void toggleFullscreen()}>{fullscreen ? <><Minimize size={16} /> Vollbild beenden</> : <><Expand size={16} /> Vollbild</>}</button>
         </div>
       </header>
