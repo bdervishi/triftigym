@@ -69,6 +69,10 @@ Gymora schickt vier kurze E-Mails: Willkommen (Abo aktiv), Zahlung fehlgeschlage
 
 Ein Datenbank-Trigger auf `memberships` merkt vor, was passiert ist; der Stripe-Webhook verschickt es direkt danach. Klappt das nicht, holt der Zeitgeber (alle 5 Minuten `/api/cron/member-mails`, siehe «Zeitgeber») es nach, höchstens fünf Versuche. Texte: `lib/member-mails.ts`.
 
+### E-Mails zu Studio-Bewerbungen
+
+Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email` (`lib/legal.ts`, derzeit info@gymora.ch) und eine Eingangsbestätigung an das Studio. Bei der Freigabe folgt eine dritte an das Studio mit den nächsten Schritten. Eine Ablehnung verschickt nichts. Einrichtung: Migration `0040_partner_mails.sql` (Test: `supabase/tests/partner_mails_rollback.sql`); Schlüssel und Absender sind dieselben wie bei den Mitglieder-Mails. Klappt der Versand nicht sofort, holt der Zeitgeber ihn nach. Texte: `lib/partner-mails.ts`.
+
 ## Studios verwalten
 
 Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollback.sql`, meldet `gym_management_rollback: ok`):

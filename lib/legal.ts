@@ -13,7 +13,7 @@ export const OPERATOR = {
   serverRegion: "Frankfurt, Deutschland",
 };
 
-export const PRIVACY_UPDATED = "22. Dezember 2026";
+export const PRIVACY_UPDATED = "23. Dezember 2026";
 export const operatorComplete = () => Boolean(OPERATOR.address && OPERATOR.email);
 
 /** Version of the member terms (/agb). Stored with every new subscription; change it with every new wording. */
