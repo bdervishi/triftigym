@@ -8,6 +8,8 @@ import argparse
 import os
 import time
 
+from occupancy import CUT_OFF, standing_point
+
 MIN_SCORE = 0.35  # same threshold as worker.py
 WEAK_SCORE = 0.12
 TURNS = {90: "ROTATE_90_CLOCKWISE", 180: "ROTATE_180", 270: "ROTATE_90_COUNTERCLOCKWISE"}
@@ -33,11 +35,11 @@ def verdict(people, turned, devices):
         if best >= WEAK_SCORE:
             return "weak", f"Eine Person ist nur unsicher erkannt ({best:.0%}, nötig sind {MIN_SCORE:.0%}). Mehr Licht machen und den ganzen Körper ins Bild nehmen."
         return "nobody", "Keine Person erkannt. Den ganzen Körper ins Bild nehmen, mehr Licht machen, weiter weg stehen."
-    hits = sorted({device["name"] for _, x, y in sure for device in devices if inside((x, y), device["polygon"])})
+    hits = sorted({device["name"] for _, x, y in sure for device in devices if inside(standing_point((x, 0, x, y), 1, 1), device["polygon"])})
     if hits:
         return "hit", "Person steht in der Zone: " + ", ".join(hits) + "."
-    if any(y >= 0.98 for _, _, y in sure):
-        return "cut", "Person erkannt, aber die Füsse sind unten abgeschnitten. Kamera höher stellen oder tiefer richten, danach die Zonen neu zeichnen."
+    if any(y >= CUT_OFF for _, _, y in sure):
+        return "cut", "Person erkannt, aber die Füsse sind unten abgeschnitten. Die Zone bis ganz an den unteren Bildrand ziehen, oder die Kamera höher stellen und die Zonen neu zeichnen."
     return "outside", "Person erkannt, aber die Füsse (roter Punkt) sind ausserhalb der Zonen. Die Zone auf den Boden um den roten Punkt zeichnen."
 
 
@@ -103,7 +105,8 @@ def main():
         color = (255, 160, 0) if score >= MIN_SCORE else (160, 160, 160)
         cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), color, line)
         cv2.putText(frame, f"{score:.0%}", (int(x1) + 6, max(24, int(y1) + 26)), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
-        cv2.circle(frame, (int((x1 + x2) / 2), min(height - 6, int(y2))), max(7, width // 120), (0, 0, 255), -1)
+        foot_x, foot_y = standing_point((x1, y1, x2, y2), width, height)
+        cv2.circle(frame, (int(foot_x * width), int(foot_y * height)), max(7, width // 120), (0, 0, 255), -1)
     cv2.imwrite(args.out, frame)
 
     print(f"\nBild {width}x{height}, {frames} Aufnahmen geprüft:")

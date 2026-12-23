@@ -14,7 +14,7 @@ The worker uses YOLOX person detection (ONNX Runtime) and Supervision ByteTrack 
    CAMERA_RTSP_URL="rtsp://camera-address/stream" python worker.py --snapshot kamera.jpg
    ```
 
-   Load `kamera.jpg` in the zone editor (it stays in the browser, nothing is uploaded), outline each device with the rectangle or polygon tool, give it a name, a category and optionally a maximum duration, and save. Outline the floor area where a person stands or sits while training: the worker counts a device as occupied when the feet of a person are inside its zone. Then download the **Worker-Konfiguration** of that camera (`gymora-zones-<camera>.json`). Keep RTSP credentials out of source files.
+   Load `kamera.jpg` in the zone editor (it stays in the browser, nothing is uploaded), outline each device with the rectangle or polygon tool, give it a name, a category and optionally a maximum duration, and save. Outline the floor area where a person stands or sits while training: the worker counts a device as occupied when the feet of a person are inside its zone. Where the lower picture edge cuts off the feet, draw the zone down to that edge. Then download the **Worker-Konfiguration** of that camera (`gymora-zones-<camera>.json`). Keep RTSP credentials out of source files.
 6. Run from this directory:
 
 ```sh

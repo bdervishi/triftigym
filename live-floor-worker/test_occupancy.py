@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest import mock
 
-from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
+from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot, standing_point
 
 DEVICE = "00000000-0000-4000-8000-000000000002"
 CAMERA = "00000000-0000-4000-8000-000000000001"
@@ -17,6 +17,16 @@ class Response:
     def __init__(self, status, text=""):
         self.status_code = status
         self.text = text
+
+
+class StandingPointTest(unittest.TestCase):
+    def test_bottom_centre_of_the_box(self):
+        self.assertEqual(standing_point((100, 50, 300, 360), 1000, 720), (0.2, 0.5))
+
+    def test_cut_off_feet_stay_inside_the_picture(self):
+        for bottom in (712, 720, 731):  # just before, at and beyond the lower edge
+            self.assertEqual(standing_point((100, 50, 300, bottom), 1000, 720), (0.2, 0.96))
+        self.assertEqual(standing_point((-300, 50, 100, 360), 1000, 720)[0], 0)
 
 
 class ZoneTrackerTest(unittest.TestCase):

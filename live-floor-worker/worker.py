@@ -16,7 +16,7 @@ import threading
 import time
 
 from models import POSE_MIN_VISIBILITY, MediaPipePose, ModelError, YoloxDetector, resolve_model
-from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot
+from occupancy import ConfigError, LatestFrameReader, Publisher, ZoneTracker, load_zones, save_snapshot, standing_point
 from pose import PoseSessions, person_in_zone
 
 
@@ -140,10 +140,10 @@ def main():
                 detections = tracker.update_with_detections(
                     sv.Detections(xyxy=boxes, confidence=scores, class_id=np.zeros(len(boxes), dtype=int))
                 )
-                foot_points = detections.get_anchors_coordinates(anchor=sv.Position.BOTTOM_CENTER)
+                feet = [standing_point(box, width, height) for box in detections.xyxy]
                 shapes = polygons[(width, height)]
                 present = {
-                    device_id: any(cv2.pointPolygonTest(shape, (float(x), float(y)), False) >= 0 for x, y in foot_points)
+                    device_id: any(cv2.pointPolygonTest(shape, (x * width, y * height), False) >= 0 for x, y in feet)
                     for device_id, shape in shapes.items()
                 }
             except Exception as error:  # a broken frame must not stop the worker

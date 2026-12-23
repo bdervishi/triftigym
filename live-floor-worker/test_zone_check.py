@@ -28,6 +28,11 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(self.code([(0.8, 0.2, 1.01)]), "cut")
         self.assertEqual(self.code([(0.2, 0.2, 0.8)], (90, 0.7)), "turned")
 
+    def test_cut_off_feet_count_in_a_zone_down_to_the_edge(self):
+        to_edge = [{"device_id": "b", "name": "Rudern", "polygon": [[0.1, 0.6], [0.4, 0.6], [0.4, 1], [0.1, 1]]}]
+        self.assertEqual(verdict([(0.8, 0.2, 1.01)], NOT_TURNED, to_edge)[0], "hit")
+        self.assertEqual(verdict([(0.8, 0.7, 1.01)], NOT_TURNED, to_edge)[0], "cut")
+
     def test_a_sure_person_wins_over_a_turned_picture(self):
         self.assertEqual(self.code([(0.4, 0.2, 0.8)], (90, 0.9)), "hit")
 

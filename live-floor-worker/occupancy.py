@@ -1,6 +1,7 @@
 """Building blocks of the Gymora Live Floor worker that do not need a camera or a model.
 
 * ``load_zones`` validates a downloaded worker configuration.
+* ``standing_point`` says which point of a detected person must lie in a zone.
 * ``ZoneTracker`` turns per-frame "person in zone" flags into stable device states.
 * ``Publisher`` sends the newest state in the background; network errors never stop the worker.
 * ``LatestFrameReader`` always hands out the newest camera frame and reconnects a dropped stream.
@@ -54,6 +55,20 @@ def load_zones(path):
             if len(point) != 2 or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in point):
                 raise ConfigError(f"Device {name}: polygon points must be normalised [x, y] values between 0 and 1.")
     return camera_id, devices
+
+
+CUT_OFF = 0.98  # a box that ends below this height of the picture has its feet outside the picture
+
+
+def standing_point(box, width, height):
+    """Normalized [x, y] of where a person stands: the bottom centre of the box.
+
+    When the lower picture edge cuts off the feet, the box ends at or beyond the edge and its bottom centre would lie
+    in no zone at all. Then a point just above the edge counts, so a zone drawn down to the edge still works.
+    """
+    x = min(max((float(box[0]) + float(box[2])) / 2 / width, 0.0), 1.0)
+    y = float(box[3]) / height
+    return x, (0.96 if y >= CUT_OFF else y)
 
 
 class ZoneTracker:

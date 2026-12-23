@@ -414,7 +414,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
         </div>
         <p className="zx-hint">
           {tool === "rect" ? "Ziehe ein Rechteck über die Standfläche des Geräts." : tool === "poly" ? "Klicke Punkt für Punkt um das Gerät. Ein Klick auf den ersten Punkt oder Enter schliesst die Zone." : canEdit ? "Zone anklicken zum Bearbeiten · Eckpunkte ziehen · Doppelklick auf einen Eckpunkt entfernt ihn · Kanten-Mitte ziehen fügt einen Punkt ein." : "Zone anklicken für Details."}
-          {" "}Gezählt wird, wo die Füsse einer Person stehen: markiere die Bodenfläche, auf der man beim Training steht oder sitzt.
+          {" "}Gezählt wird, wo die Füsse einer Person stehen: markiere die Bodenfläche, auf der man beim Training steht oder sitzt. Sind die Füsse unten abgeschnitten, ziehe die Zone bis an den Bildrand.
         </p>
       </section>
 
