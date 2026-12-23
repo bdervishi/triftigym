@@ -3,6 +3,8 @@ import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 import { gymOnboardingSchema, memberOnboardingSchema } from "@/lib/schemas/onboarding";
 
+const LABELS: Record<string, string> = { name: "Gym-Name", address: "Adresse", city: "Ort", postalCode: "Postleitzahl", description: "Beschreibung", fullName: "Name", email: "E-Mail-Adresse" };
+
 /** With `embedded` the form starts open (e.g. inside a drawer) and closing calls `onClose`. */
 export function OnboardingWizard({ kind, onSaved, embedded = false, onClose }: { kind: "gym" | "member"; onSaved: () => void; embedded?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(embedded);
@@ -16,7 +18,7 @@ export function OnboardingWizard({ kind, onSaved, embedded = false, onClose }: {
   const payload = kind === "gym" ? { requestId, name: fields.name, address: fields.address, city: fields.city, postalCode: fields.postalCode, description: fields.description } : { fullName: fields.fullName, email: fields.email };
   function validate() {
     const result = (kind === "gym" ? gymOnboardingSchema : memberOnboardingSchema).safeParse(payload);
-    if (!result.success) { setMessage(result.error.issues.map(issue => `${issue.path.join(".")}: ${issue.message}`).join(" · ")); return false; }
+    if (!result.success) { setMessage(`Bitte prüfen: ${[...new Set(result.error.issues.map(issue => LABELS[String(issue.path[0])] ?? "Angaben"))].join(", ")}.`); return false; }
     setMessage(""); return true;
   }
   async function save() {
@@ -36,7 +38,7 @@ export function OnboardingWizard({ kind, onSaved, embedded = false, onClose }: {
       <form className="partner-form" onSubmit={event => { event.preventDefault(); if (step === 1 && validate()) setStep(2); else if (step === 2) void save(); }}>
         <h3>{embedded ? "" : `${kind === "gym" ? "Gym aufnehmen" : "Mitglied einladen"} · `}{done ? "Ergebnis" : `Schritt ${step} von 2`}</h3>
         {!done && step === 1 && <>{kind === "gym" ? <>{input("name", "Gym-Name")}{input("address", "Strasse und Hausnummer")}{input("postalCode", "Postleitzahl")}{input("city", "Ort")}{input("description", "Beschreibung (optional)")}</> : <>{input("fullName", "Vor- und Nachname")}{input("email", "E-Mail-Adresse", "email")}</>}</>}
-        {!done && step === 2 && <><h4>Angaben prüfen</h4><dl>{Object.entries(payload).filter(([key]) => key !== "requestId").map(([key, value]) => <div key={key}><dt>{({ name: "Gym", address: "Adresse", city: "Ort", postalCode: "PLZ", description: "Beschreibung", fullName: "Name", email: "E-Mail" } as Record<string,string>)[key]}</dt><dd>{value || "—"}</dd></div>)}</dl>
+        {!done && step === 2 && <><h4>Angaben prüfen</h4><dl>{Object.entries(payload).filter(([key]) => key !== "requestId").map(([key, value]) => <div key={key}><dt>{LABELS[key]}</dt><dd>{value || "—"}</dd></div>)}</dl>
           <p>{kind === "gym" ? "Gym und Hauptstandort werden gemeinsam in Supabase gespeichert. Das Gym bleibt zunächst in Prüfung. Betreiberzugang und Freigabe erfolgen separat." : "Eine echte Einladungs-E-Mail wird versendet. Kein gemeinsames Passwort und keine automatische Abo-Buchung. Lade nur Personen ein, die dem zugestimmt haben."}</p></>}
         {message && <p role="status">{message}</p>}
         {!done && <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{step === 2 && <button type="button" className="button button-outline" disabled={busy} onClick={() => setStep(1)}>Zurück</button>}<button className="button button-lime" disabled={busy}>{busy ? "Wird verarbeitet …" : step === 1 ? "Weiter zur Prüfung" : kind === "gym" ? "Gym speichern" : "Einladung senden"}</button></div>}

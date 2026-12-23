@@ -21,14 +21,26 @@ export function ProfileForm({ profile, onSaved }: { profile: Record<string, unkn
   return <form className="partner-form" onSubmit={save}><label>Name<input name="fullName" required minLength={2} maxLength={120} defaultValue={String(profile.full_name ?? "")} /></label><label>Kontosprache<select name="locale" defaultValue={String(profile.locale ?? "de")}><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option></select></label><p className="fine-print">Gymora ist vorerst nur auf Deutsch verfügbar. Deine Wahl wird gespeichert und gilt, sobald weitere Sprachen dazukommen.</p><button className="button button-lime" disabled={pending}>Änderungen speichern</button>{message && <p role="status">{message}</p>}</form>;
 }
 
-export function ReviewApplication({ id, onSaved }: { id: string; onSaved: () => void }) {
+/** Closes a review case; the reward itself is not touched. */
+export function CloseReviewCase({ id, onSaved }: { id: string; onSaved: () => void }) {
+  const [pending, setPending] = useState(false); const [message, setMessage] = useState("");
+  async function close() {
+    setPending(true); setMessage("");
+    try { await send("/api/admin/review-cases", "PATCH", { id }); onSaved(); }
+    catch (failure) { setMessage(errorText(failure, "Der Fall konnte nicht geschlossen werden.")); setPending(false); }
+  }
+  return <div className="ui-actions"><button className="ui-btn ui-btn-primary" disabled={pending} onClick={() => void close()}>Als erledigt markieren</button>{message && <span role="alert" className="ui-error-text">{message}</span>}</div>;
+}
+
+export function ReviewApplication({ id, status = "new", onSaved }: { id: string; status?: string; onSaved: () => void }) {
   const [pending, setPending] = useState(false); const [message, setMessage] = useState("");
   async function change(status: "reviewing" | "rejected" | "accepted") {
     setPending(true); setMessage("");
     try { await send("/api/partner-review", "PATCH", { id, status }); onSaved(); }
     catch (failure) { setMessage(errorText(failure, "Änderung fehlgeschlagen.")); } finally { setPending(false); }
   }
-  return <div className="ui-actions"><button className="ui-btn ui-btn-primary" disabled={pending} onClick={() => { if (window.confirm("Partner nach abgeschlossener Prüfung freigeben? Das Gym wird öffentlich und erhält Betreiberzugang. Konditionen und Verifikation müssen separat geklärt sein.")) void change("accepted"); }}>Freigeben</button><button className="ui-btn ui-btn-ghost" disabled={pending} onClick={() => change("reviewing")}>In Prüfung nehmen</button><button className="ui-btn ui-btn-danger" disabled={pending} onClick={() => change("rejected")}>Ablehnen</button>{message && <span role="alert" className="ui-error-text">{message}</span>}</div>;
+  if (status === "rejected") return <div className="ui-actions"><span className="ui-muted">Abgelehnt.</span><button className="ui-btn ui-btn-ghost" disabled={pending} onClick={() => change("reviewing")}>Wieder in Prüfung nehmen</button>{message && <span role="alert" className="ui-error-text">{message}</span>}</div>;
+  return <div className="ui-actions"><button className="ui-btn ui-btn-primary" disabled={pending} onClick={() => { if (window.confirm("Partner nach abgeschlossener Prüfung freigeben? Das Gym wird öffentlich und erhält Betreiberzugang. Konditionen und Verifikation müssen separat geklärt sein.")) void change("accepted"); }}>Freigeben</button><button className="ui-btn ui-btn-ghost" disabled={pending} onClick={() => change("reviewing")}>In Prüfung nehmen</button><button className="ui-btn ui-btn-danger" disabled={pending} onClick={() => { if (window.confirm("Bewerbung ablehnen? Das Studio sieht den Status «Abgelehnt», bekommt aber keine E-Mail.")) void change("rejected"); }}>Ablehnen</button>{message && <span role="alert" className="ui-error-text">{message}</span>}</div>;
 }
 
 /** Check-in and checkout with the gym's QR code. With a running session the same scan ends it. */

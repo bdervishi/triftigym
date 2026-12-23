@@ -3,7 +3,7 @@ import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Link2, Pencil, Plus, UserPlus } from "lucide-react";
-import { ProfileForm, TrainingActions, ReviewApplication } from "@/components/live-actions";
+import { ProfileForm, TrainingActions, CloseReviewCase, ReviewApplication } from "@/components/live-actions";
 import { HealthExportCard } from "@/components/health-export-card";
 import { StravaExportCard } from "@/components/strava-export-card";
 import { AccountDeleteCard } from "@/components/account-delete-card";
@@ -136,9 +136,10 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
     body = <>
       {area === "admin" && section === "payouts" && !presenting && <PayoutsAdmin onSaved={refresh} />}
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
+      {config.kpis && result.limit !== undefined && result.rows.length >= result.limit && <p className="ui-muted">Die Kennzahlen zählen nur die neuesten {formatNumber(result.limit)} Einträge.</p>}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
       <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit} onOpen={area === "member" && section === "gyms" ? row => router.push(`/member/gyms/${row.id}`) : undefined}
-        rowActions={area === "admin" && section === "payouts" && !presenting ? (row, close) => ["pending", "paid"].includes(String(row.status)) ? <PayoutPaidAction id={String(row.id)} status={String(row.status)} amount={row.amount} currency={row.currency} paidAt={row.paid_at} onSaved={() => { close(); refresh(); }} /> : null : area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => ["accepted", "rejected"].includes(String(row.status)) ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : undefined} /></Card>
+        rowActions={area === "admin" && section === "payouts" && !presenting ? (row, close) => ["pending", "paid"].includes(String(row.status)) ? <PayoutPaidAction id={String(row.id)} status={String(row.status)} amount={row.amount} currency={row.currency} paidAt={row.paid_at} onSaved={() => { close(); refresh(); }} /> : null : area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => row.status === "accepted" ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} status={String(row.status)} onSaved={() => { close(); refresh(); }} /> : area === "admin" && section === "fraud" && !presenting ? (row, close) => ["open", "reviewing"].includes(String(row.status)) ? <CloseReviewCase id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : null : undefined} /></Card>
     </>;
   }
   return shell(<>{header}{top}{body}{wizardDrawer}</>);
