@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 /** Admin: link a plan to a monthly Stripe price. Only linked, active plans can be booked by members. */
@@ -17,7 +18,7 @@ export function StripePriceLink({ planId, priceId, onSaved }: { planId: string; 
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Verknüpfung fehlgeschlagen.");
       setValue(""); onSaved();
-    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Verknüpfung fehlgeschlagen."); }
+    } catch (failure) { setMessage(errorText(failure, "Verknüpfung fehlgeschlagen.")); }
     finally { setPending(false); }
   }
   return <form className="stripe-link" onSubmit={save} style={{ display: "grid", gap: 8, marginTop: 10 }}>

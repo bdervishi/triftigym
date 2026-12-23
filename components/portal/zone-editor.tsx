@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, Check, Download, FileText, ImagePlus, MousePointer2, Pentagon, Plus, RectangleHorizontal, Save, Trash2, Undo2, X } from "lucide-react";
@@ -258,7 +259,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
       setFlash({ tone: "good", text: presenting ? "Zonen gespeichert (Präsentation: nicht übertragen)" : `Zonen gespeichert · ${targets.length === 1 ? "1 Gerät" : `${targets.length} Geräte`}` });
       if (!presenting) await reload();
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Speichern fehlgeschlagen.") });
     } finally { setSaving(false); }
   }
   function discard(zone: Zone) {
@@ -276,7 +277,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
       setSelected(null);
       setFlash({ tone: "good", text: `„${zone.name}“ gelöscht.` });
       if (!presenting) await reload();
-    } catch (failure) { setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Löschen fehlgeschlagen." }); }
+    } catch (failure) { setFlash({ tone: "alert", text: errorText(failure, "Löschen fehlgeschlagen.") }); }
     finally { setSaving(false); }
   }
   async function cameraAction(action: "create" | "rename" | "delete") {
@@ -302,7 +303,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
         setFlash({ tone: "good", text: presenting ? "Präsentation: Kamera nicht gelöscht." : `Kamera „${activeCamera.name}“ gelöscht.` });
         if (!presenting) await reload();
       }
-    } catch (failure) { setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Aktion fehlgeschlagen." }); }
+    } catch (failure) { setFlash({ tone: "alert", text: errorText(failure, "Aktion fehlgeschlagen.") }); }
     finally { setSaving(false); }
   }
   async function loadImage(file: File | undefined) {
@@ -311,7 +312,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
       const next = await readImage(file);
       setImages(current => ({ ...current, [activeCamera.id]: next }));
       try { window.localStorage.setItem(IMAGE_KEY(activeCamera.id), JSON.stringify(next)); } catch { /* too large for storage: kept for this visit */ }
-    } catch (failure) { setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Bild konnte nicht geladen werden." }); }
+    } catch (failure) { setFlash({ tone: "alert", text: errorText(failure, "Bild konnte nicht geladen werden.") }); }
   }
   function removeImage() {
     if (!activeCamera) return;

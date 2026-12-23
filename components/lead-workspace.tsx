@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Target, CalendarDays } from "lucide-react";
 import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
@@ -92,7 +93,7 @@ function Workspace({ demo }: { demo: boolean }) {
       if (!selected) setTotal(v => v + 1);
       setSelected(saved); setForm(fieldsOf(saved)); setMessage(""); setCopied(false);
       setNotice(demo ? "In der Vorführung gespeichert – nur bis zum Neuladen." : markContacted ? "Kontaktaufnahme protokolliert." : "Lead gespeichert.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Speichern fehlgeschlagen."); } finally { setSaving(false); }
+    } catch (e) { setError(errorText(e, "Speichern fehlgeschlagen.")); } finally { setSaving(false); }
   }
   function generate() {
     setMessage(outreachDraft(form, channel, sender, partnerUrl, followUp)); setSubject(`Gymora × ${form.name} – Partnerschaft kennenlernen`); setCopied(false);

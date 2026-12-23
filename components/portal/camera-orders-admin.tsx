@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Cctv, ClipboardList, Database, HardHat, Inbox, Link2, Package, Plus, Save, Trash2, UserMinus } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
@@ -42,7 +43,7 @@ export function CameraOrdersAdmin() {
       await reload();
       return true;
     } catch (failure) {
-      setFlash({ tone: "alert", text: failure instanceof Error ? failure.message : "Speichern fehlgeschlagen." });
+      setFlash({ tone: "alert", text: errorText(failure, "Speichern fehlgeschlagen.") });
       return false;
     }
   }

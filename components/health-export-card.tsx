@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
 import { HeartPulse } from "lucide-react";
 import { usePresentation } from "@/components/presentation-context";
@@ -92,7 +93,7 @@ export function HealthExportCard() {
         if (action === "grant_consent" && native) await connect(live?.account);
       }
       setAgreed(false); setConfirmRevoke(false);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Speichern fehlgeschlagen."); }
+    } catch (failure) { setError(errorText(failure, "Speichern fehlgeschlagen.")); }
     finally { setBusy(false); }
   }
 

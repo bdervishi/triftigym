@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { Card, Skeleton } from "@/components/portal/ui";
@@ -35,7 +36,7 @@ export function GymPageEditor({ gymId, gymName }: { gymId: string; gymName: stri
   async function run(work: () => Promise<string>) {
     setBusy(true); setMessage(null);
     try { setMessage({ tone: "ok", text: await work() }); }
-    catch (failure) { setMessage({ tone: "error", text: failure instanceof Error ? failure.message : "Das hat nicht geklappt." }); }
+    catch (failure) { setMessage({ tone: "error", text: errorText(failure, "Das hat nicht geklappt.") }); }
     finally { setBusy(false); await load(); }
   }
   const add = (files: File[]) => run(async () => {
