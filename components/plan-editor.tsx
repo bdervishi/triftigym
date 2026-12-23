@@ -32,7 +32,7 @@ export function PlanEditor({ plan, onSaved, embedded = false, onClose }: { plan?
     {field("minutes", "Mindestaufenthalt in Minuten", plan?.minimum_session_minutes ?? 45, 1440, "1")}
     <label>Währung<select name="currency" defaultValue={String(plan?.currency || "CHF")}><option>CHF</option><option>EUR</option><option>USD</option></select></label>
     <label><input type="checkbox" name="active" defaultChecked={plan ? Boolean(plan.active) : true} /> Tarif aktiv</label>
-    <p>Maximal ein Geld-Reward pro Tag. Neue Regeln gelten für folgende Check-ins; laufende Trainings behalten ihre gespeicherte Mindestdauer. Deaktivieren verhindert auch neue Check-ins bestehender Mitglieder dieses Tarifs.</p>
+    <p>Maximal ein Geld-Reward pro Tag. Neue Regeln gelten für folgende Check-ins; laufende Trainings behalten ihre gespeicherte Mindestdauer. Deaktivieren stoppt nur neue Buchungen: Bestehende Mitglieder dieses Tarifs zahlen weiter und können weiter einchecken.</p>
     <p>Ein Tarif ohne Stripe-Verknüpfung ist noch nicht online buchbar. Änderungen an Stripe-Preisen benötigen einen separaten Abrechnungswechsel.</p>
     {message && <p role="alert">{message}</p>}
     <button className="button button-lime" disabled={pending}>{pending ? "Wird gespeichert …" : "Tarif speichern"}</button>

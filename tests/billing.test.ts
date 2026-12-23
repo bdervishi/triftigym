@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./helpers/supabase-mock";
 import { stripePriceFailure, stripePriceMismatch } from "@/lib/domain/billing";
 
-const stripe = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn(), taxList: vi.fn(), taxCreate: vi.fn() }));
+const stripe = vi.hoisted(() => ({ create: vi.fn(), list: vi.fn(), expire: vi.fn(), retrieve: vi.fn(), taxList: vi.fn(), taxCreate: vi.fn() }));
 vi.mock("@/lib/supabase/server", async () => (await import("./helpers/supabase-mock")).serverClientMock);
-vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create } }, prices: { retrieve: stripe.retrieve }, taxRates: { list: stripe.taxList, create: stripe.taxCreate } }) }));
+vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: stripe.create, expire: stripe.expire, list: (...args: unknown[]) => ({ autoPagingToArray: () => stripe.list(...args) }) } }, prices: { retrieve: stripe.retrieve }, taxRates: { list: stripe.taxList, create: stripe.taxCreate } }) }));
 import { resetSwissVatRateCache } from "@/lib/camera/vat-stripe";
 import { TERMS_VERSION } from "@/lib/legal";
 import { POST as checkout } from "@/app/api/billing/checkout/route";
@@ -16,7 +16,7 @@ const monthly = { active: true, type: "recurring", currency: "chf", unit_amount:
 const post = (path: string, body: unknown, origin = "https://gymora.example") => new Request(`https://gymora.example${path}`, { method: "POST", headers: { origin }, body: JSON.stringify(body) });
 
 beforeEach(() => {
-  db.reset(); stripe.create.mockReset(); stripe.retrieve.mockReset(); resetSwissVatRateCache();
+  db.reset(); stripe.create.mockReset(); stripe.expire.mockReset(); stripe.list.mockReset().mockResolvedValue([]); stripe.retrieve.mockReset(); resetSwissVatRateCache();
   stripe.taxList.mockReset().mockResolvedValue({ data: [] }); stripe.taxCreate.mockReset().mockResolvedValue({ id: "txr_incl" });
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://gymora.example/");
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_dummy");
@@ -59,7 +59,7 @@ describe("Membership checkout", () => {
     expect(stripe.create.mock.calls[0][0].metadata).toMatchObject({ terms_version: TERMS_VERSION, age_statement: "guardian_consent" });
   });
   it("does not sell a second subscription to a member with a current membership", async () => {
-    db.tables.memberships = { data: [{ id: "m-1" }], error: null };
+    db.tables.memberships = { data: [{ status: "past_due", stripe_customer_id: "cus_1", stripe_subscription_id: "sub_1" }], error: null };
     db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
     expect((await checkout(post("/api/billing/checkout", order))).status).toBe(409);
     expect(stripe.create).not.toHaveBeenCalled();
@@ -78,6 +78,41 @@ describe("Membership checkout", () => {
     expect(await response.json()).toEqual({ url: "https://checkout.stripe.test/s/1" });
     const session = stripe.create.mock.calls[0][0];
     expect(session).toMatchObject({ mode: "subscription", line_items: [{ price: "price_123456789", quantity: 1 }], success_url: "https://gymora.example/member?membership=success", subscription_data: { metadata: { plan_id: planId, user_id: "user-1", terms_version: TERMS_VERSION, age_statement: "adult" }, default_tax_rates: ["txr_incl"] } });
+  });
+  describe("two payment pages", () => {
+    const page = (id: string, status: string, more = {}) => ({ id, status, client_reference_id: "user-1", metadata: { plan_id: planId }, subscription: null, ...more });
+    beforeEach(() => {
+      db.tables.memberships = { data: [{ status: "cancelled", stripe_customer_id: "cus_old", stripe_subscription_id: "sub_old" }], error: null };
+      db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+      stripe.create.mockResolvedValue({ url: "https://checkout.stripe.test/s/2" });
+    });
+    it("closes the member's other open page, and nobody else's", async () => {
+      stripe.list.mockResolvedValue([page("cs_mine", "open"), page("cs_other", "open", { client_reference_id: "user-2" }), page("cs_camera", "open", { metadata: { kind: "camera_package" } }), page("cs_expired", "expired"), page("cs_past", "complete", { subscription: "sub_old" })]);
+      expect((await checkout(post("/api/billing/checkout", order))).status).toBe(200);
+      expect(stripe.expire.mock.calls).toEqual([["cs_mine"]]);
+      const inOneHour = Date.now() / 1000 + 3600;
+      expect(Math.abs(stripe.create.mock.calls[0][0].expires_at - inOneHour)).toBeLessThan(5);
+    });
+    it("does not sell again while a payment is still being confirmed", async () => {
+      stripe.list.mockResolvedValue([page("cs_paid", "complete", { subscription: "sub_new" })]);
+      const response = await checkout(post("/api/billing/checkout", order));
+      expect(response.status).toBe(409);
+      expect((await response.json()).error).toMatch(/schon eingegangen/);
+      expect(stripe.create).not.toHaveBeenCalled();
+    });
+    it("still sells when Stripe does not list the pages", async () => {
+      stripe.list.mockRejectedValue(new Error("no permission"));
+      expect((await checkout(post("/api/billing/checkout", order))).status).toBe(200);
+    });
+    it("keeps the Stripe customer of a returning member, unless Stripe no longer has it", async () => {
+      await checkout(post("/api/billing/checkout", order));
+      expect(stripe.create.mock.calls[0][0]).toMatchObject({ customer: "cus_old" });
+      expect(stripe.create.mock.calls[0][0].customer_email).toBeUndefined();
+      stripe.create.mockReset().mockRejectedValueOnce(Object.assign(new Error("gone"), { code: "resource_missing", param: "customer" })).mockResolvedValue({ url: "https://checkout.stripe.test/s/3" });
+      expect((await checkout(post("/api/billing/checkout", order))).status).toBe(200);
+      expect(stripe.create.mock.calls[1][0]).toMatchObject({ customer_email: "member@example.test" });
+      expect(stripe.create.mock.calls[1][0].customer).toBeUndefined();
+    });
   });
   it("treats the plan price as including Swiss VAT, never the rate added on top for camera packages", async () => {
     vi.stubEnv("STRIPE_CAMERA_TAX_RATE_ID", "txr_exclusive");

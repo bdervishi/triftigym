@@ -8,7 +8,7 @@ const isoDaysAgo = (days: number) => new Date(Date.now() - days * DAY).toISOStri
 
 async function adminSummary(db: Supabase) {
   const since = isoDaysAgo(30);
-  const [gyms, accounts, members, memberships, checkins, rewards, fraud, applications, audit] = await Promise.all([
+  const [gyms, accounts, members, memberships, checkins, rewards, fraud, applications, audit, billing] = await Promise.all([
     db.from("gyms").select("id,name,city,status").limit(2000),
     db.from("profiles").select("id", { count: "exact", head: true }),
     db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "member"),
@@ -18,10 +18,14 @@ async function adminSummary(db: Supabase) {
     db.from("fraud_events").select("id", { count: "exact", head: true }).in("status", ["open", "reviewing"]),
     db.from("partner_applications").select("id,gym_name,contact_name,city,status,created_at").in("status", ["new", "reviewing"]).order("created_at", { ascending: false }).limit(6),
     db.from("audit_logs").select("id,action,entity_type,created_at,profiles(full_name)").order("created_at", { ascending: false }).limit(8),
+    db.rpc("open_billing_problems"),
   ]);
   const failed = [gyms, accounts, members, memberships, checkins, rewards, fraud, applications, audit].find(result => result.error);
   if (failed) throw new Error("summary_query_failed");
+  // Before migration 0038 the check does not exist; it must never take the overview down.
+  if (billing.error && !["42883", "PGRST202"].includes(billing.error.code ?? "")) console.error("summary.billing_problems_failed", { code: billing.error.code });
   return {
+    billingProblems: Array.isArray(billing.data) ? billing.data : [],
     gyms: gyms.data ?? [], accountCount: accounts.count ?? 0, memberCount: members.count ?? 0,
     memberships: memberships.data ?? [], checkins: checkins.data ?? [], rewards: rewards.data ?? [],
     openFraud: fraud.count ?? 0, applications: applications.data ?? [], audit: audit.data ?? [],

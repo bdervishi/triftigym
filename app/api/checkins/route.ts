@@ -27,5 +27,5 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: reason ?? "Der Check-in konnte nicht bestätigt werden. Bitte erneut versuchen.", reason: reason ? data.error : undefined }, { status: 422 });
     }
     return NextResponse.json(data, { status: 201 });
-  } catch (error) { console.error("checkin.unexpected_error", { message: error instanceof Error ? error.message : "unknown" }); return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 }); }
+  } catch (error) { console.error("checkin.unexpected_error", { message: error instanceof Error ? error.message : "unknown" }); return NextResponse.json({ error: "Etwas ist schiefgelaufen. Bitte erneut versuchen." }, { status: 500 }); }
 }

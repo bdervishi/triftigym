@@ -47,7 +47,7 @@ function hourHistogram(rows: Row[]) {
 }
 
 /* ---------------- Admin ---------------- */
-type AdminData = { gyms: Row[]; accountCount: number; memberCount: number; memberships: Row[]; checkins: Row[]; rewards: Row[]; openFraud: number; applications: Row[]; audit: Row[] };
+type AdminData = { gyms: Row[]; accountCount: number; memberCount: number; memberships: Row[]; checkins: Row[]; rewards: Row[]; openFraud: number; applications: Row[]; audit: Row[]; billingProblems?: Row[] };
 
 export function AdminDashboard() {
   const [reload, setReload] = useState(0);
@@ -68,6 +68,10 @@ export function AdminDashboard() {
   const ranking = [...perGym.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: gymNames.get(id) ?? "Gym", value, sub: String(data.gyms.find(row => row.id === id)?.city ?? "") }));
   return <>
     {header}
+    {Boolean(data.billingProblems?.length) && <div role="alert" className="ui-alert tone-alert"><div>
+      <p><b>{data.billingProblems!.length === 1 ? "Ein Stripe-Abo wird belastet, gehört" : `${data.billingProblems!.length} Stripe-Abos werden belastet, gehören`} hier aber zu keiner Mitgliedschaft.</b> Bitte bei Stripe prüfen, kündigen und den Betrag zurückerstatten. Danach verschwindet der Hinweis von selbst.</p>
+      <ul>{data.billingProblems!.map(row => <li key={String(row.subscription_id)}>{row.kind === "duplicate" ? "Zweites Abo" : "Abo ohne passendes Konto"}{row.name || row.email ? ` von ${[row.name, row.email].filter(Boolean).join(", ")}` : ""} · seit {formatDate(row.since)} · <a className="ui-link" href={`https://dashboard.stripe.com/subscriptions/${encodeURIComponent(String(row.subscription_id))}`} target="_blank" rel="noopener noreferrer">Bei Stripe öffnen</a></li>)}</ul>
+    </div></div>}
     <KpiGrid items={[
       { label: "Aktive Abos", value: formatNumber(active.length), hint: `${formatMoney(mrr)} Monatsumsatz`, tone: "accent" },
       { label: "Check-ins · 30 Tage", value: formatNumber(data.checkins.length), hint: `${formatNumber(series.slice(-7).reduce((a, b) => a + b.value, 0))} in den letzten 7 Tagen`, trend: series.map(item => item.value) },
