@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { portalViews, type PortalArea } from "@/lib/portal/views";
+import { fetchAll } from "@/lib/portal/fetch-all";
 
 export async function GET(request: Request) {
   try {
@@ -14,19 +15,22 @@ export async function GET(request: Request) {
     const views = area === "admin" || area === "gym" || area === "member" ? portalViews[area as PortalArea] : null;
     const view = views && Object.hasOwn(views, section) ? views[section] : null;
     if (!view) return NextResponse.json({ error: "Dieser Bereich existiert nicht." }, { status: 404 });
-    let query = supabase.from(view.table).select(["id", view.select].join(",")).order("created_at", { ascending: false }).limit(view.limit ?? 200);
-    if (view.owner) query = query.eq(view.owner, user.id);
-    if (area === "member" && section === "gyms") query = query.eq("status", "approved");
+    let gymIds: string[] | null = null;
     if (area === "gym") {
       const { data: owned, error: ownedError } = await supabase.from("gyms").select("id").eq("owner_id", user.id);
       const { data: staff, error: staffError } = await supabase.from("gym_staff").select("gym_id").eq("user_id", user.id);
       if (ownedError || staffError) throw new Error("tenant_query_failed");
-      const gymIds = [...new Set([...(owned ?? []).map(row => row.id), ...(staff ?? []).map(row => row.gym_id)])];
       // Platform admins in the gym view see every gym; partners only their own.
-      if (profile?.role !== "platform_admin") query = query.in(view.table === "gyms" ? "id" : "gym_id", gymIds);
+      if (profile?.role !== "platform_admin") gymIds = [...new Set([...(owned ?? []).map(row => row.id), ...(staff ?? []).map(row => row.gym_id)])];
     }
-    const { data, error } = await query;
+    const { data, error } = await fetchAll((from, to) => {
+      let query = supabase.from(view.table).select(["id", view.select].join(","));
+      if (view.owner) query = query.eq(view.owner, user.id);
+      if (area === "member" && section === "gyms") query = query.eq("status", "approved");
+      if (gymIds) query = query.in(view.table === "gyms" ? "id" : "gym_id", gymIds);
+      return query.order("created_at", { ascending: false }).order("id").range(from, to);
+    }, view.limit ?? 200);
     if (error) return NextResponse.json({ error: "Daten konnten nicht geladen werden. Bitte prüfe die Datenbankeinrichtung." }, { status: 503 });
-    return NextResponse.json({ title: view.title, rows: data ?? [], note: view.note, limit: view.limit ?? 200 }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ title: view.title, rows: data, note: view.note, limit: view.limit ?? 200 }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "Die Datenbankverbindung ist noch nicht eingerichtet oder vorübergehend nicht verfügbar." }, { status: 503 }); }
 }
