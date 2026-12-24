@@ -35,6 +35,7 @@ export function partnerMailText(mail: PartnerMail, appUrl: string) {
       `1. Profil mit Beschreibung, Öffnungszeiten und Fotos ergänzen: ${base}/gym/profile`,
       `2. QR-Code für den Check-in am Empfang anzeigen, am besten auf einem Tablet: ${base}/gym/qr`,
       "3. Braucht jemand im Team Zugang? Die Person erstellt ein Konto, und Sie schicken uns deren E-Mail-Adresse.", "",
+      `Die Anleitung zum Abhaken und Ausprobieren: ${base}/partners/anleitung`, "",
       "Melden Sie sich mit derselben E-Mail-Adresse an wie bei der Bewerbung. Bei Fragen antworten Sie einfach auf diese E-Mail.",
       ...closing,
     ] },

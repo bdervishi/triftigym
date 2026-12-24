@@ -31,6 +31,7 @@ describe("Mails about studio applications", () => {
     expect(text("team")).toContain("https://gymora.example/admin/applications");
     expect(text("received")).toMatch(/^Guten Tag Kim Beispiel\n[\s\S]*https:\/\/gymora\.example\/partners\/onboarding/);
     expect(text("approved")).toContain("https://gymora.example/gym/qr");
+    expect(text("approved")).toContain("https://gymora.example/partners/anleitung");
     // Studios cannot add team members themselves; the mail must not promise it.
     expect(text("approved")).not.toMatch(/einladen|gym\/settings/);
     for (const kind of kinds) expect(text(kind)).not.toMatch(/ß|undefined|null|CHF|\bdein/i);
