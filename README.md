@@ -73,6 +73,14 @@ Ein Datenbank-Trigger auf `memberships` merkt vor, was passiert ist; der Stripe-
 
 Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email` (`lib/legal.ts`, derzeit info@gymora.ch) und eine Eingangsbestätigung an das Studio. Bei der Freigabe folgt eine dritte an das Studio mit den nächsten Schritten. Eine Ablehnung verschickt nichts. Einrichtung: Migration `0040_partner_mails.sql` (Test: `supabase/tests/partner_mails_rollback.sql`); Schlüssel und Absender sind dieselben wie bei den Mitglieder-Mails. Klappt der Versand nicht sofort, holt der Zeitgeber ihn nach. Texte: `lib/partner-mails.ts`.
 
+### Warteliste, Rechner und Verkaufspause
+
+`/warteliste` sammelt Interessierte für den Start in Zürich (Migration `0042_waitlist.sql`), `/rechner` zeigt, was ein Training mit dem heutigen Abo kostet. Ein Eintrag zählt erst nach dem Bestätigen über den Link in der E-Mail (`lib/waitlist-mails.ts`, gleiche Einstellungen wie die Mails an Mitglieder). Unbestätigte Einträge löscht der Zeitgeber nach 14 Tagen, Abmelden löscht sofort. Pro Tag gehen höchstens 150 Mails der Warteliste raus, damit genug für Mitglieder und Studios bleibt.
+
+Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Der Rechner wird nur anonym pro Tag und Link gezählt.
+
+**Admin → Warteliste** zeigt Einträge, Wunschstudios und Herkunft und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken. Eine Sammel-Mail an die Warteliste gibt es noch nicht; sie braucht in jeder Mail den Abmeldelink.
+
 ## Studios verwalten
 
 Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollback.sql`, meldet `gym_management_rollback: ok`):
@@ -83,7 +91,7 @@ Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollba
 
 ## Passwort zurücksetzen
 
-Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adresse (`/login?mode=reset`). Supabase schickt einen Link; danach legt die Person unter `/auth/passwort` ein neues Passwort fest (mindestens 12 Zeichen) und landet in ihrem Bereich. Die Antwort ist gleich, ob es ein Konto gibt oder nicht.
+`/login` und `/registrieren` haben je eine eigene Seite (`components/auth/`); `?next=` bleibt beim Wechsel erhalten. Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adresse (`/login?mode=reset`). Supabase schickt einen Link; danach legt die Person unter `/auth/passwort` ein neues Passwort fest (mindestens 12 Zeichen) und landet in ihrem Bereich. Die Antwort ist gleich, ob es ein Konto gibt oder nicht.
 
 - Standardmässig enthält der Link einen Code für `/auth/callback`. Der funktioniert nur im selben Browser, in dem der Link angefordert wurde. Wer das Zurücksetzen in der App anfordert und den Link im Mailprogramm öffnet, landet sonst wieder auf «Link abgelaufen».
 - Darum in Supabase unter Authentication → Emails → «Reset Password» die Vorlage auf den Token-Link umstellen, der in jedem Browser funktioniert:

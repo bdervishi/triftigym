@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,6 +45,11 @@ describe("Presentation separation", () => {
       const html = renderToStaticMarkup(<PortalContent area={area} isAdmin={false}><div>LIVE_FLOOR_BOARD</div></PortalContent>);
       expect(html).toContain("LIVE_FLOOR_BOARD");
       expect(html).not.toContain("LIVE_ACCOUNT_DATA");
+    }
+  });
+  it("shows every admin and studio page that has its own file", () => {
+    for (const area of ["admin", "gym"]) for (const entry of readdirSync(`app/${area}`, { withFileTypes: true })) {
+      if (entry.isDirectory() && !entry.name.startsWith("[") && existsSync(`app/${area}/${entry.name}/page.tsx`)) expect(rendersOwnLiveData(`/${area}/${entry.name}`), `/${area}/${entry.name}`).toBe(true);
     }
   });
   it("keeps all other portal pages on live account data", () => {

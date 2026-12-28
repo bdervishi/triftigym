@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { memberVatPercent } from "@/lib/camera/vat";
+import { salesOpen } from "@/lib/sales";
 import { CURRENT_MEMBERSHIP_STATUSES } from "@/lib/domain/billing";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +18,18 @@ export async function GET() {
     const supabase = await createServerSupabaseClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Bitte melde dich an." }, { status: 401 });
-    const [plans, membership] = await Promise.all([
+    const [plans, membership, open] = await Promise.all([
       supabase.from("membership_plans").select("id,name,description,price,currency,reward_per_visit,max_reward,minimum_session_minutes").eq("active", true).not("stripe_price_id", "is", null).order("price"),
       currentMembership(supabase, user.id, true),
+      salesOpen(supabase),
     ]);
     // Before migration 0027 the cancel_at column does not exist yet: read the membership without it.
     const membershipResult = membership.error?.code === "42703" ? await currentMembership(supabase, user.id, false) : membership;
-    if (plans.error || membershipResult.error) return NextResponse.json({ error: "Tarife konnten nicht geladen werden." }, { status: 503 });
+    if (plans.error || membershipResult.error || open === null) return NextResponse.json({ error: "Tarife konnten nicht geladen werden." }, { status: 503 });
     const current = membershipResult.data as MembershipRow | null;
     const plan = current ? (Array.isArray(current.membership_plans) ? current.membership_plans[0] : current.membership_plans) : null;
     return NextResponse.json({
-      plans: plans.data ?? [], vatPercent: memberVatPercent(),
+      plans: open ? plans.data ?? [] : [], salesOpen: open, vatPercent: memberVatPercent(),
       membership: current ? {
         status: current.status, currentPeriodEnd: current.current_period_end, planName: plan?.name ?? null,
         cancelAt: current.cancel_at ?? null,

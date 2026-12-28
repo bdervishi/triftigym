@@ -1033,3 +1033,16 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .gp-choices label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
 .gp-editor .ui-actions { margin-top: 10px; }
 .gym-profile-form textarea { padding-top: 10px; }
+
+/* Waiting list (admin) */
+.wa-ranks { margin: 16px 0; align-items: start; }
+.wa-ranks .ui-rank b { white-space: normal; overflow-wrap: anywhere; }
+.wa-ranks .ui-rank + p { margin: 12px 0 0; overflow-wrap: anywhere; }
+.wa-sales p { margin: 0 0 14px; }
+.wa-sales h2 { display: flex; align-items: center; gap: 10px; }
+.ui-kpi-hint .ui-progress { margin: 2px 0 6px; }
+.wa-table { overflow-x: auto; }
+.wa-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.wa-table :is(th, td) { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--ui-line-2); text-align: left; white-space: nowrap; }
+.wa-table td:nth-child(3) { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
+.wa-table th { font-size: 12px; color: var(--ui-muted); font-weight: 620; }
