@@ -91,7 +91,7 @@ Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollba
 
 ## Passwort zurücksetzen
 
-Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adresse (`/login?mode=reset`). Supabase schickt einen Link; danach legt die Person unter `/auth/passwort` ein neues Passwort fest (mindestens 12 Zeichen) und landet in ihrem Bereich. Die Antwort ist gleich, ob es ein Konto gibt oder nicht.
+`/login` und `/registrieren` haben je eine eigene Seite (`components/auth/`); `?next=` bleibt beim Wechsel erhalten. Auf der Login-Seite führt «Passwort vergessen?» zur Eingabe der E-Mail-Adresse (`/login?mode=reset`). Supabase schickt einen Link; danach legt die Person unter `/auth/passwort` ein neues Passwort fest (mindestens 12 Zeichen) und landet in ihrem Bereich. Die Antwort ist gleich, ob es ein Konto gibt oder nicht.
 
 - Standardmässig enthält der Link einen Code für `/auth/callback`. Der funktioniert nur im selben Browser, in dem der Link angefordert wurde. Wer das Zurücksetzen in der App anfordert und den Link im Mailprogramm öffnet, landet sonst wieder auf «Link abgelaufen».
 - Darum in Supabase unter Authentication → Emails → «Reset Password» die Vorlage auf den Token-Link umstellen, der in jedem Browser funktioniert:
