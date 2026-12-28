@@ -1046,3 +1046,18 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: #f0b232; box-shado
 .wa-table :is(th, td) { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--ui-line-2); text-align: left; white-space: nowrap; }
 .wa-table td:nth-child(3) { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
 .wa-table th { font-size: 12px; color: var(--ui-muted); font-weight: 620; }
+.wa-news { margin-bottom: 16px; }
+.wa-news form { display: grid; gap: 14px; max-width: 720px; margin-top: 14px; }
+.wa-news label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
+.wa-news :is(input, textarea) { width: 100%; padding: 11px 13px; border: 1px solid #cfd6da; border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font: inherit; font-size: 15px; font-weight: 450; line-height: 1.55; }
+.wa-news textarea { resize: vertical; }
+.wa-news :is(input, textarea):focus { outline: 2px solid var(--ui-teal); outline-offset: 1px; }
+.wa-news p { margin: 0; line-height: 1.5; }
+.wa-news-note { padding: 11px 13px; border-radius: 10px; background: var(--ui-good-bg); color: #0f5f3e; font-size: 14px; overflow-wrap: anywhere; }
+.wa-news-list { list-style: none; margin: 20px 0 0; padding: 0; }
+.wa-news-list li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--ui-line-2); }
+.wa-news-list details { flex: 1 1 240px; min-width: 0; }
+.wa-news-list summary { cursor: pointer; overflow-wrap: anywhere; }
+.wa-news-list summary small { display: block; margin-top: 2px; color: var(--ui-muted); }
+.wa-news-list details p { margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.wa-news-list li > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

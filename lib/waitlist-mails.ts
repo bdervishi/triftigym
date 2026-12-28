@@ -2,11 +2,20 @@ import { OPERATOR } from "@/lib/legal";
 import { sendMail } from "@/lib/mail";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
-export type WaitlistMail = { id: string; kind: "confirm" | "welcome"; email: string; token: string };
+export type WaitlistMail = { id: string; email: string; token: string } & ({ kind: "confirm" | "welcome" } | { kind: "news"; subject: string; body: string });
 type Rpc = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string } | null }> };
+
+/** A message to the list. Who we are, why it arrives and how to leave are always added; null shows a test without a real link. */
+export function newsMailText(body: string, appUrl: string, token: string | null) {
+  return [body.trim(), "", "--", ["Gymora", OPERATOR.name, OPERATOR.address].filter(Boolean).join(", "),
+    "Du bekommst diese E-Mail, weil du dich auf der Warteliste eingetragen hast.",
+    `Abmelden: ${token ? `${appUrl.replace(/\/+$/, "")}/warteliste/abmelden?token=${token}` : "[Hier steht für jede Person ihr eigener Abmeldelink]"}`,
+  ].join("\n");
+}
 
 /** Subject and text in the member's tone (Du). The first mail only asks for the confirmation, it does not advertise. */
 export function waitlistMailText(mail: WaitlistMail, appUrl: string) {
+  if (mail.kind === "news") return { subject: mail.subject, text: newsMailText(mail.body, appUrl, mail.token) };
   const base = appUrl.replace(/\/+$/, "");
   const sender = ["", "Gymora", ...[OPERATOR.name, OPERATOR.address].filter(Boolean) as string[]];
   return mail.kind === "confirm"
