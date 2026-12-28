@@ -73,6 +73,14 @@ Ein Datenbank-Trigger auf `memberships` merkt vor, was passiert ist; der Stripe-
 
 Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email` (`lib/legal.ts`, derzeit info@gymora.ch) und eine Eingangsbestätigung an das Studio. Bei der Freigabe folgt eine dritte an das Studio mit den nächsten Schritten. Eine Ablehnung verschickt nichts. Einrichtung: Migration `0040_partner_mails.sql` (Test: `supabase/tests/partner_mails_rollback.sql`); Schlüssel und Absender sind dieselben wie bei den Mitglieder-Mails. Klappt der Versand nicht sofort, holt der Zeitgeber ihn nach. Texte: `lib/partner-mails.ts`.
 
+### Warteliste, Rechner und Verkaufspause
+
+`/warteliste` sammelt Interessierte für den Start in Zürich (Migration `0042_waitlist.sql`), `/rechner` zeigt, was ein Training mit dem heutigen Abo kostet. Ein Eintrag zählt erst nach dem Bestätigen über den Link in der E-Mail (`lib/waitlist-mails.ts`, gleiche Einstellungen wie die Mails an Mitglieder). Unbestätigte Einträge löscht der Zeitgeber nach 14 Tagen, Abmelden löscht sofort. Pro Tag gehen höchstens 150 Mails der Warteliste raus, damit genug für Mitglieder und Studios bleibt.
+
+Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Der Rechner wird nur anonym pro Tag und Link gezählt.
+
+**Admin → Warteliste** zeigt Einträge, Wunschstudios und Herkunft und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken. Eine Sammel-Mail an die Warteliste gibt es noch nicht; sie braucht in jeder Mail den Abmeldelink.
+
 ## Studios verwalten
 
 Migration `0028_gym_management.sql` (Test: `supabase/tests/gym_management_rollback.sql`, meldet `gym_management_rollback: ok`):

@@ -37,6 +37,20 @@ describe("Stripe price verification", () => {
 });
 
 describe("Membership checkout", () => {
+  beforeEach(() => { db.tables.launch_settings = { data: { sales_open: true }, error: null }; });
+  it("sells nothing while the sale is paused, and says where to go", async () => {
+    db.tables.memberships = { data: [], error: null };
+    db.tables.membership_plans = { data: { stripe_price_id: "price_123456789" }, error: null };
+    for (const setting of [{ data: { sales_open: false }, error: null }, { data: null, error: null }, { data: null, error: { code: "PGRST205" } }]) {
+      db.tables.launch_settings = setting;
+      const response = await checkout(post("/api/billing/checkout", order));
+      expect(response.status).toBe(409);
+      expect((await response.json()).error).toMatch(/Warteliste/);
+    }
+    db.tables.launch_settings = { data: null, error: { code: "57014" } };
+    expect((await checkout(post("/api/billing/checkout", order))).status).toBe(503);
+    expect(stripe.create).not.toHaveBeenCalled();
+  });
   it("refuses to start without the public app address or Stripe key", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     expect((await checkout(post("/api/billing/checkout", order))).status).toBe(503);

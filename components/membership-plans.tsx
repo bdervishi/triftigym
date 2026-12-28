@@ -1,6 +1,7 @@
 "use client";
 import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { formatMoney } from "@/lib/format";
 import { BALANCE_VALID_MONTHS, MINIMUM_AGE, TERMS_VERSION } from "@/lib/legal";
 
@@ -13,6 +14,7 @@ const statusLabel: Record<string, string> = { active: "Aktiv", trialing: "Testph
 export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
+  const [salesOpen, setSalesOpen] = useState(true);
   const [vat, setVat] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
@@ -43,7 +45,7 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       if (!mounted.current) return;
-      setPlans(body.plans); setVat(body.vatPercent ?? null); setMembership(body.membership); setError("");
+      setPlans(body.plans); setSalesOpen(body.salesOpen !== false); setVat(body.vatPercent ?? null); setMembership(body.membership); setError("");
     } catch (failure) { if (mounted.current) setError(failure instanceof Error && failure.message ? failure.message : "Tarife konnten nicht geladen werden."); }
   }, []);
   useEffect(() => { mounted.current = true; void load(); return () => { mounted.current = false; }; }, [load]);
@@ -89,7 +91,11 @@ export function MembershipPlans({ onChanged }: { onChanged?: () => void }) {
         {!membership.cancelAt && <button className="button button-outline" disabled={Boolean(pending)} onClick={() => void manage("cancel")}>{pending === "cancel" ? "Weiter zu Stripe …" : "Abo kündigen"}</button>}
         <p className="fine-print">{membership.cancelAt ? "Kündigung zurücknehmen" : "Kündigen"}, Zahlungsmittel ändern und Rechnungen ansehen – sicher bei Stripe. Aus der Abo-Verwaltung kommst du über den Link „Zurück“ wieder zu Gymora.</p></div>}
       <p className="fine-print">Zum Einchecken den QR-Code am Empfang deines Gyms scannen oder unter „Trainings“ den Code darunter eintippen.</p>
-    </div> : plans === null && !error ? <p role="status">Tarife werden geladen …</p> : <div>
+    </div> : plans === null && !error ? <p role="status">Tarife werden geladen …</p> : !salesOpen ? <div>
+      <h3>Abos sind noch nicht buchbar</h3>
+      <p>Wir bauen das Netz in Zürich gerade auf, noch ist kein Studio dabei. Trag dich auf der Warteliste ein, dann schreiben wir dir zum Start.</p>
+      <Link className="button button-lime" href="/warteliste?von=app">Auf die Warteliste</Link>
+    </div> : <div>
       <h3>Wähle deine Mitgliedschaft</h3>
       {plans?.length ? <><div className="membership-plan-grid">{plans.map(plan => <article key={plan.id} className="membership-plan">
         <h4>{plan.name}</h4>

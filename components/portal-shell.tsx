@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Cctv, HardHat, BarChart3, MonitorPlay, SquareDashedMousePointer, Building2, Camera, ChevronRight, ClipboardCheck, CreditCard, Flag, LayoutDashboard, Menu, QrCode, ReceiptText, ScrollText, ShieldAlert, Store, Target, TrendingUp, Users, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
+import { Activity, Cctv, HardHat, BarChart3, MonitorPlay, SquareDashedMousePointer, Building2, Camera, ChevronRight, ClipboardCheck, CreditCard, Flag, LayoutDashboard, ListChecks, Menu, QrCode, ReceiptText, ScrollText, ShieldAlert, Store, Target, TrendingUp, Users, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ const adminNav: NavGroup[] = [
   { label: "Überblick", items: [{ label: "Übersicht", href: "/admin", icon: LayoutDashboard }, { label: "Analytics", href: "/admin/analytics", icon: BarChart3 }, { label: "Live Floor", href: "/admin/live-floor", icon: Camera }, { label: "Geräte-Auslastung", href: "/admin/usage", icon: Activity }, { label: "Zonen & Kameras", href: "/admin/zones", icon: SquareDashedMousePointer }, { label: "Eingangs-Display", href: "/admin/display", icon: MonitorPlay }] },
   { label: "Partner & Mitglieder", items: [{ label: "Bewerbungen", href: "/admin/applications", icon: ClipboardCheck }, { label: "Gyms", href: "/admin/gyms", icon: Building2 }, { label: "Konten", href: "/admin/members", icon: Users }, { label: "Tarife", href: "/admin/memberships", icon: CreditCard }] },
   { label: "Finanzen", items: [{ label: "Rewards", href: "/admin/rewards", icon: WalletCards }, { label: "Zahlungen", href: "/admin/payments", icon: ReceiptText }, { label: "Auszahlungen", href: "/admin/payouts", icon: TrendingUp }] },
-  { label: "Wachstum", items: [{ label: "Akquise & Leads", href: "/admin/leads", icon: Target }, { label: "Kamera-Aufträge", href: "/admin/kamera-auftraege", icon: Cctv }, { label: "Pitches", href: "/admin/pitches", icon: Flag }] },
+  { label: "Wachstum", items: [{ label: "Warteliste", href: "/admin/warteliste", icon: ListChecks }, { label: "Akquise & Leads", href: "/admin/leads", icon: Target }, { label: "Kamera-Aufträge", href: "/admin/kamera-auftraege", icon: Cctv }, { label: "Pitches", href: "/admin/pitches", icon: Flag }] },
   { label: "Sicherheit", items: [{ label: "Prüffälle", href: "/admin/fraud", icon: ShieldAlert }, { label: "Systemprotokoll", href: "/admin/settings", icon: ScrollText }] },
 ];
 const gymNav: NavGroup[] = [

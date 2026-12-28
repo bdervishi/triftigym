@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { SiteHeader } from "@/components/site-header";
+import { CostCalculator, ShareLink } from "@/components/waitlist";
+import { waitlistSource } from "@/lib/schemas/waitlist";
+import "../warteliste/waitlist.css";
+
+export const metadata: Metadata = { title: "Was kostet dich ein Training wirklich?", description: "Gib deinen Abo-Preis und deine Trainings pro Monat ein und sieh sofort, was dich ein einzelnes Training kostet. Gratis und ohne Anmeldung." };
+
+/** Free calculator. Entries that come from here carry the origin with "-rechner", so its share can be measured. */
+export default async function CalculatorPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const from = waitlistSource((await searchParams).von);
+  const next = from === "direkt" || from.endsWith("rechner") ? "rechner" : `${from.slice(0, 22)}-rechner`;
+  return <div className="marketing-site"><SiteHeader /><main className="wl"><div className="wl-split wl-calc-page">
+    <div><p className="sport-kicker">GRATIS-RECHNER</p><h1>Was kostet dich ein Training wirklich?</h1>
+      <p>Ein günstiges Abo wird teuer, wenn du selten gehst. Gib deinen Preis und deine Trainings ein, du siehst das Ergebnis sofort. Ohne Anmeldung, und deine Angaben bleiben auf deinem Gerät.</p></div>
+    <CostCalculator source={from} />
+    <div><p>Der Rechner gehört zu Gymora, einem Fitness-Abo für mehrere Studios, das wir in Zürich aufbauen. <b>Noch ist kein Studio dabei.</b> Sag uns, welches du dir wünschst.</p>
+      <div className="wl-actions"><Link className="button button-lime" href={`/warteliste?von=${next}`}>Wunschstudio nennen</Link><ShareLink path="/rechner?von=empfehlung" text="Was kostet dich ein Training wirklich?" /></div></div>
+  </div></main></div>;
+}

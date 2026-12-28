@@ -5,6 +5,7 @@ import { memberVatPercent } from "@/lib/camera/vat";
 import { swissVatRateId } from "@/lib/camera/vat-stripe";
 import { getStripe } from "@/lib/stripe";
 import { TERMS_VERSION } from "@/lib/legal";
+import { salesOpen } from "@/lib/sales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CURRENT_MEMBERSHIP_STATUSES } from "@/lib/domain/billing";
 
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
     if (existingError) return NextResponse.json({ error: "Mitgliedschaft konnte nicht geprüft werden." }, { status: 503 });
     const memberships = (rows ?? []) as MembershipRow[];
     if (memberships.some(row => (CURRENT_MEMBERSHIP_STATUSES as readonly string[]).includes(row.status))) return NextResponse.json({ error: "Du hast bereits eine Mitgliedschaft. Ein zweites Abo ist nicht nötig." }, { status: 409 });
+    const open = await salesOpen(supabase);
+    if (open === null) return NextResponse.json({ error: "Die Buchung ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal." }, { status: 503 });
+    if (!open) return NextResponse.json({ error: "Abos sind noch nicht buchbar. Trag dich auf der Warteliste ein, dann melden wir uns zum Start." }, { status: 409 });
     const { data: plan, error: planError } = await supabase.from("membership_plans").select("stripe_price_id").eq("id", planId).eq("active", true).maybeSingle();
     if (planError || !plan?.stripe_price_id) return NextResponse.json({ error: "Dieser Tarif ist aktuell nicht buchbar." }, { status: 409 });
     const base = appUrl.replace(/\/+$/, "");

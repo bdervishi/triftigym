@@ -11,7 +11,7 @@ const PROCESSORS: { name: string; role: string; where: string }[] = [
   { name: "Supabase Inc.", role: "Datenbank, Login, Dateiablage", where: `Daten gespeichert in ${OPERATOR.dataRegion}; Unternehmen in den USA` },
   { name: "Vercel Inc.", role: "Hosting der Website und der App-Inhalte, Serverfunktionen", where: `Serverfunktionen in ${OPERATOR.serverRegion}; Auslieferung über ein weltweites Netz; Unternehmen in den USA` },
   { name: "Stripe Payments Europe, Ltd., mit Stripe, Inc.", role: "Zahlungen für Mitgliedschaften und Kamera-Pakete", where: "Irland und USA" },
-  { name: "Brevo (Sendinblue SAS)", role: "E-Mails zum Abo an Mitglieder, zu Bewerbungen und Kamera-Störungen an Studios, nur wenn eingeschaltet", where: "Frankreich" },
+  { name: "Brevo (Sendinblue SAS)", role: "E-Mails zum Abo an Mitglieder, zur Warteliste an Interessierte, zu Bewerbungen und Kamera-Störungen an Studios", where: "Frankreich" },
 ];
 
 /** Privacy notice for the website, the member app (iPhone, Android) and the studio portal. */
@@ -31,6 +31,10 @@ export default function PrivacyPage() {
     <h2>Website und App</h2>
     <p>Beim Aufruf der Website oder der App verarbeitet unser Hosting-Anbieter Vercel technisch nötige Daten: IP-Adresse, Zeitpunkt, aufgerufene Seite, Browser und Betriebssystem. Das dient dem sicheren Betrieb und der Fehlersuche. Wir setzen keine Werbe- oder Analyse-Tracker ein und erstellen keine Nutzungsprofile.</p>
     <p>Cookies verwenden wir nur für das Login: Ein Cookie hält die Anmeldung fest, solange sie gilt. In der App liegt die Anmeldung im Speicher der App. Das Titelbild der Startseite lädt der Browser vom Bildanbieter Pexels; dabei erfährt Pexels die IP-Adresse.</p>
+
+    <h2>Warteliste und Rechner</h2>
+    <p><b>Warteliste.</b> Wer sich einträgt, gibt E-Mail-Adresse, Postleitzahl und freiwillig ein Wunschstudio an. Wir speichern dazu, über welchen unserer Links der Eintrag kam, den Zeitpunkt von Eintrag und Bestätigung und die Fassung der Einwilligung. Der Eintrag zählt erst, wenn er über den Link in der E-Mail bestätigt wurde. Wir nutzen die Angaben, um über den Start von Gymora zu informieren und um zu entscheiden, welche Studios wir ansprechen; Studios nennen wir nur Anzahlen, keine Namen oder Adressen. Jede E-Mail zum Start enthält einen Link zum Abmelden, der den Eintrag löscht. Gegen Missbrauch des Formulars speichern wir für höchstens zwei Tage einen verschlüsselten Prüfwert der IP-Adresse, der jeden Tag wechselt.</p>
+    <p><b>Rechner.</b> Was Sie im Rechner eingeben, bleibt auf Ihrem Gerät. Wir zählen nur, wie oft er pro Tag und Link benutzt wird, ohne Angaben zur Person.</p>
 
     <h2>Konto und Login</h2>
     <p>Für ein Konto speichern wir Name, E-Mail-Adresse, das Passwort (nur als verschlüsselter Prüfwert), die Rolle (Mitglied, Studio-Team, Admin), die Spracheinstellung und Zeitpunkte der Anmeldung. E-Mails zur Bestätigung der Adresse und Einladungen ins Studio-Team verschickt Supabase in unserem Auftrag. Zweck ist die Bereitstellung des Kontos und der Vertrag mit Ihnen.</p>
@@ -67,7 +71,7 @@ export default function PrivacyPage() {
     <p>Sicherheitsrelevante Vorgänge (etwa Rollenwechsel, Freigaben, Kontolöschungen) halten wir in einem Systemprotokoll fest. Alle Verbindungen sind verschlüsselt (HTTPS). Der Zugriff auf Daten ist nach Rollen beschränkt: Mitglieder sehen nur ihre eigenen Daten, Studios nur ihre Standorte. Zugangsschlüssel für Strava speichern wir zusätzlich verschlüsselt.</p>
 
     <h2>Rechtsgrundlagen (für Personen in der EU)</h2>
-    <p>Wir bearbeiten Daten zur Erfüllung des Vertrags (Konto, Mitgliedschaft, Check-ins, Rewards, Kamera-Paket), mit Einwilligung (Kamera-Coach, Trainings-Export, Strava), zur Erfüllung gesetzlicher Pflichten (Buchhaltung) und aus berechtigtem Interesse (sicherer Betrieb, Missbrauchsprävention, Akquise von Partner-Studios). Eine Einwilligung lässt sich jederzeit mit Wirkung für die Zukunft widerrufen.</p>
+    <p>Wir bearbeiten Daten zur Erfüllung des Vertrags (Konto, Mitgliedschaft, Check-ins, Rewards, Kamera-Paket), mit Einwilligung (Warteliste, Kamera-Coach, Trainings-Export, Strava), zur Erfüllung gesetzlicher Pflichten (Buchhaltung) und aus berechtigtem Interesse (sicherer Betrieb, Missbrauchsprävention, Akquise von Partner-Studios). Eine Einwilligung lässt sich jederzeit mit Wirkung für die Zukunft widerrufen.</p>
 
     <h2>Empfänger und Auftragsbearbeiter</h2>
     <p>Wir verkaufen keine Personendaten und geben sie nicht für Werbung weiter. Folgende Dienstleister bearbeiten Daten in unserem Auftrag:</p>
@@ -81,6 +85,7 @@ export default function PrivacyPage() {
     <h2>Aufbewahrung und Löschung</h2>
     <ul>
       <li><b>Konto:</b> solange es besteht. Mitglieder löschen es jederzeit selbst (siehe oben).</li>
+      <li><b>Warteliste:</b> bis zur Abmeldung; unbestätigte Einträge 14 Tage.</li>
       <li><b>Buchhaltung:</b> Abo, Zahlungen, Trainingszeiten, Rewards und Guthabenbuchungen bewahren wir nach einer Kontolöschung ohne Name und E-Mail-Adresse auf, soweit das Gesetz es verlangt (Geschäftsbücher und Buchungsbelege 10 Jahre, Art. 958f OR).</li>
       <li><b>Einwilligungen:</b> Kamera-Coach-Verlauf, Export-Einwilligungen und Strava-Daten bis zum Widerruf oder zur Kontolöschung.</li>
       <li><b>Fotos für das Kamera-Paket:</b> bis der Auftrag live geht oder storniert wird.</li>
