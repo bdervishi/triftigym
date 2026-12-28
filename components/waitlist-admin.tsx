@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Card, EmptyState, KpiGrid, PageHeader, Progress, RankList, Skeleton } from "@/components/portal/ui";
+import { WaitlistNewsCard } from "@/components/waitlist-news-card";
 import { usePresentation } from "@/components/presentation-context";
 import { WAITLIST_GOAL, waitlistFigures, type CalculatorUse, type WaitlistEntry } from "@/lib/domain/waitlist";
 import { errorText } from "@/lib/error-text";
@@ -55,6 +56,7 @@ export function WaitlistAdmin() {
       <Card title="Herkunft"><RankList items={figures.sources.slice(0, 15)} /><p className="ui-muted">Die Herkunft steht im Link hinter «?von=», zum Beispiel <code>/warteliste?von=reddit</code>.</p></Card>
       <Card title="Postleitzahlen"><RankList items={figures.places.slice(0, 15)} /></Card>
     </div>
+    <WaitlistNewsCard />
     <Card title="Einträge">
       {data.entries.length ? <div className="wa-table"><table><thead><tr><th>E-Mail</th><th>PLZ</th><th>Wunschstudio</th><th>Herkunft</th><th>Eingetragen</th><th>Stand</th></tr></thead>
         <tbody>{data.entries.slice(0, 200).map(entry => <tr key={entry.id}><td>{entry.email}</td><td>{entry.postal_code}</td><td>{entry.wish ?? "—"}</td><td>{entry.source}</td><td>{formatDate(entry.created_at)}</td><td>{entry.confirmed_at ? <Badge tone="good">Bestätigt</Badge> : <Badge>Offen</Badge>}</td></tr>)}</tbody></table>{data.entries.length > 200 && <p className="ui-muted">Hier stehen die neuesten 200. Die Zahlen oben zählen alle.</p>}</div>

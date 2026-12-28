@@ -79,7 +79,9 @@ Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email
 
 Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Der Rechner wird nur anonym pro Tag und Link gezählt.
 
-**Admin → Warteliste** zeigt Einträge, Wunschstudios und Herkunft und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken. Eine Sammel-Mail an die Warteliste gibt es noch nicht; sie braucht in jeder Mail den Abmeldelink.
+**Admin → Warteliste** zeigt Einträge, Wunschstudios und Herkunft und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken.
+
+**Nachricht an die Warteliste** (Migration `0043_waitlist_news.sql`): schreiben, Testmail an sich selbst, freigeben. Die Datenbank verschickt nur den getesteten Text, nur an bestätigte Adressen und höchstens einmal in 30 Tagen. Absender, Grund und persönlicher Abmeldelink kommen automatisch dazu. Pro Tag gehen höchstens 100 solcher Mails raus, der Zeitgeber verschickt den Rest an den folgenden Tagen; bis dahin lässt sich der Versand stoppen.
 
 ## Studios verwalten
 

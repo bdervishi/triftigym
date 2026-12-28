@@ -11,6 +11,7 @@ import { POST as confirm } from "@/app/api/waitlist/confirm/route";
 import { POST as leave } from "@/app/api/waitlist/leave/route";
 import { POST as sales } from "@/app/api/admin/sales/route";
 import { GET as overview } from "@/app/api/admin/waitlist/route";
+import { POST as news } from "@/app/api/admin/waitlist/news/route";
 import { trainingCost } from "@/lib/domain/training-cost";
 import { waitlistFigures } from "@/lib/domain/waitlist";
 import { waitlistSource } from "@/lib/schemas/waitlist";
@@ -106,6 +107,39 @@ describe("Admin", () => {
     const figures = waitlistFigures([row("a", "Gym Nord", "reddit"), row("b", "gym nord", "reddit-rechner"), row("c", null, "direkt"), row("d", "Andere", "reddit", false)], [{ day: "2027-01-04", source: "reddit", uses: 8 }, { day: "2027-01-05", source: "reddit", uses: 2 }]);
     expect(figures).toMatchObject({ confirmed: 3, open: 1, withWish: 2, viaCalculator: 1, calculatorUses: 10, calculatorShare: 10 });
     expect(figures.wishes).toEqual([{ label: "Gym Nord", value: 2 }]);
+  });
+});
+
+describe("Message to the waiting list", () => {
+  const text = { subject: "Das erste Studio ist dabei", body: "Hallo\n\nein Studio in Zürich ist dabei." };
+  const calls = () => db.rpc.mock.calls.map(call => call[0]);
+  it("tests to the admin's own address and only then counts as tested", async () => {
+    db.rpc.mockResolvedValue({ data: token, error: null });
+    expect((await news(post({ action: "test", ...text }))).status).toBe(200);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(mail.send.mock.calls[0][0]).toMatchObject({ to: ["member@example.test"], subject: "Test: Das erste Studio ist dabei" });
+    expect(calls()).toEqual(["admin_save_waitlist_news", "admin_mark_waitlist_news_tested"]);
+    db.rpc.mockClear(); mail.send.mockResolvedValue(false);
+    expect((await news(post({ action: "test", ...text }))).status).toBe(502);
+    expect(calls()).toEqual(["admin_save_waitlist_news"]);
+  });
+  it("sends nothing when the database refuses", async () => {
+    for (const [message, status] of [["news_not_tested", 409], ["news_too_soon", 409], ["anything", 503]] as const) {
+      db.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message } });
+      expect((await news(post({ action: "release", id: token, ...text }))).status).toBe(status);
+    }
+    db.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect((await news(post({ action: "test", ...text }))).status).toBe(403);
+    expect((await news(post({ action: "test", subject: "Zwei\nZeilen", body: text.body }))).status).toBe(400);
+    expect((await news(post({ action: "stop", id: token }, "https://evil.example"))).status).toBe(403);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+  it("always says who writes, why, and how to leave", () => {
+    const sent = waitlistMailText({ id: "1", kind: "news", email: "x", token, ...text }, "https://gymora.example/");
+    expect(sent.subject).toBe(text.subject);
+    expect(sent.text).toMatch(/^Hallo/);
+    expect(sent.text).toMatch(/Trifti GmbH/);
+    expect(sent.text).toContain(`Abmelden: https://gymora.example/warteliste/abmelden?token=${token}`);
   });
 });
 
