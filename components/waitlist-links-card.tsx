@@ -11,11 +11,11 @@ const IDEAS = ["WhatsApp", "Instagram", "LinkedIn", "Reddit", "Flyer"];
 /** One link per channel, so the table shows where the entries come from. */
 export function WaitlistLinksCard() {
   const [channel, setChannel] = useState("WhatsApp");
-  const [page, setPage] = useState<"warteliste" | "rechner">("warteliste");
+  const [page, setPage] = useState<"warteliste" | "rechner" | "start">("warteliste");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const name = channelName(channel);
-  const url = `${SITE_URL}/${page}${name ? `?von=${name}` : ""}`;
+  const url = `${SITE_URL}/${page === "start" ? "" : page}${name ? `?von=${name}` : ""}`;
   async function copy() {
     setError("");
     try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 3000); }
@@ -33,9 +33,10 @@ export function WaitlistLinksCard() {
     <div className="wa-links-form">
       <label>Wo teilst du ihn?<input value={channel} maxLength={40} placeholder="z. B. Laufgruppe Wiedikon" onChange={event => { setChannel(event.target.value); setCopied(false); }} /></label>
       <div className="wa-links-ideas" role="group" aria-label="Vorschläge">{IDEAS.map(idea => <button key={idea} type="button" aria-pressed={channelName(idea) === name} onClick={() => { setChannel(idea); setCopied(false); }}>{idea}</button>)}</div>
-      <Segmented label="Seite" value={page} onChange={value => { setPage(value); setCopied(false); }} options={[{ value: "warteliste", label: "Warteliste" }, { value: "rechner", label: "Rechner" }]} />
+      <Segmented label="Seite" value={page} onChange={value => { setPage(value); setCopied(false); }} options={[{ value: "warteliste", label: "Warteliste" }, { value: "rechner", label: "Rechner" }, { value: "start", label: "Startseite" }]} />
     </div>
     <p className="wa-links-url"><code>{url}</code></p>
+    {page === "start" && <p className="ui-muted">Gezählt wird, wer von der Startseite weiter zur Warteliste oder zum Rechner geht.</p>}
     <div className="ui-actions">
       <button type="button" className="ui-btn ui-btn-primary" onClick={() => void copy()}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Kopiert" : "Link kopieren"}</button>
       <button type="button" className="ui-btn ui-btn-ghost" onClick={() => void saveQr()}><QrCode size={16} />QR-Code speichern</button>

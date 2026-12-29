@@ -80,6 +80,12 @@
 .wz-submit:active:not(:disabled) { transform: translateY(1px); }
 .wz-submit:disabled { opacity: .6; }
 .wz-small { margin: 0; font-size: 14px; line-height: 1.5; color: var(--mist); }
+/* Keeps its line when empty: a form that moves while somebody clicks swallows the click. */
+.wz-hint { height: 24px; margin: -8px 0; font-size: 15px; line-height: 24px; white-space: nowrap; color: var(--mist); }
+.wz-hint button { padding: 0; border: 0; background: none; color: var(--lime); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wz-again { display: grid; justify-items: start; margin-top: 12px; }
+.wz-again .wz-link { margin-top: 0; text-align: left; }
+.wz-link:disabled { color: var(--mist); text-decoration: none; cursor: default; }
 .wz-error { margin: 0; padding: 14px 16px; border-radius: 12px; background: #fcecea; color: #8c2018; font-size: 15px; line-height: 1.5; }
 .wz-done { grid-area: fields; align-self: start; padding: 28px; border-radius: 22px; background: #243029; outline: none; }
 .wz-done > span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--lime); color: var(--ink); }

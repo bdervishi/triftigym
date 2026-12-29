@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { OriginLink } from "@/components/origin-link";
 import { isDemoMode } from "@/lib/demo/mode";
 
 const LINKS: [string, [string, string][]][] = [
@@ -10,6 +10,6 @@ const LINKS: [string, [string, string][]][] = [
 
 export function SiteFooter() {
   return <footer className="hm-foot"><Brand />
-    {LINKS.map(([title, links]) => <nav key={title} aria-label={title}><b>{title}</b>{links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>)}
+    {LINKS.map(([title, links]) => <nav key={title} aria-label={title}><b>{title}</b>{links.map(([label, href]) => <OriginLink key={href} href={href}>{label}</OriginLink>)}</nav>)}
     <p>© {new Date().getFullYear()} Gymora, ein Angebot der Trifti GmbH, Schweiz. Alle Bilder zeigen ein erfundenes Studio und sind am Computer erzeugt.{isDemoMode && " Entwicklungsvorschau."}</p></footer>;
 }

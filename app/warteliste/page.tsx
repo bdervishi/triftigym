@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { WaitlistForm } from "@/components/waitlist";
-import { waitlistSource } from "@/lib/schemas/waitlist";
+import { waitlistSource } from "@/lib/domain/origin";
 import "./waitlist.css";
 import { pageMeta } from "@/lib/site-meta";
 
@@ -26,7 +26,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
     <section className="wz-look">
       <Image src="/szenen/flaeche.webp" alt="Trainingsfläche des Beispielstudios mit Hanteln, Racks und Kunstrasenbahn" width={2000} height={940} sizes="(max-width: 1240px) 100vw, 1180px" />
       <div><h2>Schau dich im Beispielstudio um</h2><p>Ein Rundgang durch sechs Räume. Das Studio ist erfunden und am Computer erzeugt.</p>
-        <Link className="wz-submit" href="/rundgang/beispiel">Rundgang starten <ArrowRight size={18} aria-hidden="true" /></Link></div>
+        <Link className="wz-submit" href={`/rundgang/beispiel?von=${source}`}>Rundgang starten <ArrowRight size={18} aria-hidden="true" /></Link></div>
     </section>
     <section className="wz-cost"><p>Was kostet dich ein Training heute?</p><Link href={`/rechner?von=${source}`}>Ausrechnen <ArrowRight size={18} aria-hidden="true" /></Link></section>
   </main><footer className="wz-foot"><Link href="/agb">AGB</Link><Link href="/privacy">Datenschutz</Link><Link href="/impressum">Impressum</Link></footer></div>;

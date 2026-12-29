@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { waitlistSource } from "@/lib/schemas/waitlist";
+import { waitlistSource } from "@/lib/domain/origin";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 /** Counts that the waiting-list page was opened, per day and link. Nothing about the person. */

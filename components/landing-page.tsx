@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MonthPlanner } from "@/components/marketing/month-planner";
 import { FreeMachines } from "@/components/marketing/free-machines";
+import { OriginLink } from "@/components/origin-link";
 import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -25,7 +26,7 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
     <section className="hm-hero"><div className="hm-intro">
       <h1>Jedes Training senkt deine Rechnung</h1>
       <p>{salesOpen ? "Gymora ist ein Fitness-Abo für mehrere Studios. Für jeden gültigen Trainingstag bekommst du Guthaben auf deine nächste Monatsrechnung." : <>Gymora wird ein Fitness-Abo für mehrere Studios in Zürich. Für jeden gültigen Trainingstag bekommst du Guthaben auf deine nächste Monatsrechnung. <b>Noch ist kein Studio dabei.</b></>}</p>
-      <div className="hm-actions"><Link className="hm-button" href={start.href}>{start.label} <Arrow /></Link><a className="hm-link" href="#how-it-works">So funktioniert’s</a></div>
+      <div className="hm-actions"><OriginLink className="hm-button" href={start.href}>{start.label} <Arrow /></OriginLink><a className="hm-link" href="#how-it-works">So funktioniert’s</a></div>
       <p className="hm-note">Gerechnet mit dem Beispieltarif: CHF 150 pro Monat, CHF 5 Guthaben pro gültigem Trainingstag.</p>
     </div><MonthPlanner /></section>
 
@@ -41,10 +42,10 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
 
     <section className="hm-studios" id="gyms">
       <div className="hm-tour"><Image src="/szenen/bikestudio.webp" alt="Bike-Studio des Beispielstudios mit blauem Licht und Leuchtschrift" width={1600} height={1200} sizes="(max-width: 960px) 100vw, 760px" />
-        <div><h2>Schau dich um, bevor du hingehst</h2><p>Studios können ihre Räume als 360°-Rundgang zeigen. Probier es im erfundenen Beispielstudio aus.</p><Link className="hm-button" href="/rundgang/beispiel">Rundgang starten <Arrow /></Link></div></div>
+        <div><h2>Schau dich um, bevor du hingehst</h2><p>Studios können ihre Räume als 360°-Rundgang zeigen. Probier es im erfundenen Beispielstudio aus.</p><OriginLink className="hm-button" href="/rundgang/beispiel">Rundgang starten <Arrow /></OriginLink></div></div>
       <div className="hm-wish"><h2>{salesOpen ? "Finde dein Studio" : "Welches Studio soll zuerst dabei sein?"}</h2><p>{salesOpen ? "Im Verzeichnis siehst du alle Partner-Studios mit Adresse und Angebot." : "Tippe auf der Karte von Zürich auf dein Quartier und nenne dein Wunschstudio. Wir fragen zuerst dort an, wo sich die meisten eines wünschen."}</p>
         <div className="hm-minimap" aria-hidden="true">{ZURICH.map(({ code, row, column }) => <i key={code} style={{ gridRow: row, gridColumn: column }} />)}</div>
-        <Link className="hm-button hm-dark" href={salesOpen ? "/member/gyms" : "/warteliste"}>{salesOpen ? "Studios ansehen" : "Wunschstudio nennen"} <Arrow /></Link></div>
+        <OriginLink className="hm-button hm-dark" href={salesOpen ? "/member/gyms" : "/warteliste"}>{salesOpen ? "Studios ansehen" : "Wunschstudio nennen"} <Arrow /></OriginLink></div>
     </section>
 
     <section className="hm-live" id="usp"><FreeMachines />
