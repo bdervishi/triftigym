@@ -2,6 +2,8 @@
 -- Training export: only with consent, only the caller's own completed trainings, oldest first,
 -- revoking stops the export at once, nobody else can read or write a member's consent.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.health_export_consents') is null then
     raise exception 'Migration 0022_health_export.sql is not applied: table health_export_consents missing';

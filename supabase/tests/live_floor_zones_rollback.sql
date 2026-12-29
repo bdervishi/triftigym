@@ -2,6 +2,8 @@
 -- Zone editor: max_minutes per device, owners may edit and delete only their own devices and cameras,
 -- members may not; the usage report names the busiest hour per device (bottleneck hint).
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'gym_devices' and column_name = 'max_minutes') then
     raise exception 'Migration 0018_live_floor_zones.sql is not applied: column gym_devices.max_minutes missing';

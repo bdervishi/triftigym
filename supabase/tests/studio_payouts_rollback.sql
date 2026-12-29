@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0035: which visits count, CHF 5 while the pool lasts, less for everyone after that, and closing months.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 delete from public.gym_payouts; delete from public.rewards; delete from public.fraud_events; delete from public.checkins;
 delete from public.memberships;
 insert into auth.users(id,email,raw_user_meta_data)

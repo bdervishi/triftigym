@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0039: the timer expires forgotten check-ins and deletes used-up codes. pg_net is replaced by a stand-in.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 create schema if not exists net;
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 1000)
   returns bigint language sql as $$ select 1::bigint $$;

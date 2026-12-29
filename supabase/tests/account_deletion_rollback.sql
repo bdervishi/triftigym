@@ -3,6 +3,8 @@
 -- goes, the bookkeeping stays without name, e-mail or location; studio owners cannot delete themselves; other
 -- members are untouched; a second call changes nothing.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regprocedure('public.account_delete_member(uuid,boolean)') is null then
     raise exception 'Migration 0025_account_deletion.sql is not applied: function account_delete_member missing';

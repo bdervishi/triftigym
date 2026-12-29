@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0036: the database calls the app with one-time codes. pg_cron and pg_net are replaced by stand-ins.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 create schema if not exists net;
 create schema if not exists cron;
 create table net.sent(url text, headers jsonb, timeout_ms integer);

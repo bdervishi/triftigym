@@ -2,6 +2,8 @@
 -- Short check-in codes and review access: a short code checks in and out like the QR token; wrong codes are
 -- limited; test gyms are invisible and closed to ordinary members; only the server role sets up review access.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regprocedure('public.admin_setup_review_access(text,uuid)') is null then
     raise exception 'Migration 0026_review_access.sql is not applied: function admin_setup_review_access missing';

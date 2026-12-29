@@ -1,5 +1,7 @@
 -- Run only against a disposable test database. All fixtures roll back.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('11111111-1111-4111-8111-111111111111','lead-admin@example.test','{}'),
  ('22222222-2222-4222-8222-222222222222','lead-member@example.test','{}');

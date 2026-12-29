@@ -13,6 +13,8 @@ Variablen anhand von `.env.example` lokal in `.env.local` konfigurieren. Keine G
 
 ## Datenbank
 
+Die Dateien in `supabase/tests` laufen nur in der Wegwerf-Datenbank von `scripts/test-sql.sh`. In Supabase brechen sie sofort ab, ohne etwas zu ändern.
+
 ```sh
 supabase link --project-ref YOUR_PROJECT_REF
 supabase db push

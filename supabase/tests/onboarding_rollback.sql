@@ -1,5 +1,7 @@
 -- Integration test on the linked DB. Every inserted row is rolled back.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 select set_config('request.jwt.claim.sub', (select id::text from public.profiles where role = 'platform_admin' and lower(email) = 'email@trifti.ch'), true);
 set local role authenticated;
 do $$

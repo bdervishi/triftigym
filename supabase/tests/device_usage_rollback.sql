@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Device usage history: intervals from status changes, camera outages excluded, access only for admins and gym staff.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.gym_device_status_log') is null then
     raise exception 'Migration 0017_device_usage.sql is not applied: table gym_device_status_log missing';

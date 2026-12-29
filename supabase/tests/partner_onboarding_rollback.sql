@@ -1,5 +1,7 @@
 -- No email is sent. All synthetic accounts and application data are rolled back.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$
 declare u uuid := gen_random_uuid(); a uuid; again uuid; g uuid; admin_id uuid;
 begin

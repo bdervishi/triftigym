@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0016: ordering, plan changes, newer API payloads, duplicate subscriptions, failed invoices.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('a7111111-1111-4111-8111-111111111111','sw-member@example.test','{}'),
  ('a7222222-2222-4222-8222-222222222222','sw-other@example.test','{}');

@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0034: the reward balance lapses 12 months after the last subscription ended, never before.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 insert into auth.users(id,email,raw_user_meta_data)
   select ('b344444' || n || '-1111-4111-8111-111111111111')::uuid, 'be-' || n || '@example.test', '{}' from generate_series(1,5) n;
 insert into public.membership_plans(id,name,price,currency,reward_per_visit,max_reward,stripe_price_id) values

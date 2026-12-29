@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0030: which subscription changes lead to which e-mail, once each.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('b2111111-1111-4111-8111-111111111111','mm-member@example.test','{"full_name":"Mia Muster"}'),
  ('b2222222-2222-4222-8222-222222222222','mm-gone@example.test','{}');

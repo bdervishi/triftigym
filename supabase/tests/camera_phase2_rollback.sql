@@ -3,6 +3,8 @@
 -- (limit, path, status lock, storage policies when Supabase Storage exists), acceptance protocol signed by the
 -- owner only with all checks passed, Stripe billing events with deduplication and ordering, offline alerts.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.camera_acceptances') is null then
     raise exception 'Migration 0021_camera_phase2.sql is not applied: table camera_acceptances missing';
