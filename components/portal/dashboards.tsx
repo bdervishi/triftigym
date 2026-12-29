@@ -2,18 +2,22 @@
 
 import { errorText } from "@/lib/error-text";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { Activity, ArrowRight, Building2, Camera, CreditCard, Flame, QrCode, ShieldAlert, Sparkles, Timer, UserPlus, WalletCards } from "lucide-react";
-import { dailySeries, formatDate, formatDateTime, formatDuration, formatMoney, formatNumber, formatRelative, formatTime, readPath, shortId } from "@/lib/portal/format";
-import { auditLabel, statusInfo } from "@/lib/portal/status";
-import { Badge, BarChart, Card, EmptyState, KpiGrid, PageHeader, Progress, RankList, Skeleton } from "@/components/portal/ui";
+import { useEffect, useState } from "react";
+import { ArrowRight, Building2 } from "lucide-react";
+import { dailySeries, formatDate, formatDateTime, formatDuration, formatMoney, formatNumber, formatTime, readPath, shortId } from "@/lib/portal/format";
+import { statusInfo } from "@/lib/portal/status";
+import { Barbell, CockpitCard, CockpitHead, DayDots, FlightPath, OneThing, Street, StudioModel } from "@/components/portal/cockpit";
+import { BarChart, Card, EmptyState, RankList, Skeleton } from "@/components/portal/ui";
+import { useCameraData } from "@/components/portal/use-camera-data";
+import { adminAttention, busiestHour, gymAttention, hasMembership, memberAttention, memberBill, street, trainingsThisMonth } from "@/lib/portal/cockpit";
 import { MembershipPlans } from "@/components/membership-plans";
 import type { Row } from "@/components/portal/sections";
 import { usePresentation } from "@/components/presentation-context";
 import { demoSummary } from "@/lib/portal/demo-data";
-import { walletBalance, type RewardWallet } from "@/lib/portal/wallet";
+import type { RewardWallet } from "@/lib/portal/wallet";
 
-const weekday = (date: Date) => date.toLocaleDateString("de-CH", { weekday: "short" }).replace(".", "");
+const dayMonth = (value: string) => new Date(value).toLocaleDateString("de-CH", { day: "numeric", month: "long" });
+const longDate = () => new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
 const shortDay = (date: Date) => date.toLocaleDateString("de-CH", { day: "numeric", month: "numeric" });
 const sum = (rows: Row[], path: string) => rows.reduce((total, row) => total + (Number(readPath(row, path)) || 0), 0);
 
@@ -44,10 +48,6 @@ function Outdated({ error, at, retry }: { error: string; at: Date | null; retry:
   return <div role="status" className="ui-alert tone-alert"><p>Aktualisieren hat nicht geklappt. Stand von {formatTime(at.toISOString())} Uhr.</p><button className="ui-btn ui-btn-ghost" onClick={retry}>Erneut versuchen</button></div>;
 }
 
-function QuickLink({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
-  return <Link href={href} className="ui-quick"><span className="ui-quick-icon">{icon}</span><span><b>{title}</b><small>{text}</small></span><ArrowRight size={16} className="ui-quick-arrow" /></Link>;
-}
-
 function hourHistogram(rows: Row[]) {
   const hours = Array.from({ length: 18 }, (_, index) => ({ label: String(index + 5), value: 0, title: `${index + 5}–${index + 6} Uhr` }));
   for (const row of rows) { const date = new Date(String(row.checked_in_at)); const hour = date.getHours(); if (hour >= 5 && hour < 23) hours[hour - 5].value += 1; }
@@ -55,64 +55,48 @@ function hourHistogram(rows: Row[]) {
 }
 
 /* ---------------- Admin ---------------- */
-type AdminData = { gyms: Row[]; accountCount: number; memberCount: number; memberships: Row[]; checkins: Row[]; rewards: Row[]; openFraud: number; applications: Row[]; audit: Row[]; billingProblems?: Row[] };
+type AdminData = { gyms: Row[]; accountCount: number; memberCount: number; memberships: Row[]; checkins: Row[]; rewards: Row[]; openFraud: number; applications: Row[]; billingProblems?: Row[] };
+const HOUSES = 6;
 
 export function AdminDashboard() {
   const [reload, setReload] = useState(0);
+  const presenting = usePresentation();
   const { data, at, error } = useSummary<AdminData>("admin", reload);
-  const today = new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
-  const header = <PageHeader eyebrow={`Plattform · ${today}`} title="Übersicht" description="Wie sich Gymora gerade entwickelt: Mitglieder, Trainings, Rewards und offene Aufgaben." />;
-  if (error && !data) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
-  if (!data) return <>{header}<Skeleton rows={6} /></>;
-  const series = dailySeries(data.checkins.map(row => row.checked_in_at), 30);
+  const camera = useCameraData(presenting).data;
+  const retry = () => setReload(value => value + 1);
+  if (error && !data) return <Failure message={error} retry={retry} />;
+  if (!data) return <Skeleton rows={6} />;
   const active = data.memberships.filter(row => ["active", "trialing", "past_due"].includes(String(row.status)));
-  const mrr = sum(active, "membership_plans.price");
-  const approved = data.gyms.filter(row => row.status === "approved").length;
-  const reviewing = data.gyms.filter(row => ["pending", "under_review"].includes(String(row.status))).length;
+  const revenue = sum(active, "membership_plans.price");
   const released = sum(data.rewards.filter(row => row.status === "available"), "amount");
-  const gymNames = new Map(data.gyms.map(row => [String(row.id), String(row.name)]));
-  const perGym = new Map<string, number>();
-  for (const row of data.checkins) perGym.set(String(row.gym_id), (perGym.get(String(row.gym_id)) ?? 0) + 1);
-  const ranking = [...perGym.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: gymNames.get(id) ?? "Gym", value, sub: String(data.gyms.find(row => row.id === id)?.city ?? "") }));
-  return <>
-    {header}
-    <Outdated error={error} at={at} retry={() => setReload(value => value + 1)} />
-    {Boolean(data.billingProblems?.length) && <div role="alert" className="ui-alert tone-alert"><div>
-      <p><b>{data.billingProblems!.length === 1 ? "Ein Stripe-Abo wird belastet, gehört" : `${data.billingProblems!.length} Stripe-Abos werden belastet, gehören`} hier aber zu keiner Mitgliedschaft.</b> Bitte bei Stripe prüfen, kündigen und den Betrag zurückerstatten. Danach verschwindet der Hinweis von selbst.</p>
-      <ul>{data.billingProblems!.map(row => <li key={String(row.subscription_id)}>{row.kind === "duplicate" ? "Zweites Abo" : "Abo ohne passendes Konto"}{row.name || row.email ? ` von ${[row.name, row.email].filter(Boolean).join(", ")}` : ""} · seit {formatDate(row.since)} · <a className="ui-link" href={`https://dashboard.stripe.com/subscriptions/${encodeURIComponent(String(row.subscription_id))}`} target="_blank" rel="noopener noreferrer">Bei Stripe öffnen</a></li>)}</ul>
-    </div></div>}
-    <KpiGrid items={[
-      { label: "Aktive Abos", value: formatNumber(active.length), hint: `${formatMoney(mrr)} Monatsumsatz`, tone: "accent" },
-      { label: "Check-ins · 30 Tage", value: formatNumber(data.checkins.length), hint: `${formatNumber(series.slice(-7).reduce((a, b) => a + b.value, 0))} in den letzten 7 Tagen`, trend: series.map(item => item.value) },
-      { label: "Rewards freigegeben", value: formatMoney(released), hint: "letzte 30 Tage", tone: "good" },
-      { label: "Partner-Gyms", value: formatNumber(approved), hint: reviewing ? `${reviewing} in Prüfung` : "alle geprüft" },
-      { label: "Offene Prüffälle", value: formatNumber(data.openFraud), hint: data.openFraud ? "bitte nachsehen" : "alles unauffällig", tone: data.openFraud ? "alert" : "good" },
-    ]} />
-    <div className="ui-grid-2-1">
-      <Card title="Check-ins pro Tag" action={<span className="ui-muted">letzte 30 Tage</span>}>
-        <BarChart data={series.map(item => ({ label: shortDay(item.date), value: item.value, title: formatDate(item.date) }))} labelEvery={5} height={190} />
-      </Card>
-      <Card title="Aktivste Gyms" action={<Link className="ui-link" href="/admin/analytics">Analytics</Link>}><RankList items={ranking} format={value => `${value}×`} /></Card>
+  const series = dailySeries(data.checkins.map(row => row.checked_in_at), 30);
+  const { unit, houses } = street(data.gyms, data.checkins);
+  const open = adminAttention(data, camera);
+  const [first, ...others] = open;
+  const sites = [...data.applications.map(row => ({ id: String(row.id), name: String(row.gym_name), href: "/admin/applications" })),
+    ...data.gyms.filter(row => ["pending", "under_review"].includes(String(row.status))).map(row => ({ id: String(row.id), name: String(row.name), href: "/admin/gyms" }))].slice(0, 2);
+  const billing = data.billingProblems ?? [];
+  return <div className="ck">
+    <Outdated error={error} at={at} retry={retry} />
+    <CockpitHead title={houses.length === 1 ? "Ein Studio im Netz" : houses.length ? `${houses.length} Studios im Netz` : "Noch kein Studio im Netz"} sub={longDate()}
+      figure={formatMoney(revenue)} figureText={`im Monat aus ${formatNumber(active.length)} ${active.length === 1 ? "Abo" : "Abos"}`} />
+    <Street houses={houses.slice(0, HOUSES)} sites={sites} unit={unit} more={Math.max(0, houses.length - HOUSES)} signal={first?.kind === "application"} />
+    <div className="ck-row">
+      <CockpitCard title="Mitglieder"><dl className="ck-facts">
+        <div><dt><Link href="/admin/members">Mitglieder</Link></dt><dd>{formatNumber(data.memberCount)}</dd></div>
+        <div><dt><Link href="/admin/payments">Laufende Abos</Link></dt><dd>{formatNumber(active.length)}</dd></div>
+        <div><dt><Link href="/admin/rewards">Zurückverdient in 30 Tagen</Link></dt><dd>{formatMoney(released)}</dd></div>
+      </dl></CockpitCard>
+      <OneThing attention={first ?? null} calm={{ title: "Nichts wartet auf dich", text: camera ? "Keine Bewerbungen, Prüffälle oder Störungen offen." : "Keine Bewerbungen und keine Prüffälle offen.", label: "Studio gewinnen", href: "/admin/leads" }} more={<>
+        {first?.kind === "billing" && <ul className="ck-details">{billing.map(row => <li key={String(row.subscription_id)}>{row.kind === "duplicate" ? "Zweites Abo" : "Abo ohne passendes Konto"}{row.name || row.email ? ` von ${[row.name, row.email].filter(Boolean).join(", ")}` : ""}, seit {formatDate(row.since)}. <a href={`https://dashboard.stripe.com/subscriptions/${encodeURIComponent(String(row.subscription_id))}`} target="_blank" rel="noopener noreferrer">Öffnen</a></li>)}</ul>}
+        {others.length > 0 && <p className="ck-others">Danach: {others.map((item, index) => <span key={item.kind}>{index > 0 && ", "}<Link href={item.href}>{item.short}</Link></span>)}</p>}
+      </>} />
+      <CockpitCard dark title="Check-ins" aside={<Link href="/admin/analytics">Auswertung</Link>}>
+        <p className="ck-big"><b>{formatNumber(data.checkins.length)}</b> in 30 Tagen</p>
+        <FlightPath values={series.map(item => item.value)} label={`Check-ins pro Tag in den letzten 30 Tagen, heute ${series.at(-1)?.value ?? 0}`} />
+      </CockpitCard>
     </div>
-    <div className="ui-grid-3">
-      <Card title="Offene Bewerbungen" action={<Link className="ui-link" href="/admin/applications">Alle ansehen</Link>} flush>
-        {data.applications.length ? <ul className="ui-list">{data.applications.map(row => { const info = statusInfo("application", row.status); return <li key={String(row.id)}><span className="ui-list-icon"><Building2 size={16} /></span><div><b>{String(row.gym_name)}</b><small>{[row.contact_name, row.city].filter(Boolean).join(" · ")} · {formatRelative(row.created_at)}</small></div><Badge tone={info.tone}>{info.label}</Badge></li>; })}</ul>
-          : <EmptyState title="Keine offenen Bewerbungen">Neue Anfragen erscheinen hier.</EmptyState>}
-      </Card>
-      <Card title="Letzte Vorgänge" action={<Link className="ui-link" href="/admin/settings">Protokoll</Link>} flush>
-        {data.audit.length ? <ul className="ui-list">{data.audit.map(row => <li key={String(row.id)}><span className="ui-list-icon"><Activity size={16} /></span><div><b>{auditLabel(row.action)}</b><small>{String(readPath(row, "profiles.full_name") || "System")} · {formatRelative(row.created_at)}</small></div></li>)}</ul>
-          : <EmptyState title="Noch keine Vorgänge" />}
-      </Card>
-      <Card title="Schnellzugriff">
-        <div className="ui-quick-list">
-          <QuickLink href="/admin/gyms" icon={<Building2 size={18} />} title="Gym aufnehmen" text={`${data.gyms.length} Gyms auf der Plattform`} />
-          <QuickLink href="/admin/members" icon={<UserPlus size={18} />} title="Mitglied einladen" text={`${formatNumber(data.memberCount)} Mitglieder · ${formatNumber(data.accountCount)} Konten`} />
-          <QuickLink href="/admin/memberships" icon={<CreditCard size={18} />} title="Tarife verwalten" text="Preise, Rewards, Stripe" />
-          <QuickLink href="/admin/fraud" icon={<ShieldAlert size={18} />} title="Prüffälle" text={data.openFraud ? `${data.openFraud} offen` : "Keine offenen Fälle"} />
-        </div>
-      </Card>
-    </div>
-  </>;
+  </div>;
 }
 
 /* ---------------- Gym ---------------- */
@@ -120,55 +104,39 @@ type GymData = { gyms: Row[]; checkins: Row[]; payouts: Row[] };
 
 export function GymDashboard() {
   const [reload, setReload] = useState(0);
+  const presenting = usePresentation();
   const { data, at, error } = useSummary<GymData>("gym", reload);
+  const camera = useCameraData(presenting).data;
   useEffect(() => { const timer = window.setInterval(() => setReload(value => value + 1), 60_000); return () => window.clearInterval(timer); }, []);
-  const names = data?.gyms.map(row => String(row.name)).join(", ");
-  const header = <PageHeader eyebrow={new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })} title={names ? `Heute bei ${names}` : "Übersicht"} description="Besuche, laufende Trainings und Abrechnungen deines Studios. Aktualisiert sich jede Minute."
-    actions={<Link href="/gym/qr" className="ui-btn ui-btn-primary"><QrCode size={16} />QR-Code anzeigen</Link>} />;
-  if (error && !data) return <>{header}<Failure message={error} retry={() => setReload(value => value + 1)} /></>;
-  if (!data) return <>{header}<Skeleton rows={6} /></>;
-  if (!data.gyms.length) return <>{header}<EmptyState icon={<Building2 />} title="Noch kein Gym zugeordnet">Sobald das Gymora-Team dein Gym freigibt, siehst du hier deine Besuche.</EmptyState></>;
+  const retry = () => setReload(value => value + 1);
+  if (error && !data) return <Failure message={error} retry={retry} />;
+  if (!data) return <Skeleton rows={6} />;
+  if (!data.gyms.length) return <EmptyState icon={<Building2 />} title="Noch kein Gym zugeordnet">Sobald das Gymora-Team dein Gym freigibt, siehst du hier deine Besuche.</EmptyState>;
   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
   const today = data.checkins.filter(row => Date.parse(String(row.checked_in_at)) >= todayStart.getTime());
   const live = data.checkins.filter(row => row.status === "checked_in");
-  const done = data.checkins.filter(row => row.status === "checked_out");
-  const avg = done.length ? sum(done, "duration_minutes") / done.length : 0;
-  const series = dailySeries(data.checkins.map(row => row.checked_in_at), 14);
-  const uniqueMembers = new Set(data.checkins.map(row => row.user_id)).size;
   const next = data.payouts.find(row => ["pending", "available", "in_transit"].includes(String(row.status)));
-  return <>
-    {header}
-    <Outdated error={error} at={at} retry={() => setReload(value => value + 1)} />
-    <KpiGrid items={[
-      { label: "Heute eingecheckt", value: formatNumber(today.length), hint: `${formatNumber(series.at(-2)?.value ?? 0)} gestern`, tone: "accent" },
-      { label: "Gerade im Training", value: formatNumber(live.length), hint: live.length ? "jetzt im Studio" : "niemand eingecheckt", tone: live.length ? "good" : "neutral" },
-      { label: "Check-ins · 14 Tage", value: formatNumber(series.reduce((a, b) => a + b.value, 0)), hint: `${formatNumber(uniqueMembers)} verschiedene Mitglieder (30 T.)`, trend: series.map(item => item.value) },
-      { label: "Ø Trainingsdauer", value: avg ? formatDuration(avg) : "—", hint: `${formatNumber(done.length)} Trainings in 30 Tagen` },
-      { label: "Nächste Auszahlung", value: next ? formatMoney(next.amount, next.currency) : "—", hint: next ? `${statusInfo("payout", next.status).label} · ${formatDate(next.period_end)}` : "noch keine Abrechnung", tone: next ? "info" : "neutral" },
-    ]} />
-    <div className="ui-grid-2-1">
-      <Card title="Besuche pro Tag" action={<span className="ui-muted">letzte 14 Tage</span>}><BarChart data={series.map(item => ({ label: weekday(item.date), value: item.value, title: formatDate(item.date) }))} height={190} /></Card>
-      <Card title="Jetzt im Studio" action={<Badge tone={live.length ? "accent" : "neutral"}>{live.length} aktiv</Badge>} flush>
-        {live.length ? <ul className="ui-list">{live.slice(0, 7).map(row => <li key={String(row.id)}><span className="ui-list-icon is-live"><Timer size={16} /></span><div><b>Mitglied {shortId(row.user_id)}</b><small>seit {formatTime(row.checked_in_at)} · {String(readPath(row, "gym_locations.name") ?? "")}</small></div><em className="ui-item-figure">{formatRelative(row.checked_in_at).replace("vor ", "")}</em></li>)}</ul>
-          : <EmptyState title="Gerade niemand eingecheckt">Laufende Trainings erscheinen hier.</EmptyState>}
-      </Card>
+  const attention = gymAttention(data.checkins, camera, formatDateTime);
+  const busiest = busiestHour(data.checkins);
+  const cameras = (camera?.gyms ?? []).filter(gym => gym.owner).some(gym => camera?.orders.some(order => order.gym_id === gym.id && order.status === "live"));
+  return <div className="ck">
+    <Outdated error={error} at={at} retry={retry} />
+    <CockpitHead title={data.gyms.length > 3 ? `${data.gyms.length} Studios` : data.gyms.map(row => String(row.name)).join(", ")} sub={longDate()} figure={formatNumber(live.length)} figureText={live.length === 1 ? "trainiert gerade" : "trainieren gerade"} />
+    <StudioModel people={live.length} signal={attention} withCamera={cameras} />
+    <div className="ck-row">
+      <CockpitCard title="Gerade da" aside={<Link href="/gym/checkins">Alle Check-ins</Link>}>
+        {live.length ? <ul className="ck-list">{live.slice(0, 4).map(row => <li key={String(row.id)}><b>Mitglied {shortId(row.user_id)}</b><span>seit {formatTime(row.checked_in_at)}</span></li>)}</ul>
+          : <p>Gerade trainiert niemand über Gymora.</p>}
+        {live.length > 4 && <p className="ck-others">und {live.length - 4} weitere</p>}
+      </CockpitCard>
+      <OneThing attention={attention} calm={{ title: "Alles läuft", text: next ? `Deine nächste Auszahlung: ${formatMoney(next.amount, next.currency)}, ${statusInfo("payout", next.status).label.toLowerCase()}.` : "Nichts wartet auf dich.", label: "QR-Code anzeigen", href: "/gym/qr" }}
+        more={attention && attention.href !== "/gym/qr" ? <p className="ck-others"><Link href="/gym/qr">QR-Code anzeigen</Link>{next && <>, <Link href="/gym/payouts">Auszahlung {formatMoney(next.amount, next.currency)}</Link></>}</p> : undefined} />
+      <CockpitCard dark title="Heute" aside={<Link href="/gym/usage">Auslastung</Link>}>
+        <p className="ck-big"><b>{formatNumber(today.length)}</b> {today.length === 1 ? "Check-in" : "Check-ins"}{busiest !== null && <span>Meist am vollsten um {busiest} Uhr</span>}</p>
+        <DayDots times={today.map(row => new Date(String(row.checked_in_at)))} now={new Date()} />
+      </CockpitCard>
     </div>
-    <div className="ui-grid-3">
-      <Card title="Stosszeiten" action={<span className="ui-muted">Check-ins nach Uhrzeit · 30 Tage</span>}><BarChart data={hourHistogram(data.checkins)} labelEvery={3} height={150} highlightLast={false} /></Card>
-      <Card title="Letzte Check-ins" action={<Link className="ui-link" href="/gym/checkins">Alle</Link>} flush>
-        <ul className="ui-list">{data.checkins.slice(0, 6).map(row => { const info = statusInfo("checkin", row.status); return <li key={String(row.id)}><span className="ui-list-icon"><Activity size={16} /></span><div><b>Mitglied {shortId(row.user_id)}</b><small>{formatDateTime(row.checked_in_at)}{row.duration_minutes ? ` · ${formatDuration(row.duration_minutes)}` : ""}</small></div><Badge tone={info.tone}>{info.label}</Badge></li>; })}</ul>
-      </Card>
-      <Card title="Schnellzugriff">
-        <div className="ui-quick-list">
-          <QuickLink href="/gym/qr" icon={<QrCode size={18} />} title="QR-Check-in" text="Code am Empfang anzeigen" />
-          <QuickLink href="/gym/live-floor" icon={<Camera size={18} />} title="Live Floor" text="Freie und belegte Geräte" />
-          <QuickLink href="/gym/usage" icon={<Activity size={18} />} title="Geräte-Auslastung" text="Spitzenzeiten und gefragte Geräte" />
-          <QuickLink href="/gym/members" icon={<UserPlus size={18} />} title="Mitglieder" text={`${formatNumber(uniqueMembers)} aktiv in 30 Tagen`} />
-          <QuickLink href="/gym/payouts" icon={<WalletCards size={18} />} title="Auszahlungen" text={next ? `${formatMoney(next.amount, next.currency)} geplant` : "Übersicht"} />
-        </div>
-      </Card>
-    </div>
-  </>;
+  </div>;
 }
 
 /* ---------------- Member ---------------- */
@@ -193,44 +161,36 @@ export function MemberHome() {
   const hour = new Date().getHours();
   const greeting = hour < 11 ? "Guten Morgen" : hour < 18 ? "Hallo" : "Guten Abend";
   const m = data.membership;
-  const current = m && ["active", "trialing", "past_due", "paused"].includes(String(m.status));
-  const month = new Date().toISOString().slice(0, 7);
-  const monthRewards = data.rewards.filter(row => String(row.reward_date ?? "").slice(0, 7) === month && ["available", "pending", "held"].includes(String(row.status)));
-  const earned = sum(monthRewards, "amount");
-  const maxReward = Number(readPath(m, "membership_plans.max_reward")) || 0;
-  const price = Number(readPath(m, "membership_plans.price")) || 0;
+  const current = hasMembership(m);
+  const trainings = trainingsThisMonth(data.checkins);
+  const month = new Date().toLocaleDateString("de-CH", { month: "long" });
+  const monthKey = new Date().toLocaleDateString("sv-SE").slice(0, 7);
+  const earned = sum(data.rewards.filter(row => String(row.reward_date ?? "").slice(0, 7) === monthKey && ["available", "pending", "held"].includes(String(row.status))), "amount");
   const currency = String(readPath(m, "membership_plans.currency") ?? "CHF");
   const perVisit = Number(readPath(m, "membership_plans.reward_per_visit")) || 0;
-  const visits = data.checkins.filter(row => String(row.checked_in_at ?? "").slice(0, 7) === month && row.status === "checked_out").length;
-  // The ledger counts deductions from invoices; released rewards alone would show money already used.
-  const balance = data.wallet ? walletBalance(data.wallet, currency) : sum(data.rewards.filter(row => row.status === "available"), "amount");
-  const open = data.checkins.find(row => row.status === "checked_in");
+  const running = data.checkins.find(row => row.status === "checked_in");
+  const attention = memberAttention(m, running, formatTime(running?.checked_in_at));
+  const bill = memberBill(m, data.wallet);
   const streak = weekStreak(data.checkins);
-  const info = m ? statusInfo("membership", m.status) : null;
-  return <div className="mx-home">
-    <header className="mx-hello"><p>{greeting}{first ? `, ${first}` : ""}</p><h1>{open ? "Du trainierst gerade." : current ? "Bereit fürs nächste Training?" : "Willkommen bei Gymora."}</h1></header>
-    {open && <Link href="/member/activity" className="mx-live"><span className="mx-live-pulse" aria-hidden="true" /><div><b>Training läuft seit {formatTime(open.checked_in_at)}</b><small>{String(readPath(open, "gyms.name") ?? "")} · Beim Gehen QR-Code scannen, um es zu beenden</small></div><ArrowRight size={18} /></Link>}
-    {current && m ? <section className="mx-hero">
-      <div className="mx-hero-top"><div><span>{String(readPath(m, "membership_plans.name") ?? "Mitgliedschaft")}</span>{info && <Badge tone={info.tone}>{info.label}</Badge>}</div><small>{m.cancel_at ? `endet am ${formatDate(m.cancel_at)}` : m.current_period_end ? `verlängert am ${formatDate(m.current_period_end)}` : ""}</small></div>
-      <p className="mx-hero-label">Diesen Monat zurückverdient</p>
-      <strong className="mx-hero-value">{formatMoney(earned, currency)}</strong>
-      <Progress value={earned} max={maxReward} />
-      <div className="mx-hero-foot"><span>{visits} {visits === 1 ? "Training" : "Trainings"}</span><span>{maxReward ? `noch ${formatMoney(Math.max(0, maxReward - earned), currency)} möglich` : ""}</span></div>
-      {price > 0 && <p className="mx-hero-effective">Effektiver Preis diesen Monat <b>{formatMoney(Math.max(0, price - earned), currency)}</b> statt {formatMoney(price, currency)}</p>}
-    </section> : null}
-    {(!current || returning) && <MembershipPlans onChanged={() => setReload(value => value + 1)} />}
-    <div className="mx-actions">
-      <Link href="/member/activity" className="mx-action is-primary"><QrCode size={20} /><span><b>{open ? "Training beenden" : "Training starten"}</b><small>QR-Code am Empfang scannen</small></span></Link>
-      <Link href="/member/live-floor" className="mx-action"><Camera size={20} /><span><b>Freie Geräte</b><small>Live Floor ansehen</small></span></Link>
+  const recent = data.checkins.filter(row => row.status !== "checked_in").slice(0, 3);
+  return <div className="ck">
+    <CockpitHead title={`${greeting}${first ? `, ${first}` : ""}`} sub={m && current ? <>{String(readPath(m, "membership_plans.name") ?? "Mitgliedschaft")}{m.cancel_at ? `, endet am ${formatDate(m.cancel_at)}` : ""}</> : "Noch kein Abo"}
+      figure={bill ? formatMoney(bill.amount, bill.currency) : undefined} figureText={bill?.kind === "next" ? bill.amount < bill.price ? `deine Rechnung am ${dayMonth(bill.date)}, statt ${formatMoney(bill.price, bill.currency)}` : `deine Rechnung am ${dayMonth(bill.date)}` : "Guthaben"} />
+    <Barbell trainings={trainings} running={Boolean(running)}>
+      <p><b>{trainings} {trainings === 1 ? "Training" : "Trainings"}</b><span>im {month}</span></p>
+      <p><b>{formatMoney(earned, currency)}</b><span>zurückverdient</span></p>
+      {streak > 1 && <p><b>{streak} Wochen</b><span>in Folge</span></p>}
+    </Barbell>
+    <div className="ck-row">
+      <CockpitCard title="Letzte Trainings" aside={<Link href="/member/activity">Alle</Link>}>
+        {recent.length ? <ul className="ck-list">{recent.map(row => <li key={String(row.id)}><b>{String(readPath(row, "gyms.name") ?? "Training")}</b><span>{formatDateTime(row.checked_in_at)}{row.status === "checked_out" ? row.duration_minutes ? `, ${formatDuration(row.duration_minutes)}` : "" : `, ${statusInfo("checkin", row.status).label}`}</span></li>)}</ul>
+          : <p>Nach deinem ersten Besuch steht er hier.</p>}
+      </CockpitCard>
+      <OneThing attention={attention} calm={current ? { title: trainings ? "Leg die nächste Scheibe auf" : "Leg die erste Scheibe auf", text: perVisit ? `Jedes Training bringt dir bis zu ${formatMoney(perVisit, currency)} zurück.` : "Scanne den QR-Code am Empfang.", label: "Training starten", href: "/member/activity" }
+        : { title: "Hier fehlt noch dein Abo", text: "Danach legt jedes Training eine Scheibe auf.", label: "Abo ansehen", href: "#abo" }} />
+      <Link href="/member/live-floor" className="ck-card is-dark ck-photo"><span><b>Freie Geräte</b><small>Schau vor dem Training, wo Platz ist</small></span><ArrowRight size={20} aria-hidden="true" /></Link>
     </div>
-    <section className="mx-stats">
-      <div><span><Activity size={15} />Trainings</span><b>{visits}</b><small>diesen Monat</small></div>
-      <div><span><Flame size={15} />Serie</span><b>{streak}</b><small>{streak === 1 ? "Woche" : "Wochen"} in Folge</small></div>
-      <div><span><WalletCards size={15} />Guthaben</span><b>{formatMoney(balance, currency)}</b><small>{balance > 0 && data.wallet?.membership?.renews_at ? `Abzug am ${shortDay(new Date(data.wallet.membership.renews_at))}` : perVisit ? `+${formatMoney(perVisit, currency)} pro Training` : "freigegeben"}</small></div>
-    </section>
-    <div className="mx-section-head"><h2>Letzte Trainings</h2><Link href="/member/activity">Alle</Link></div>
-    {data.checkins.length ? <ul className="mx-list">{data.checkins.slice(0, 4).map(row => { const state = statusInfo("checkin", row.status); return <li key={String(row.id)}><span className="mx-list-icon"><Sparkles size={16} /></span><div><b>{String(readPath(row, "gyms.name") ?? "Training")}</b><small>{formatDateTime(row.checked_in_at)}{row.duration_minutes ? ` · ${formatDuration(row.duration_minutes)}` : ""}</small></div><Badge tone={state.tone}>{state.label}</Badge></li>; })}</ul>
-      : <EmptyState title="Noch keine Trainings">Scanne beim nächsten Besuch den QR-Code am Empfang.</EmptyState>}
+    {(!current || returning) && <div id="abo"><MembershipPlans onChanged={() => setReload(value => value + 1)} /></div>}
   </div>;
 }
 

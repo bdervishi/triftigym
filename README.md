@@ -117,6 +117,8 @@ Einrichtung: Migration `0044_gym_tours.sql` einspielen; sie legt den privaten Sp
 
 `/rundgang/beispiel` zeigt ein erfundenes, am Computer erzeugtes Studio für Vorführungen, auch ohne Migration. Die Bilder liegen in `public/rundgang`, das Blender-Skript in `tools/tour-demo/gym.py`. Die Standbilder für Startseite, Partnerseite, Warteliste und Studio-Anmeldung liegen in `public/szenen` und entstehen mit `tools/tour-demo/stills.py`; das Kamerabild und die Figuren der Live-Floor-Seite `/coach` in `public/szenen/kamera` mit `tools/tour-demo/kamera.py` und `ausschneiden.py`.
 
+Die vier Übersichten (`/member`, `/gym`, `/admin`, `/installateur`) zeigen je ein Objekt, das aus den Daten zusammengesetzt wird: Langhantel, Studio-Modell, Häuserzeile, Kameras. Orange ist für die eine Sache reserviert, die gerade jemanden braucht; welche das ist, entscheidet `lib/portal/cockpit.ts`. Die Einzelteile liegen in `public/helden` und entstehen mit `tools/tour-demo/helden.py` und `helden-zuschnitt.py`.
+
 ## Kamera-Schlüssel pro Studio
 
 Jedes Studio bekommt einen eigenen Schlüssel für seinen Kamera-Rechner. Er gilt nur für Kameras dieses Studios, gespeichert wird nur sein Hash. Einrichtung ohne Unterbruch:
