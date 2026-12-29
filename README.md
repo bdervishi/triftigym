@@ -77,9 +77,9 @@ Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email
 
 `/warteliste` sammelt Interessierte für den Start in Zürich (Migration `0042_waitlist.sql`), `/rechner` zeigt, was ein Training mit dem heutigen Abo kostet. Ein Eintrag zählt erst nach dem Bestätigen über den Link in der E-Mail (`lib/waitlist-mails.ts`, gleiche Einstellungen wie die Mails an Mitglieder). Unbestätigte Einträge löscht der Zeitgeber nach 14 Tagen, Abmelden löscht sofort. Pro Tag gehen höchstens 150 Mails der Warteliste raus, damit genug für Mitglieder und Studios bleibt.
 
-Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Der Rechner wird nur anonym pro Tag und Link gezählt.
+Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Benutzte Rechner und Aufrufe der Warteliste werden nur anonym pro Tag und Link gezählt (Aufrufe ab Migration `0045_waitlist_channels.sql`).
 
-**Admin → Warteliste** zeigt Einträge, Wunschstudios und Herkunft und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken.
+**Admin → Warteliste** zeigt Einträge, Wunschstudios und was jeder Kanal bringt, erstellt Links und QR-Codes pro Kanal, löscht einzelne Einträge und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken.
 
 **Nachricht an die Warteliste** (Migration `0043_waitlist_news.sql`): schreiben, Testmail an sich selbst, freigeben. Die Datenbank verschickt nur den getesteten Text, nur an bestätigte Adressen und höchstens einmal in 30 Tagen. Absender, Grund und persönlicher Abmeldelink kommen automatisch dazu. Pro Tag gehen höchstens 100 solcher Mails raus, der Zeitgeber verschickt den Rest an den folgenden Tagen; bis dahin lässt sich der Versand stoppen.
 

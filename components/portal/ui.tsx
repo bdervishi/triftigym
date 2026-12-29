@@ -50,7 +50,7 @@ export function BarChart({ data, height = 160, format = (value: number) => Strin
 }
 
 /** Horizontal ranking bars (e.g. check-ins per gym). */
-export function RankList({ items, format = (value: number) => String(value), max: fixedMax }: { items: { label: string; value: number; sub?: string }[]; format?: (value: number) => string; max?: number }) {
+export function RankList({ items, format = (value: number) => String(value), max: fixedMax }: { items: { label: string; value: number; sub?: ReactNode }[]; format?: (value: number) => string; max?: number }) {
   const max = fixedMax ?? Math.max(1, ...items.map(item => item.value));
   if (!items.length) return <p className="ui-muted">Noch keine Daten.</p>;
   return <ol className="ui-rank">{items.map(item => <li key={item.label}><div><b>{item.label}</b>{item.sub && <small>{item.sub}</small>}</div><span className="ui-rank-track"><i style={{ width: `${(item.value / max) * 100}%` }} /></span><em>{format(item.value)}</em></li>)}</ol>;

@@ -10,10 +10,11 @@ import { POST as join } from "@/app/api/waitlist/route";
 import { POST as confirm } from "@/app/api/waitlist/confirm/route";
 import { POST as leave } from "@/app/api/waitlist/leave/route";
 import { POST as sales } from "@/app/api/admin/sales/route";
-import { GET as overview } from "@/app/api/admin/waitlist/route";
+import { DELETE as removeEntry, GET as overview } from "@/app/api/admin/waitlist/route";
+import { POST as visit } from "@/app/api/waitlist/visit/route";
 import { POST as news } from "@/app/api/admin/waitlist/news/route";
 import { trainingCost } from "@/lib/domain/training-cost";
-import { waitlistFigures } from "@/lib/domain/waitlist";
+import { channelName, waitlistChannels, waitlistFigures } from "@/lib/domain/waitlist";
 import { waitlistSource } from "@/lib/schemas/waitlist";
 import { sendOpenWaitlistMails, waitlistMailText } from "@/lib/waitlist-mails";
 
@@ -91,7 +92,10 @@ describe("Admin", () => {
   it("shows the list to platform admins only", async () => {
     expect((await overview()).status).toBe(403);
     db.role = "platform_admin"; db.tables.waitlist_entries = { data: [], error: null }; db.tables.calculator_uses = { data: [], error: null };
-    expect(await (await overview()).json()).toEqual({ entries: [], calculatorUses: [], salesOpen: false });
+    expect(await (await overview()).json()).toEqual({ entries: [], calculatorUses: [], visits: [], salesOpen: false });
+    // Before migration 0045 the rest still works.
+    db.tables.waitlist_visits = { data: null, error: { code: "PGRST205" } };
+    expect(await (await overview()).json()).toMatchObject({ entries: [], visits: null });
     db.tables.waitlist_entries = { data: null, error: { code: "PGRST205" } };
     expect((await (await overview()).json()).error).toMatch(/0042/);
   });
@@ -107,6 +111,39 @@ describe("Admin", () => {
     const figures = waitlistFigures([row("a", "Gym Nord", "reddit"), row("b", "gym nord", "reddit-rechner"), row("c", null, "direkt"), row("d", "Andere", "reddit", false)], [{ day: "2027-01-04", source: "reddit", uses: 8 }, { day: "2027-01-05", source: "reddit", uses: 2 }]);
     expect(figures).toMatchObject({ confirmed: 3, open: 1, withWish: 2, viaCalculator: 1, calculatorUses: 10, calculatorShare: 10 });
     expect(figures.wishes).toEqual([{ label: "Gym Nord", value: 2 }]);
+  });
+});
+
+describe("Channels and entries", () => {
+  const row = (source: string, confirmed = true) => ({ id: source, email: "a@example.test", postal_code: "8004", wish: null, source, created_at: "2027-01-04T10:00:00Z", confirmed_at: confirmed ? "2027-01-04T10:05:00Z" : null });
+  it("adds up the direct way and the one through the calculator, and only gives a share with enough views", () => {
+    const channels = waitlistChannels([row("reddit"), row("reddit-rechner"), row("reddit", false), row("flyer")], [{ day: "2027-01-04", source: "reddit", uses: 9 }],
+      [{ day: "2027-01-04", source: "reddit", visits: 15 }, { day: "2027-01-05", source: "reddit-rechner", visits: 5 }, { day: "2027-01-05", source: "flyer", visits: 4 }]);
+    expect(channels).toEqual([{ name: "reddit", visits: 20, calculator: 9, confirmed: 2, share: 10 }, { name: "flyer", visits: 4, calculator: 0, confirmed: 1, share: null }]);
+    expect(waitlistChannels([row("rechner")], [], null)).toEqual([{ name: "rechner", visits: null, calculator: 0, confirmed: 1, share: null }]);
+  });
+  it("counts new entries of the last seven days", () => expect(waitlistFigures([row("a"), row("b")], [], Date.parse("2027-01-12T00:00:00Z")).lastWeek).toBe(0));
+  it("turns a name into something that works in a link, also with -rechner behind it", () => {
+    expect(channelName(" Laufgruppe Zürich-Wiedikon! ")).toBe("laufgruppe-zuerich-wie");
+    expect(channelName("Café Höngg")).toBe("cafe-hoengg");
+    for (const name of ["Laufgruppe Zürich-Wiedikon", "Café Höngg", "WhatsApp"]) expect(waitlistSource(`${channelName(name)}-rechner`)).toBe(`${channelName(name)}-rechner`);
+  });
+  it("counts views without anything about the person", async () => {
+    expect((await visit(post({ source: "reddit", email: "x" }))).status).toBe(204);
+    expect(db.rpc.mock.calls).toEqual([["count_waitlist_visit", { p_source: "reddit" }]]);
+    expect((await visit(post({ source: "reddit" }, "https://evil.example"))).status).toBe(403);
+  });
+  it("deletes an entry, for admins only", async () => {
+    expect((await removeEntry(post({ id: token }))).status).toBe(200);
+    expect(db.rpc).toHaveBeenCalledWith("admin_delete_waitlist_entry", { p_id: token });
+    expect((await removeEntry(post({ id: "1" }))).status).toBe(400);
+    expect((await removeEntry(post({ id: token }, "https://evil.example"))).status).toBe(403);
+    db.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect((await removeEntry(post({ id: token }))).status).toBe(403);
+    db.rpc.mockResolvedValue({ data: null, error: { code: "PGRST202" } });
+    expect((await (await removeEntry(post({ id: token }))).json()).error).toMatch(/0045/);
+    db.user = null;
+    expect((await removeEntry(post({ id: token }))).status).toBe(401);
   });
 });
 
