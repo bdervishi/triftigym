@@ -2,6 +2,8 @@
 -- Camera package: catalogue visibility, studio requests, quotes only by admins, binding answers only by owners,
 -- internal notes hidden from studios, one open order per studio, full status history.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.camera_orders') is null then
     raise exception 'Migration 0020_camera_packages.sql is not applied: table camera_orders missing';

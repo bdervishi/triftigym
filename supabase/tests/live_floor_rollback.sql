@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Members see enabled cameras of approved gyms (heartbeat for device freshness), nothing else, and cannot change them.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if not exists(select 1 from pg_policies where schemaname='public' and tablename='gym_cameras' and policyname='gym_cameras_member_read') then
     raise exception 'Migration 0013_live_floor_member_camera_read.sql is not applied: policy gym_cameras_member_read missing';

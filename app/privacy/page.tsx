@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 
     <h2>Warteliste und Rechner</h2>
     <p><b>Warteliste.</b> Wer sich einträgt, gibt E-Mail-Adresse, Postleitzahl und freiwillig ein Wunschstudio an. Wir speichern dazu, über welchen unserer Links der Eintrag kam, den Zeitpunkt von Eintrag und Bestätigung und die Fassung der Einwilligung. Der Eintrag zählt erst, wenn er über den Link in der E-Mail bestätigt wurde. Wir nutzen die Angaben, um über den Start von Gymora zu informieren und um zu entscheiden, welche Studios wir ansprechen; Studios nennen wir nur Anzahlen, keine Namen oder Adressen. Jede E-Mail zum Start enthält einen Link zum Abmelden, der den Eintrag löscht. Gegen Missbrauch des Formulars speichern wir für höchstens zwei Tage einen verschlüsselten Prüfwert der IP-Adresse, der jeden Tag wechselt.</p>
-    <p><b>Rechner.</b> Was Sie im Rechner eingeben, bleibt auf Ihrem Gerät. Wir zählen nur, wie oft er pro Tag und Link benutzt wird, ohne Angaben zur Person.</p>
+    <p><b>Rechner.</b> Was Sie im Rechner eingeben, bleibt auf Ihrem Gerät. Wir zählen nur, wie oft er pro Tag und Link benutzt wird, ohne Angaben zur Person. Ebenso zählen wir, wie oft die Seite der Warteliste pro Tag und Link geöffnet wird.</p>
 
     <h2>Konto und Login</h2>
     <p>Für ein Konto speichern wir Name, E-Mail-Adresse, das Passwort (nur als verschlüsselter Prüfwert), die Rolle (Mitglied, Studio-Team, Admin), die Spracheinstellung und Zeitpunkte der Anmeldung. E-Mails zur Bestätigung der Adresse und Einladungen ins Studio-Team verschickt Supabase in unserem Auftrag. Zweck ist die Bereitstellung des Kontos und der Vertrag mit Ihnen.</p>

@@ -349,7 +349,7 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: transparent; box-s
 :where(.ui-content, .mx-body, .ui-drawer) .partner-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
 :where(.ui-content, .mx-body, .ui-drawer) .partner-form label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 9px; font-weight: 550; }
 :where(.ui-content, .mx-body, .ui-drawer) :is(.partner-form, .stripe-link) :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-raised); color: var(--ui-ink); font-size: 14px; font-weight: 500; }
-:where(.ui-content, .mx-body, .ui-drawer) :is(.partner-form, .stripe-link) textarea { padding: 10px 12px; min-height: 90px; }
+:where(.ui-content, .mx-body, .ui-drawer) :is(.partner-form, .stripe-link) textarea:not([type]) { padding: 10px 12px; min-height: 90px; }
 :where(.ui-content, .mx-body, .ui-drawer) :is(.partner-form, .stripe-link) :is(input, select, textarea):focus { outline: none; border-color: var(--ui-teal); box-shadow: 0 0 0 3px rgba(23, 27, 25, .12); background: #fff; }
 :where(.ui-content, .mx-body, .ui-drawer) .partner-form input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ui-teal); }
 :where(.ui-content, .mx-body, .ui-drawer) .partner-form p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
@@ -981,11 +981,25 @@ body.ui-presenting .ui-env i, .ui-env.is-demo i { background: transparent; box-s
 .wa-sales p { margin: 0 0 14px; }
 .wa-sales h2 { display: flex; align-items: center; gap: 10px; }
 .ui-kpi-hint .ui-progress { margin: 2px 0 6px; }
-.wa-table { overflow-x: auto; }
+/* relative keeps hidden labels in the table head from widening the page. */
+.wa-table, .ui-table-wrap { position: relative; overflow-x: auto; }
 .wa-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .wa-table :is(th, td) { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--ui-line-2); text-align: left; white-space: nowrap; }
-.wa-table td:nth-child(3) { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
+.wa-entries td:nth-child(3) { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
 .wa-table th { font-size: 12px; color: var(--ui-muted); font-weight: 620; }
+.wa-table .is-right { padding-right: 0; padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .wa-channels .wa-table table { font-size: 13px; } .wa-channels .wa-table .is-right { padding-left: 8px; } }
+.wa-table .ui-btn-icon { min-height: 34px; padding: 0 9px; }
+.wa-ranks .ui-rank small a { display: inline-block; padding: 3px 0; color: var(--ui-ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.wa-links, .wa-channels { margin-bottom: 16px; } .wa-channels > p { margin: 12px 0 0; }
+.wa-links-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
+.wa-links-form label { display: grid; flex: 1 1 220px; gap: 6px; max-width: 320px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
+.wa-links-form input { min-height: 40px; padding: 0 13px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font: inherit; font-size: 15px; font-weight: 450; }
+.wa-links-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.wa-links-ideas button { min-height: 40px; padding: 0 13px; border: 1px solid var(--ui-line); border-radius: 99px; background: none; color: var(--ui-ink-2); font: inherit; font-size: 13.5px; cursor: pointer; }
+.wa-links-ideas button[aria-pressed="true"] { border-color: var(--ui-ink); color: var(--ui-ink); font-weight: 620; }
+.wa-links-url { margin: 16px 0; padding: 12px 14px; border-radius: 10px; background: var(--ui-canvas); overflow-wrap: anywhere; } .wa-links-url code { font-size: 14px; }
+.wa-search { max-width: 360px; margin-bottom: 8px; }
 .wa-news { margin-bottom: 16px; }
 .wa-news form { display: grid; gap: 14px; max-width: 720px; margin-top: 14px; }
 .wa-news label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }

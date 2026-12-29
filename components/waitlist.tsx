@@ -34,6 +34,12 @@ export function WaitlistForm({ source, children }: { source: string; children: R
   const [code, setCode] = useState("");
   const done = useRef<HTMLDivElement>(null);
   const quarter = ZURICH.find(item => item.code === code);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    void fetch("/api/waitlist/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source }), keepalive: true }).catch(() => undefined);
+  }, [source]);
   const outside = !quarter && /^[1-9]\d{3}$/.test(code);
   useEffect(() => { if (sentTo) { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "nearest" }); } }, [sentTo]);
   async function submit(event: FormEvent<HTMLFormElement>) {

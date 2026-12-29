@@ -1,6 +1,8 @@
 -- Run only against a disposable test database. All fixtures roll back.
 -- Covers migration 0040: which step of a studio application leads to which e-mail, once each.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('b4011111-1111-4111-8111-111111111111','pm-studio@example.test',now(),'{"full_name":"Studio Person"}'),
  ('b4022222-2222-4222-8222-222222222222','pm-admin@example.test',now(),'{}'),

@@ -2,6 +2,8 @@
 -- Repetition counting: only with consent, one set per member and device, private to the member,
 -- ends by itself, revoking deletes the history.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.pose_sessions') is null then
     raise exception 'Migration 0019_pose_sessions.sql is not applied: table pose_sessions missing';

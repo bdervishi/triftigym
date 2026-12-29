@@ -3,6 +3,8 @@
 -- completed trainings, only sets in the same gym with counted repetitions, cut to the training's time span.
 -- A check-out ends a running set.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regprocedure('public.health_export_training_sets(uuid[])') is null then
     raise exception 'Migration 0023_health_export_sets.sql is not applied: function health_export_training_sets missing';

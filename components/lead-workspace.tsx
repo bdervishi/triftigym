@@ -1,7 +1,7 @@
 "use client";
 
 import { errorText } from "@/lib/error-text";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Target, CalendarDays } from "lucide-react";
 import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, ScrollArea, Skeleton } from "@/components/portal/ui";
 import { downloadBlob } from "@/lib/download";
@@ -71,6 +71,20 @@ function Workspace({ demo }: { demo: boolean }) {
     setSelected(lead); setForm(lead ? fieldsOf(lead) : { ...emptyLead, city }); setEditing(true); setNotice(""); setError(""); setMessage(""); setCopied(false); setFollowUp(false);
     setSubject(lead ? `Gymora × ${lead.name} – Partnerschaft kennenlernen` : "");
   }
+  // From the waiting list: ?studio=Name opens that studio, or a new entry with the name filled in.
+  const wished = useRef(false);
+  useEffect(() => {
+    if (demo || loading || error || wished.current) return;
+    wished.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get("studio")?.trim().slice(0, 120), votes = Number(params.get("stimmen"));
+    if (!name) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const known = leads.find(lead => lead.name.toLowerCase() === name.toLowerCase()) ?? null;
+    setSelected(known); setEditing(true);
+    setForm(known ? fieldsOf(known) : { ...emptyLead, name, city: "Zürich", source: "other", notes: votes > 0 ? `Wunschstudio auf der Warteliste, Stimmen am ${new Date().toLocaleDateString("de-CH")}: ${votes}.` : "Wunschstudio auf der Warteliste." });
+    setSubject(known ? `Gymora × ${known.name} – Partnerschaft kennenlernen` : "");
+  }, [demo, loading, error, leads]);
   function field<K extends keyof LeadFields>(key: K, value: LeadFields[K]) { setForm(old => ({ ...old, [key]: value })); }
   async function save(markContacted = false) {
     if (saving) return;

@@ -2,6 +2,8 @@
 -- Strava export: members never see tokens or other members' connections, only the server role lists and claims
 -- trainings, only trainings after the connection count, a claim is taken once, forgetting removes everything.
 begin;
+-- Stops everywhere except in the throw-away database of scripts/test-sql.sh.
+do $guard$ begin if to_regnamespace('gymora_sqltest') is null then raise exception 'Testdatei: nicht in Supabase ausführen. Es wurde nichts geändert. Gesucht ist die Datei mit "mit_kontrolle" im Namen.'; end if; end $guard$;
 do $$ begin
   if to_regclass('public.strava_connections') is null then
     raise exception 'Migration 0024_strava_export.sql is not applied: table strava_connections missing';
