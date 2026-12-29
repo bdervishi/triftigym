@@ -343,13 +343,13 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
     {!canEdit && <p className="ui-note">Nur ansehen: Zonen ändern dürfen Studio-Inhaber und Gymora-Admins.</p>}
     {flash && <div className={`zx-flash is-${flash.tone}`} role="status">{flash.tone === "good" ? <Check size={16} /> : <X size={16} />}{flash.text}</div>}
 
-    <div className="zx-cameras" role="tablist" aria-label="Kameras">
-      {gymCameras.map(camera => {
+    <div className="zx-cameras">
+      <div className="zx-camera-list" role="group" aria-label="Kameras">      {gymCameras.map(camera => {
         const count = zones.filter(zone => zone.cameraId === camera.id).length;
-        return <button key={camera.id} type="button" role="tab" aria-selected={camera.id === activeCamera?.id} className="zx-camera-tab" onClick={() => chooseCamera(camera.id)}>
+        return <button key={camera.id} type="button" aria-pressed={camera.id === activeCamera?.id} className="zx-camera-tab" onClick={() => chooseCamera(camera.id)}>
           <i className={cameraLive(camera) ? "is-live" : ""} /><Camera size={15} /><b>{camera.name}</b><span>{count} {count === 1 ? "Zone" : "Zonen"}</span>
         </button>;
-      })}
+      })}</div>
       {canEdit && (newCamera === null
         ? <button type="button" className="zx-camera-tab is-add" onClick={() => setNewCamera("")}><Plus size={15} /> Kamera hinzufügen</button>
         : <form className="zx-camera-new" onSubmit={event => { event.preventDefault(); void cameraAction("create"); }}>

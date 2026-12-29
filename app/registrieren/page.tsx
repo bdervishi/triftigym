@@ -4,8 +4,9 @@ import { RegisterScreen } from "@/components/auth/register-screen";
 import { authContext } from "@/lib/auth-context";
 import { isDemoMode } from "@/lib/demo/mode";
 import { salesOpenPublic } from "@/lib/sales";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Konto erstellen", description: "Erstelle dein kostenloses Konto bei Gymora." };
+export const metadata: Metadata = pageMeta({ title: "Konto erstellen", description: "Erstelle dein kostenloses Konto bei Gymora.", path: "/registrieren", preview: "start", previewAlt: "Ein Abo für viele Studios. Guthaben für jedes gültige Training." });
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (isDemoMode) redirect("/login");

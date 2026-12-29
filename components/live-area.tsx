@@ -64,7 +64,7 @@ function PlansAdmin({ rows, refresh, readOnly }: { rows: Row[]; refresh: () => v
     ]} />
     <div className="ui-plan-grid">
       {rows.map(plan => <article key={String(plan.id)} className={`ui-plan ${plan.active ? "" : "is-inactive"}`}>
-        <header><div><h3>{String(plan.name)}</h3>{plan.description ? <p>{String(plan.description)}</p> : null}</div><Badge tone={plan.active ? "good" : "neutral"}>{plan.active ? "Aktiv" : "Inaktiv"}</Badge></header>
+        <header><div><h2>{String(plan.name)}</h2>{plan.description ? <p>{String(plan.description)}</p> : null}</div><Badge tone={plan.active ? "good" : "neutral"}>{plan.active ? "Aktiv" : "Inaktiv"}</Badge></header>
         <p className="ui-plan-price"><b>{formatMoney(plan.price, plan.currency)}</b><span>/ Monat</span></p>
         <DefinitionList items={[
           { label: "Reward pro Training", value: formatMoney(plan.reward_per_visit, plan.currency) },

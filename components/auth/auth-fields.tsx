@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { Eye, EyeOff, MailCheck, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { errorText } from "@/lib/error-text";
 
@@ -26,10 +26,6 @@ export function PasswordField({ label = "Passwort", name = "password", fresh = f
     {meter && <><div className="au-meter" aria-hidden="true">{Array.from({ length: PASSWORD_LENGTH }, (_, index) => <i key={index} className={index < length ? "is-on" : ""} />)}</div>
       <p id={`${id}-hint`} className="au-hint">{length === 0 ? `Mindestens ${PASSWORD_LENGTH} Zeichen. Ein kurzer Satz ist leicht zu merken.` : missing > 0 ? `Noch ${missing} Zeichen` : "Lang genug"}</p></>}
   </div>;
-}
-
-export function Alert({ children }: { children: ReactNode }) {
-  return <div className="au-alert" role="alert"><TriangleAlert size={19} aria-hidden="true" /><div>{children}</div></div>;
 }
 
 /** Sends the confirmation mail again. Supabase allows one a minute, so the button counts down after each mail. */

@@ -43,7 +43,7 @@ function useUsageReport(days: number, gym: string, device: string | null, presen
 export function UsageHeatmap({ heatmap }: { heatmap: UsageReport["heatmap"] }) {
   const hours = heatmapHours(heatmap);
   const cells = new Map(heatmap.map(cell => [`${cell.dow}-${cell.hour}`, cell]));
-  return <div className="ui-heatmap-wrap">
+  return <div className="ui-heatmap-wrap" role="region" aria-label="Auslastung nach Wochentag und Stunde" tabIndex={0}>
     <div className="ui-heatmap" style={{ gridTemplateColumns: `34px repeat(${hours.length}, minmax(18px, 1fr))` }} role="img"
       aria-label={heatmap.filter(cell => share(cell, MIN_OBSERVED_MINUTES) != null).map(cell => `${slotLabel(cell.dow, cell.hour)}: ${formatShare(share(cell, MIN_OBSERVED_MINUTES))} belegt`).join(", ") || "Noch keine Messwerte"}>
       <span />
@@ -97,7 +97,7 @@ const deviceConfig = (multipleGyms: boolean): SectionConfig => ({
     { key: "category", label: "Kategorie" },
     ...(multipleGyms ? [{ key: "gym_name", label: "Studio" }] : []),
     { key: "load", label: "Auslastung", kind: "custom", text: row => formatShare(row.load as number | null),
-      render: row => row.load == null ? <span className="ui-muted">zu wenig Daten</span> : <span className="ui-load"><Progress value={Number(row.load)} max={1} /><b>{formatShare(row.load as number)}</b></span> },
+      render: row => row.load == null ? <span className="ui-muted">zu wenig Daten</span> : <span className="ui-load"><Progress value={Number(row.load)} max={1} label="Auslastung" /><b>{formatShare(row.load as number)}</b></span> },
     { key: "occupied_minutes", label: "Belegt", kind: "duration", align: "right" },
     { key: "sessions", label: "Nutzungen", kind: "number", align: "right" },
     { key: "avg_minutes", label: "Ø Nutzung", kind: "duration", align: "right" },

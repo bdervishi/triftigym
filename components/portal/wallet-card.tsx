@@ -38,7 +38,7 @@ export function WalletCard() {
       : wallet.membership ? "Was du mit gültigen Trainings sammelst, ziehen wir von deiner nächsten Abo-Rechnung ab."
       : balance > 0 && wallet.expires_at ? <>Dein Guthaben ist noch bis {formatDate(wallet.expires_at)} gültig. Mit einem neuen Abo ziehen wir es wieder von deinen Rechnungen ab.</>
       : "Guthaben ziehen wir von der Monatsrechnung eines laufenden Abos ab. Zurzeit hast du keines."}</p>
-    {wallet.deductions.length > 0 && <><h3>Abzüge</h3><ul className="mx-list">{wallet.deductions.map(row => <li key={row.id}>
+    {wallet.deductions.length > 0 && <><h2>Abzüge</h2><ul className="mx-list">{wallet.deductions.map(row => <li key={row.id}>
       <span className="mx-list-icon"><ReceiptText size={16} /></span>
       <div><b>{row.status === "returned" ? "Rechnung storniert, zurückgebucht" : "Von der Abo-Rechnung abgezogen"}</b><small>{formatDate(row.created_at)}</small></div>
       <span className="mx-wallet-amount">{row.status === "returned" ? formatMoney(0, row.currency) : `− ${formatMoney(row.amount, row.currency)}`}</span>

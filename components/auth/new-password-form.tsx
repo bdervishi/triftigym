@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Alert, PasswordField } from "@/components/auth/auth-fields";
+import { Alert } from "@/components/auth/alert";
+import { PasswordField } from "@/components/auth/auth-fields";
 import { errorText } from "@/lib/error-text";
 import { portalPathFor } from "@/lib/portal-path";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";

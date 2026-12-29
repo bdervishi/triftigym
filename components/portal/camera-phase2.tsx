@@ -3,7 +3,7 @@
 import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, ImagePlus, Minus, PenLine, Plus, Trash2, X } from "lucide-react";
-import { Badge } from "@/components/portal/ui";
+import { Badge, ScrollArea } from "@/components/portal/ui";
 import { downscalePhoto } from "@/lib/portal/downscale-photo";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { formatDate, formatDateTime } from "@/lib/portal/format";
@@ -145,13 +145,13 @@ export function AlertBanner({ alerts, showGym = false }: { alerts: CameraAlert[]
 export function AcceptanceTable({ acceptance, displayWanted }: { acceptance: Acceptance; displayWanted: boolean }) {
   const columns = CHECK_LABELS.filter(column => column.key !== "display_ok" || displayWanted || acceptance.checks.some(check => check.display_ok != null));
   return <div className="cp-acceptance">
-    <div className="ui-table-wrap"><table className="ui-table cp-checks">
+    <ScrollArea label="Abnahme pro Kamera"><table className="ui-table cp-checks">
       <thead><tr><th>Kamera</th>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
       <tbody>{acceptance.checks.map((check, index) => <tr key={`${check.camera}-${index}`}><td><b>{check.camera}</b></td>{columns.map(column => {
         const value = check[column.key];
         return <td key={column.key} className={value === true ? "is-ok" : value === false ? "is-open" : "is-na"}>{value === true ? <Check size={16} aria-label="erfüllt" /> : value === false ? <X size={16} aria-label="offen" /> : <Minus size={16} aria-label="entfällt" />}</td>;
       })}</tr>)}</tbody>
-    </table></div>
+    </table></ScrollArea>
     {acceptance.notes && <p className="cp-acceptance-notes">{acceptance.notes}</p>}
     <p className="cp-muted">Vorbereitet am {formatDate(acceptance.prepared_at)}{acceptance.signed_at ? ` · unterschrieben von ${acceptance.signed_name} am ${formatDate(acceptance.signed_at)}` : ""}</p>
   </div>;
@@ -187,8 +187,8 @@ export function AcceptanceEditor({ order, acceptance, cameras, busy, onSave }: {
   const update = (index: number, patch: Partial<AcceptanceCheck>) => setChecks(checks.map((check, position) => position === index ? { ...check, ...patch } : check));
   const valid = checks.length > 0 && checks.every(check => check.camera.trim().length > 0);
   return <div className="cp-protocol">
-    <div className="ui-table-wrap"><table className="ui-table cp-checks is-edit">
-      <thead><tr><th>Kamera</th>{CHECK_LABELS.map(column => <th key={column.key}>{column.label}</th>)}<th aria-label="Entfernen" /></tr></thead>
+    <ScrollArea label="Abnahme pro Kamera bearbeiten"><table className="ui-table cp-checks is-edit">
+      <thead><tr><th>Kamera</th>{CHECK_LABELS.map(column => <th key={column.key}>{column.label}</th>)}<th><span className="sr-only">Entfernen</span></th></tr></thead>
       <tbody>{checks.map((check, index) => <tr key={index}>
         <td><input value={check.camera} maxLength={80} aria-label={`Name Kamera ${index + 1}`} onChange={event => update(index, { camera: event.target.value })} /></td>
         {CHECK_LABELS.map(column => <td key={column.key}>{column.key === "display_ok" && !order.display_wanted
@@ -196,7 +196,7 @@ export function AcceptanceEditor({ order, acceptance, cameras, busy, onSave }: {
           : <input type="checkbox" aria-label={`${column.label} ${check.camera}`} checked={check[column.key] === true} onChange={event => update(index, { [column.key]: event.target.checked })} />}</td>)}
         <td><button type="button" className="ui-icon-button" aria-label={`${check.camera} entfernen`} disabled={checks.length <= 1} onClick={() => setChecks(checks.filter((_, position) => position !== index))}><Trash2 size={15} /></button></td>
       </tr>)}</tbody>
-    </table></div>
+    </table></ScrollArea>
     <div className="cp-protocol-actions">
       <button type="button" className="pc-link" disabled={checks.length >= 50} onClick={() => setChecks([...checks, { ...emptyCheck(`Kamera ${checks.length + 1}`), display_ok: order.display_wanted ? false : null }])}><Plus size={14} />Kamera hinzufügen</button>
     </div>

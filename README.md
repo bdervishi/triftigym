@@ -365,3 +365,7 @@ Für die Live-Speicherung wird `supabase/migrations/0011_acquisition_leads.sql` 
 Die Vorführung verwendet nur flüchtige, fiktive Daten. Beim Wechsel zwischen Vorführung und Live-Modus wird der Arbeitsbereich zurückgesetzt. Abgeschlossene oder gesperrte Leads erhalten keine Nachrichtenvorlagen. Live-Änderungen werden mit einem Versionsvergleich gespeichert und im Audit-Protokoll erfasst; Mitglieder und Gym-Partner haben keinen Zugriff auf Leads. Namensgleiche Fitnesscenter im selben Ort werden als Dubletten abgewiesen; bei mehreren Filialen den Standort im Namen ergänzen.
 
 `tests/leads.test.ts` prüft Validierung, API-Rechte, Konflikte und Export. `supabase/tests/leads_rollback.sql` prüft die Datenbankrechte und Kontaktverwaltung mit Testdaten und Rollback ausschließlich in einer wegwerfbaren Testdatenbank.
+
+## Suchmaschinen und Link-Vorschau
+
+Öffentliche Seiten beschreiben sich über `pageMeta` in `lib/site-meta.ts`: Titel, Beschreibung, Originaladresse und Vorschaubild. Eine neue öffentliche Seite kommt dort auch in `PUBLIC_PATHS` und steht damit in `/sitemap.xml`. Die Bilder in `public/vorschau` und die App-Symbole erzeugt `node tools/vorschau/vorschau.cjs`.

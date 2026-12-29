@@ -6,7 +6,7 @@ import { HealthExportAutoSync } from "@/components/health-export-auto-sync";
 export function MemberShell({ children }: { children: React.ReactNode }) {
   return <div className="mx-shell">
     <header className="mx-top"><div className="mx-top-inner"><Brand href="/member" /><MemberNav variant="top" /><AccountActions /></div></header>
-    <div className="mx-body">{children}</div>
+    <main className="mx-body" id="inhalt">{children}</main>
     <MemberNav variant="bottom" />
     <HealthExportAutoSync />
   </div>;

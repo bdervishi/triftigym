@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { LandingPage } from "@/components/landing-page";
 import { MonthPlanner } from "@/components/marketing/month-planner";
 import { nextBill, rhythmDays } from "@/lib/domain/training-month";
-import { PartnerOnboarding, PartnerStatus, PartnerWelcome, signSize } from "@/components/partner-onboarding";
+import { PartnerOnboarding, PartnerStatus, PartnerWelcome } from "@/components/partner-onboarding";
+import { signSize } from "@/components/studio-wall";
 import { WaitlistForm } from "@/components/waitlist";
 import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE, ZURICH_ROWS } from "@/lib/domain/zurich";
 

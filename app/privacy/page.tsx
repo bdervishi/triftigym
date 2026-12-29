@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { BALANCE_VALID_MONTHS, OPERATOR, PRIVACY_UPDATED, operatorComplete } from "@/lib/legal";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Datenschutz – Gymora", description: "Wie Gymora und die Trifti GmbH Personendaten bearbeiten." };
+export const metadata: Metadata = pageMeta({ title: "Datenschutz", description: "Wie Gymora und die Trifti GmbH Personendaten bearbeiten.", path: "/privacy", preview: "start", previewAlt: "Ein Abo für viele Studios. Guthaben für jedes gültige Training." });
 
 const Missing = ({ children }: { children: string }) => <mark className="legal-missing">[{children}]</mark>;
 
@@ -76,7 +77,7 @@ export default function PrivacyPage() {
 
     <h2>Empfänger und Auftragsbearbeiter</h2>
     <p>Wir verkaufen keine Personendaten und geben sie nicht für Werbung weiter. Folgende Dienstleister bearbeiten Daten in unserem Auftrag:</p>
-    <div className="legal-table"><table><thead><tr><th>Dienstleister</th><th>Aufgabe</th><th>Ort</th></tr></thead>
+    <div className="legal-table" role="region" aria-label="Dienstleister" tabIndex={0}><table><thead><tr><th>Dienstleister</th><th>Aufgabe</th><th>Ort</th></tr></thead>
       <tbody>{PROCESSORS.map(p => <tr key={p.name}><td>{p.name}</td><td>{p.role}</td><td>{p.where}</td></tr>)}</tbody></table></div>
     <p>Daten erhalten ausserdem: Partner-Studios (Besuche ohne Namen, siehe oben), der zugeteilte Installationspartner (nur für Kamera-Aufträge), Strava (nur auf Wunsch des Mitglieds) sowie Apple Health oder Health Connect auf dem eigenen Gerät (nur mit Einwilligung).</p>
 

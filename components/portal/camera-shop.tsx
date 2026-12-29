@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Cctv, Check, CreditCard, Database, EyeOff, Lock, MonitorPlay, ShieldCheck, SquareDashedMousePointer, Wrench } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
-import { Badge, Card, Drawer, EmptyState, PageHeader, Skeleton } from "@/components/portal/ui";
+import { Badge, Card, Drawer, EmptyState, PageHeader, ScrollArea, Skeleton } from "@/components/portal/ui";
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
 import { AcceptanceSign, AlertBanner, BillingBadge, OrderPhotos, PhotoPicker, uploadOrderPhotos } from "@/components/portal/camera-phase2";
 import { formatDate, formatMoney } from "@/lib/portal/format";
@@ -173,10 +173,10 @@ export function CameraShop() {
     </div>
 
     <Card title="Geprüfte Kameras" flush>
-      {data.models.filter(model => model.status === "approved").length ? <div className="ui-table-wrap"><table className="ui-table cp-models">
+      {data.models.filter(model => model.status === "approved").length ? <ScrollArea label="Kamera-Modelle"><table className="ui-table cp-models">
         <thead><tr><th>Hersteller</th><th>Modell</th><th>Eigenschaften</th><th>Hinweis</th></tr></thead>
         <tbody>{data.models.filter(model => model.status === "approved").map(model => <tr key={model.id}><td>{model.manufacturer}</td><td><b>{model.model}</b></td><td>{model.specs}</td><td>{model.notes}</td></tr>)}</tbody>
-      </table></div> : <EmptyState icon={<Cctv size={22} />} title="Freigabeliste in Arbeit">Gymora testet die Kameras unseres Installationspartners mit der Erkennung. Kameras aus dem Paket sind immer geprüft.</EmptyState>}
+      </table></ScrollArea> : <EmptyState icon={<Cctv size={22} />} title="Freigabeliste in Arbeit">Gymora testet die Kameras unseres Installationspartners mit der Erkennung. Kameras aus dem Paket sind immer geprüft.</EmptyState>}
       <p className="cp-models-note">Eigene Kameras? Geeignet sind Netzwerkkameras mit RTSP-Stream (H.264, mindestens 1080p) und PoE, die ohne Hersteller-Cloud laufen. Sprich uns vor dem Kauf an.</p>
     </Card>
 

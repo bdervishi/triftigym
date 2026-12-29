@@ -3,7 +3,7 @@
 import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Target, CalendarDays } from "lucide-react";
-import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
+import { Avatar, Badge, Card, Drawer, EmptyState, KpiGrid, PageHeader, ScrollArea, Skeleton } from "@/components/portal/ui";
 import { downloadBlob } from "@/lib/download";
 import { formatNumber } from "@/lib/portal/format";
 import type { Tone } from "@/lib/portal/status";
@@ -162,14 +162,14 @@ function Workspace({ demo }: { demo: boolean }) {
         {leadStatuses.filter(s => leads.some(l => l.status === s)).map(s => <button key={s} className={status === s ? "is-active" : ""} onClick={() => setStatus(s)}><i className={`ui-dot tone-${leadTone[s]}`} aria-hidden="true"/>{statusLabels[s]} <span>{leads.filter(l => l.status === s).length}</span></button>)}
       </div>
       {loading && !leads.length ? <Skeleton rows={6}/> : !visible.length ? <EmptyState icon={<Target size={22}/>} title={leads.length ? "Keine passenden Leads" : "Dein erster Partnerkontakt"} action={<button className="ui-btn ui-btn-primary" onClick={()=>open(null)}><Plus size={16}/>Lead erfassen</button>}>{leads.length ? "Passe Suche und Filter an." : "Starte mit einer Region und erfasse ein Fitnesscenter aus deiner Recherche."}</EmptyState> :
-      <div className="ui-table-wrap"><table className="ui-table"><thead><tr><th>Fitnesscenter</th><th>Ort</th><th>Quelle</th><th>Status</th><th>Wiedervorlage</th><th>Kontakt</th></tr></thead>
+      <ScrollArea label="Leads"><table className="ui-table"><thead><tr><th>Fitnesscenter</th><th>Ort</th><th>Quelle</th><th>Status</th><th>Wiedervorlage</th><th>Kontakt</th></tr></thead>
         <tbody>{visible.map(l => <tr key={l.id} onClick={() => open(l)} onKeyDown={e => { if (e.key === "Enter") open(l); }} tabIndex={0} className={selected?.id === l.id && editing ? "is-selected" : ""}>
           <td><span className="ui-cell-person"><Avatar name={l.name}/><b className="ui-strong">{l.name}</b></span></td>
           <td>{l.city}</td><td>{sourceLabels[l.source]}</td>
           <td><Badge tone={leadTone[l.status]}>{statusLabels[l.status]}</Badge></td>
           <td>{l.next_follow_up ? <span className={isFollowUpDue(l) ? "ui-inline-warn" : ""}>{isFollowUpDue(l) ? <CalendarDays size={13}/> : null}{l.next_follow_up.split("-").reverse().join(".")}</span> : "—"}</td>
           <td>{l.phone || l.email || "—"}</td>
-        </tr>)}</tbody></table></div>}
+        </tr>)}</tbody></table></ScrollArea>}
       <div className="ui-dataview-foot"><span>{visible.length} Treffer in {leads.length} geladenen Leads · CSV exportiert diese Treffer</span>{leads.length<total && <button className="ui-btn ui-btn-ghost" disabled={loading} onClick={()=>setPage(p=>p+1)}>Weitere Leads laden</button>}</div>
     </Card>
     <Card title="Neue Region recherchieren" className="lx-research">

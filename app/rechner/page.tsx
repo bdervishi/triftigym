@@ -4,8 +4,9 @@ import { SiteHeader } from "@/components/site-header";
 import { CostCalculator, ShareLink } from "@/components/waitlist";
 import { waitlistSource } from "@/lib/schemas/waitlist";
 import "../warteliste/waitlist.css";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Was kostet dich ein Training wirklich?", description: "Gib deinen Abo-Preis und deine Trainings pro Monat ein und sieh sofort, was dich ein einzelnes Training kostet. Gratis und ohne Anmeldung." };
+export const metadata: Metadata = pageMeta({ title: "Was kostet dich ein Training wirklich?", description: "Gib deinen Abo-Preis und deine Trainings pro Monat ein und sieh sofort, was dich ein einzelnes Training kostet. Gratis und ohne Anmeldung.", path: "/rechner", preview: "rechner", previewAlt: "Was kostet dich ein Training wirklich?" });
 
 /** Free calculator. Entries that come from here carry the origin with "-rechner", so its share can be measured. */
 export default async function CalculatorPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

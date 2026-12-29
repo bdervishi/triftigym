@@ -2,7 +2,7 @@
 
 import { errorText } from "@/lib/error-text";
 import { useCallback, useEffect, useState } from "react";
-import { Card, DefinitionList, Skeleton } from "@/components/portal/ui";
+import { Card, DefinitionList, ScrollArea, Skeleton } from "@/components/portal/ui";
 import { formatDate, formatMoney, formatNumber } from "@/lib/portal/format";
 
 type Figures = { month: string; payments: number; collected: number; refunded: number; vat: number; fees: number; net: number; pool_percent: number; visit_amount: number; pool: number; visits: number; visit_rate: number; total: number };
@@ -83,13 +83,13 @@ export function PayoutsAdmin({ onSaved }: { onSaved: () => void }) {
         </form>
       </Card>
     </div>
-    {runs.length > 0 && <Card title="Abgeschlossene Monate" flush className="payout-runs"><div className="ui-table-wrap"><table className="ui-table">
-      <thead><tr><th>Monat</th><th>Verfügbar</th><th>Topf</th><th>Besuche</th><th>Pro Besuch</th><th>An Studios</th><th>Bleibt Gymora</th><th /></tr></thead>
+    {runs.length > 0 && <Card title="Abgeschlossene Monate" flush className="payout-runs"><ScrollArea label="Abgeschlossene Monate"><table className="ui-table">
+      <thead><tr><th>Monat</th><th>Verfügbar</th><th>Topf</th><th>Besuche</th><th>Pro Besuch</th><th>An Studios</th><th>Bleibt Gymora</th><th><span className="sr-only">Export</span></th></tr></thead>
       <tbody>{runs.map((run, index) => <tr key={run.id}>
         <td>{monthName(run.month)}</td><td>{formatMoney(run.net)}</td><td>{formatMoney(run.pool)}</td><td>{formatNumber(run.visits)}</td><td>{formatMoney(run.visit_rate)}</td><td>{formatMoney(run.total)}</td><td>{formatMoney(Number(run.net) - Number(run.total))}</td>
         <td>{index === 0 && run.paid === 0 && <button className="ui-btn ui-btn-ghost" disabled={pending} onClick={() => void act({ action: "reopen", month: run.month }, `Abrechnung ${monthName(run.month)} zurücknehmen? Die Auszahlungen dieses Monats werden gelöscht und neu berechnet.`)}>Zurücknehmen</button>}</td>
       </tr>)}</tbody>
-    </table></div></Card>}
+    </table></ScrollArea></Card>}
   </>;
 }
 
