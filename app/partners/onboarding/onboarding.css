@@ -1,0 +1,53 @@
+/* Studio sign-up: the form on paper, the reception with the studio's own sign beside it. Fields come from auth.css. */
+.po-site { --ink: #141b17; --paper: #f8f9f5; --lime: #35df89; --green: #0b6b40; --line: #c3cdc1; --soft: #56635a; font-family: var(--ui-body); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+.po { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100dvh - 88px); }
+.po-main { display: grid; align-items: center; justify-items: center; padding: 48px clamp(24px, 5vw, 72px); }
+.po-body { width: 100%; max-width: 460px; }
+.po h1 { margin: 0; font-family: var(--ui-display); font-size: clamp(36px, 3.7vw, 50px); font-weight: 730; line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; outline: none; }
+.po .au-lead b { color: #19221c; }
+.po .au-hint a { color: var(--green); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.po :is(a, button):focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.po-after { margin-top: 16px; } .po-gap { margin-top: 28px; }
+.po-ref { font-family: var(--ui-mono, monospace); font-size: 12.5px; overflow-wrap: anywhere; }
+.po-error { margin: 0; font-size: 14px; line-height: 1.45; font-weight: 550; color: #a3271c; }
+.po .au-field [aria-invalid] { border-color: #c2392c; }
+.po .au-field input::placeholder { color: #78847a; font-weight: 450; }
+
+.po-steps { display: grid; gap: 12px; margin-bottom: 26px; font-size: 15px; font-weight: 620; color: var(--soft); }
+.po-steps > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.po-steps i { height: 6px; border-radius: 3px; background: #dbe2d8; transition: background .25s; } .po-steps i.is-on { background: #17a864; }
+.po-pair { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; }
+.po-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; } .po-types legend { margin-bottom: 8px; padding: 0; font-size: 15px; font-weight: 620; }
+.po-types label { position: relative; } .po-types input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.po-types span { display: flex; align-items: center; min-height: 54px; padding: 8px 16px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; font-weight: 580; line-height: 1.25; transition: background .15s, border-color .15s; }
+.po-types label:hover span { border-color: #93a294; } .po-types :checked + span { border-color: var(--green); background: #dff8e9; box-shadow: inset 0 0 0 1px var(--green); } .po-types :focus-visible + span { outline: 3px solid var(--green); outline-offset: 2px; }
+.po-buttons { display: flex; gap: 12px; margin-top: 30px; } .po-buttons .au-secondary { min-height: 56px; background: none; color: inherit; font-family: inherit; cursor: pointer; } .po-buttons .au-secondary:hover { background: var(--ink); color: #fff; }
+.po-review { display: grid; gap: 26px; margin-top: 26px; } .po-review header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1.5px solid var(--line); } .po-review h2 { margin: 0; font-family: var(--ui-display); font-size: 19px; letter-spacing: -.015em; }
+.po-review dl { margin: 6px 0 0; } .po-review dl div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 8px 0; font-size: 15px; line-height: 1.4; } .po-review dt { color: var(--soft); } .po-review dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.po-consent { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; margin: 26px 0 10px; font-size: 15px; line-height: 1.5; } .po-consent input { width: 24px; height: 24px; margin: 0; accent-color: var(--green); } .po-consent a { text-decoration: underline; text-underline-offset: 3px; }
+.po-track { list-style: none; margin: 34px 0 0; padding: 0; } .po-track li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 18px; padding-bottom: 28px; }
+.po-track i { grid-row: 1 / span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--line); } .po-track .is-done i { border-color: var(--lime); background: var(--lime); color: var(--ink); }
+.po-track li:not(:last-child)::after { content: ""; position: absolute; left: 19px; top: 46px; bottom: 6px; width: 2px; background: var(--line); }
+.po-track b { font-size: 18px; } .po-track span { font-size: 15px; line-height: 1.5; color: var(--soft); } .po-track li:not(.is-done) b { color: var(--soft); }
+
+/* The scene covers the panel; its own box keeps sign and glow fixed on the wall at every size. */
+.po-wall { position: sticky; top: 0; height: calc(100dvh - 88px); min-height: 520px; overflow: hidden; background: #1d2622; container-type: size; }
+.po-scene { --w: max(100cqw, 100cqh * .8511); --h: calc(var(--w) / .8511); position: absolute; left: calc(50cqw - var(--w) / 2); top: min(0px, max(100cqh - var(--h), 50cqh - var(--h) * .5)); width: var(--w); height: var(--h); container-type: inline-size; }
+.po-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.po-glow { position: absolute; left: 6%; top: 34.5%; width: 88%; height: 31%; background: radial-gradient(ellipse at 50% 42%, rgba(98, 255, 172, .5), rgba(53, 223, 137, .16) 48%, transparent 72%); mix-blend-mode: screen; opacity: 0; transition: opacity .3s; } .po-glow.is-on { opacity: 1; animation: po-on .7s steps(1) both; }
+.po-sign { position: absolute; left: 9%; top: 35.4%; width: 82%; height: 21.6%; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4cqw; text-align: center; }
+.po-sign strong { max-width: 100%; font-family: var(--ui-display); font-size: calc(var(--size) * 1cqw); font-weight: 680; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; color: rgba(222, 243, 233, .3); }
+.po-sign.is-on strong { color: #effff5; text-shadow: 0 0 .05em #c9ffe0, 0 0 .16em #4ff0a0, 0 0 .42em #1fd67c, 0 0 .95em rgba(31, 214, 124, .75); animation: po-on .7s steps(1) both; }
+.po-sign span { font-size: 3.1cqw; font-weight: 600; letter-spacing: .02em; color: #e8f1ec; }
+.po-wall small { position: absolute; right: 16px; bottom: 14px; padding: 5px 11px; border-radius: 8px; background: rgba(20, 27, 23, .72); color: #e3eae4; font-size: 12.5px; }
+@keyframes po-on { 0% { opacity: .15; } 18% { opacity: 1; } 26% { opacity: .3; } 44% { opacity: 1; } 52% { opacity: .55; } 62%, 100% { opacity: 1; } }
+
+@media (max-width: 960px) {
+  .po { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 0; }
+  .po-wall { order: -1; position: relative; height: 56vw; min-height: 0; max-height: 400px; }
+  .po-main { align-items: start; padding: 30px 22px 48px; } .po-body { max-width: 560px; }
+  .po h1 { font-size: clamp(32px, 9vw, 44px); }
+  .po-wall small { right: 10px; bottom: 8px; font-size: 11.5px; padding: 3px 8px; }
+}
+@media (max-width: 420px) { .po-pair { grid-template-columns: 112px minmax(0, 1fr); } .po-review dl div { grid-template-columns: 1fr; gap: 1px; } .po-types span { padding: 8px 12px; } }
+@media (prefers-reduced-motion: reduce) { .po-glow.is-on, .po-sign.is-on strong { animation: none; } }
