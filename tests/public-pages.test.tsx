@@ -1,6 +1,9 @@
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LandingPage } from "@/components/landing-page";
+import { MonthPlanner } from "@/components/marketing/month-planner";
+import { nextBill, rhythmDays } from "@/lib/domain/training-month";
 import { PartnerOnboarding, PartnerStatus, PartnerWelcome, signSize } from "@/components/partner-onboarding";
 import { WaitlistForm } from "@/components/waitlist";
 import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE, ZURICH_ROWS } from "@/lib/domain/zurich";
@@ -43,5 +46,22 @@ describe("Studio sign-up", () => {
     expect(page("accepted")).toContain('href="/gym"');
     for (const status of ["new", "reviewing", "rejected"]) { expect(page(status)).not.toContain('href="/gym"'); expect(page(status)).not.toContain("Portal ist offen"); }
     expect(page("rejected")).toContain("abgelehnt");
+  });
+});
+
+describe("Home page", () => {
+  it("never credits more than the plan costs", () => {
+    expect(nextBill(0)).toEqual({ credit: 0, bill: 150 }); expect(nextBill(13)).toEqual({ credit: 65, bill: 85 }); expect(nextBill(30).bill).toBe(0); expect(nextBill(31).bill).toBe(0);
+    expect(rhythmDays(3)).toHaveLength(13); expect(rhythmDays(3).slice(0, 4)).toEqual([1, 3, 5, 8]); expect(rhythmDays(9)).toEqual([]);
+  });
+  it("starts with a month that adds up", () => {
+    const html = renderToStaticMarkup(<MonthPlanner />);
+    expect(html.match(/data-day=/g)).toHaveLength(30); expect(html).toContain("13 Trainings zu CHF 5"); expect(html).toContain("CHF 85");
+  });
+  it("sells nothing before the sale is open", () => {
+    const closed = renderToStaticMarkup(<LandingPage salesOpen={false} />), open = renderToStaticMarkup(<LandingPage salesOpen />);
+    expect(closed).not.toContain("/registrieren"); expect(closed).toContain("Noch ist kein Studio dabei."); expect(closed).toContain('href="/warteliste"');
+    expect(open).toContain('href="/registrieren"'); expect(open).not.toContain("Noch ist kein Studio dabei");
+    for (const html of [closed, open]) { expect(html).not.toContain("pexels"); for (const id of ["how-it-works", "gyms", "usp"]) expect(html).toContain(`id="${id}"`); }
   });
 });
