@@ -4,7 +4,9 @@ import { errorText } from "@/lib/error-text";
 import { useState } from "react";
 import { CalendarClock, Check, ClipboardCheck, Database, HardHat, MapPin, Phone } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
-import { Badge, Card, EmptyState, KpiGrid, PageHeader, Skeleton } from "@/components/portal/ui";
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from "@/components/portal/ui";
+import { CameraRow, CockpitCard, CockpitHead, OneThing } from "@/components/portal/cockpit";
+import { checkDone, countdown, nextJob } from "@/lib/portal/cockpit";
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
 import { AcceptanceEditor, OrderPhotos } from "@/components/portal/camera-phase2";
 import { formatDate } from "@/lib/portal/format";
@@ -50,21 +52,42 @@ export function InstallerWorkspace() {
     } finally { setBusy(false); }
   }
 
-  return <div className="ui-page cp-page">
-    {header}
-    <KpiGrid items={[
-      { label: "Offene Aufträge", value: open.length, tone: open.length ? "accent" : "neutral" },
-      { label: "Begehung ansteht", value: open.filter(order => order.status === "accepted" || order.status === "site_visit").length, tone: "info" },
-      { label: "Montage ansteht", value: open.filter(order => order.status === "installation").length, tone: "warn" },
-      { label: "Abnahme offen", value: open.filter(order => order.status === "installed").length, tone: "good" },
-    ]} />
+  const job = nextJob(orders, data);
+  if (!job) return <div className="ui-page cp-page">{header}
     {flash && <p className={`cp-flash tone-${flash.tone}`} role="status">{flash.text}</p>}
-    {open.length ? open.map(order => <InstallerOrder key={order.id} order={order} data={data} busy={busy} presenting={presenting} act={act} />)
-      : <Card><EmptyState icon={<HardHat size={22} />} title="Keine offenen Aufträge">Sobald Gymora deiner Firma einen Auftrag zuweist, erscheint er hier.</EmptyState></Card>}
-    {done.length > 0 && <details className="cp-history cp-done"><summary>Abgeschlossen ({done.length})</summary><ul>
-      {done.map(order => <li key={order.id}><time>{formatDate(order.live_at ?? order.updated_at)}</time><span>{order.gym?.name ?? "Studio"} · {STATUS_INFO[order.status].label}</span></li>)}
-    </ul></details>}
+    <Card><EmptyState icon={<HardHat size={22} />} title="Keine offenen Aufträge">Sobald Gymora deiner Firma einen Auftrag zuweist, erscheint er hier.</EmptyState></Card>
+    <DoneOrders orders={done} /></div>;
+  const { order: next } = job;
+  const place = next.site ? [next.site.address, [next.site.postal_code, next.site.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
+  return <div className="ui-page cp-page">
+    <div className="ck">
+      <CockpitHead title={next.gym?.name ?? "Studio"} sub={place || "Adresse folgt"} figure={countdown(job.date) ?? `${job.cameras.length}`} figureText={job.date ? `${job.dateLabel} am ${formatDate(job.date)}` : job.cameras.length === 1 ? "Kamera" : "Kameras"} />
+      <CameraRow cameras={job.cameras} />
+      <div className="ck-row">
+        <CockpitCard title="Vor Ort"><ul className="ck-list">
+          <li><b>{next.contact_name}</b><span><a href={`tel:${next.contact_phone.replace(/[^+0-9]/g, "")}`}>{next.contact_phone}</a></span></li>
+          {place && <li><b>{place}</b><span><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${next.gym?.name ?? ""} ${place}`)}`} target="_blank" rel="noreferrer">Karte öffnen</a></span></li>}
+        </ul></CockpitCard>
+        <OneThing attention={job.attention} calm={{ title: "Gerade nichts zu tun", text: job.waiting, label: "Auftrag ansehen", href: `#auftrag-${next.id}` }} more={open.length > 1 ? <p className="ck-others">{open.length - 1 === 1 ? "1 weiterer Auftrag" : `${open.length - 1} weitere Aufträge`} unten</p> : undefined} />
+        <CockpitCard dark title="Der Raum"><dl className="ck-facts">
+          <div><dt>Fläche</dt><dd>{next.floor_area_m2 != null ? `${next.floor_area_m2} m²` : "offen"}</dd></div>
+          <div><dt>Deckenhöhe</dt><dd>{next.ceiling_height_m != null ? `${next.ceiling_height_m} m` : "offen"}</dd></div>
+          <div><dt>Geräte</dt><dd>{next.device_count}</dd></div>
+          <div><dt>Netzwerk</dt><dd>{next.network_ready ? "bereit" : "fehlt noch"}</dd></div>
+        </dl></CockpitCard>
+      </div>
+    </div>
+    {flash && <p className={`cp-flash tone-${flash.tone}`} role="status">{flash.text}</p>}
+    {[next, ...open.filter(order => order.id !== next.id)].map(order => <div key={order.id} id={`auftrag-${order.id}`} className="ck-anchor"><InstallerOrder order={order} data={data} busy={busy} presenting={presenting} act={act} /></div>)}
+    <DoneOrders orders={done} />
   </div>;
+}
+
+function DoneOrders({ orders: done }: { orders: CameraOrder[] }) {
+  if (!done.length) return null;
+  return <details className="cp-history cp-done"><summary>Abgeschlossen ({done.length})</summary><ul>
+      {done.map(order => <li key={order.id}><time>{formatDate(order.live_at ?? order.updated_at)}</time><span>{order.gym?.name ?? "Studio"} · {STATUS_INFO[order.status].label}</span></li>)}
+    </ul></details>;
 }
 
 function InstallerOrder({ order, data, busy, presenting, act }: { order: CameraOrder; data: CameraData; busy: boolean; presenting: boolean; act: (body: Record<string, unknown>, success: string) => Promise<boolean> }) {
@@ -98,7 +121,7 @@ function InstallerOrder({ order, data, busy, presenting, act }: { order: CameraO
           <button type="button" className="ui-btn ui-btn-primary" disabled={busy || !canInstall} onClick={() => report("installation_done")}><HardHat size={16} />Montage erledigt</button>
         </div>
         {!canInstall && order.status === "accepted" && <small className="cp-muted">„Montage erledigt“ ist möglich, sobald Gymora die Begehung eingeplant hat.</small>}
-      </div> : <p className="cp-job-wait">{WAITING[order.status] ?? ""}</p>}
+      </div> : <p className="cp-job-wait">{order.status === "installed" && acceptance?.checks.length && acceptance.checks.every(checkDone) ? "Das Protokoll ist fertig. Jetzt unterschreibt der Studio-Inhaber." : WAITING[order.status] ?? ""}</p>}
     </div>
     <OrderPhotos orderId={order.id} presenting={presenting} allowUpload={false} />
     {(order.status === "installed" || acceptance) && <div className="cp-sign">

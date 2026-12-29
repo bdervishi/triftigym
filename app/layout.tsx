@@ -7,6 +7,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./portal-ui.css";
+import "./cockpit.css";
 
 export const metadata: Metadata = {
   title: { default: "Gymora — ein Fitness-Abo für viele Studios", template: "%s — Gymora" },

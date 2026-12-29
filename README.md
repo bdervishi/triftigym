@@ -115,7 +115,9 @@ Inhaber (`/gym/rundgang`) und Admins (`/admin/rundgang`) laden pro Bereich ein v
 
 Einrichtung: Migration `0044_gym_tours.sql` einspielen; sie legt den privaten Speicherbereich `gym-tours` an. Test: `supabase/tests/gym_tours_rollback.sql`. Die Ansicht ist eigener WebGL-Code (`lib/tour/panorama.ts`) ohne Zusatzbibliothek und ohne fremde Dienste.
 
-`/rundgang/beispiel` zeigt ein erfundenes, am Computer erzeugtes Studio für Vorführungen, auch ohne Migration. Die Bilder liegen in `public/rundgang`, das Blender-Skript in `tools/tour-demo/gym.py`. Die Standbilder für Startseite, Partnerseite, Warteliste und Studio-Anmeldung liegen in `public/szenen` und entstehen mit `tools/tour-demo/stills.py`.
+`/rundgang/beispiel` zeigt ein erfundenes, am Computer erzeugtes Studio für Vorführungen, auch ohne Migration. Die Bilder liegen in `public/rundgang`, das Blender-Skript in `tools/tour-demo/gym.py`. Die Standbilder für Startseite, Partnerseite, Warteliste und Studio-Anmeldung liegen in `public/szenen` und entstehen mit `tools/tour-demo/stills.py`; das Kamerabild und die Figuren der Live-Floor-Seite `/coach` in `public/szenen/kamera` mit `tools/tour-demo/kamera.py` und `ausschneiden.py`.
+
+Die vier Übersichten (`/member`, `/gym`, `/admin`, `/installateur`) zeigen je ein Objekt, das aus den Daten zusammengesetzt wird: Langhantel, Studio-Modell, Häuserzeile, Kameras. Orange ist für die eine Sache reserviert, die gerade jemanden braucht; welche das ist, entscheidet `lib/portal/cockpit.ts`. Die Einzelteile liegen in `public/helden` und entstehen mit `tools/tour-demo/helden.py` und `helden-zuschnitt.py`.
 
 ## Kamera-Schlüssel pro Studio
 
