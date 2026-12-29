@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Cctv, HardHat, BarChart3, MonitorPlay, SquareDashedMousePointer, Building2, Camera, ChevronRight, ClipboardCheck, CreditCard, Flag, LayoutDashboard, ListChecks, Menu, QrCode, ReceiptText, ScrollText, ShieldAlert, Store, Target, TrendingUp, Users, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
+import { Activity, Rotate3d, Cctv, HardHat, BarChart3, MonitorPlay, SquareDashedMousePointer, Building2, Camera, ChevronRight, ClipboardCheck, CreditCard, Flag, LayoutDashboard, ListChecks, Menu, QrCode, ReceiptText, ScrollText, ShieldAlert, Store, Target, TrendingUp, Users, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ type NavGroup = { label: string; items: NavItem[] };
 
 const adminNav: NavGroup[] = [
   { label: "Überblick", items: [{ label: "Übersicht", href: "/admin", icon: LayoutDashboard }, { label: "Analytics", href: "/admin/analytics", icon: BarChart3 }, { label: "Live Floor", href: "/admin/live-floor", icon: Camera }, { label: "Geräte-Auslastung", href: "/admin/usage", icon: Activity }, { label: "Zonen & Kameras", href: "/admin/zones", icon: SquareDashedMousePointer }, { label: "Eingangs-Display", href: "/admin/display", icon: MonitorPlay }] },
-  { label: "Partner & Mitglieder", items: [{ label: "Bewerbungen", href: "/admin/applications", icon: ClipboardCheck }, { label: "Gyms", href: "/admin/gyms", icon: Building2 }, { label: "Konten", href: "/admin/members", icon: Users }, { label: "Tarife", href: "/admin/memberships", icon: CreditCard }] },
+  { label: "Partner & Mitglieder", items: [{ label: "Bewerbungen", href: "/admin/applications", icon: ClipboardCheck }, { label: "Gyms", href: "/admin/gyms", icon: Building2 }, { label: "360°-Rundgänge", href: "/admin/rundgang", icon: Rotate3d }, { label: "Konten", href: "/admin/members", icon: Users }, { label: "Tarife", href: "/admin/memberships", icon: CreditCard }] },
   { label: "Finanzen", items: [{ label: "Rewards", href: "/admin/rewards", icon: WalletCards }, { label: "Zahlungen", href: "/admin/payments", icon: ReceiptText }, { label: "Auszahlungen", href: "/admin/payouts", icon: TrendingUp }] },
   { label: "Wachstum", items: [{ label: "Warteliste", href: "/admin/warteliste", icon: ListChecks }, { label: "Akquise & Leads", href: "/admin/leads", icon: Target }, { label: "Kamera-Aufträge", href: "/admin/kamera-auftraege", icon: Cctv }, { label: "Pitches", href: "/admin/pitches", icon: Flag }] },
   { label: "Sicherheit", items: [{ label: "Prüffälle", href: "/admin/fraud", icon: ShieldAlert }, { label: "Systemprotokoll", href: "/admin/settings", icon: ScrollText }] },
@@ -22,7 +22,7 @@ const gymNav: NavGroup[] = [
   { label: "Studio", items: [{ label: "Übersicht", href: "/gym", icon: LayoutDashboard }, { label: "QR-Check-in", href: "/gym/qr", icon: QrCode }, { label: "Live Floor", href: "/gym/live-floor", icon: Camera }, { label: "Auslastung", href: "/gym/usage", icon: Activity }, { label: "Zonen & Kameras", href: "/gym/zones", icon: SquareDashedMousePointer }, { label: "Eingangs-Display", href: "/gym/display", icon: MonitorPlay }, { label: "Kamera-Paket", href: "/gym/kameras", icon: Cctv }] },
   { label: "Mitglieder", items: [{ label: "Check-ins", href: "/gym/checkins", icon: ClipboardCheck }, { label: "Mitglieder", href: "/gym/members", icon: UsersRound }] },
   { label: "Finanzen", items: [{ label: "Auszahlungen", href: "/gym/payouts", icon: WalletCards }] },
-  { label: "Einstellungen", items: [{ label: "Gym-Profil", href: "/gym/profile", icon: Store }, { label: "Team", href: "/gym/settings", icon: Users }] },
+  { label: "Einstellungen", items: [{ label: "Gym-Profil", href: "/gym/profile", icon: Store }, { label: "360°-Rundgang", href: "/gym/rundgang", icon: Rotate3d }, { label: "Team", href: "/gym/settings", icon: Users }] },
 ];
 
 const installerNav: NavGroup[] = [

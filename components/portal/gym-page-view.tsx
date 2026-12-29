@@ -2,7 +2,7 @@
 import { errorText } from "@/lib/error-text";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ExternalLink, Navigation, Phone, QrCode } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Navigation, Phone, QrCode, Rotate3d } from "lucide-react";
 import { usePresentation } from "@/components/presentation-context";
 import { Badge, Card, Skeleton } from "@/components/portal/ui";
 import { WEEKDAYS } from "@/lib/domain/gym-profile";
@@ -52,6 +52,7 @@ export function GymPageView({ id }: { id: string }) {
       {status && <Badge tone={status.open ? "good" : "neutral"}>{status.text}</Badge>}
       <div className="gp-actions">
         <Link className="ui-btn ui-btn-primary" href="/member/activity"><QrCode size={16} />Hier einchecken</Link>
+        {gym.tour && <a className="ui-btn ui-btn-ghost" href={gym.tour} target="_blank" rel="noreferrer"><Rotate3d size={16} />360°-Rundgang</a>}
         <a className="ui-btn ui-btn-ghost" href={mapsUrl(gym)} target="_blank" rel="noreferrer"><Navigation size={16} />Route planen</a>
         {gym.phone && <a className="ui-btn ui-btn-ghost" href={`tel:${gym.phone.replace(/[^+0-9]/g, "")}`}><Phone size={16} />{gym.phone}</a>}
         {gym.website && <a className="ui-btn ui-btn-ghost" href={gym.website} target="_blank" rel="noreferrer"><ExternalLink size={16} />Website</a>}

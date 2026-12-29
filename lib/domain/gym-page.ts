@@ -18,6 +18,7 @@ export type GymPhoto = { id: string; url: string | null; cover: boolean };
 export type GymPage = {
   id: string; name: string; description: string; address: string; postalCode: string; city: string; phone: string; website: string;
   openingHours: Partial<Record<Weekday, string>>; amenities: string[]; photos: GymPhoto[]; devices: { category: string; count: number }[];
+  /** Address of the published 360° tour. */ tour?: string | null;
 };
 
 export const amenityLabels = (keys: readonly string[]) => AMENITIES.filter(([key]) => keys.includes(key)).map(([, label]) => label);

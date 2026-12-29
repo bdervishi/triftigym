@@ -109,6 +109,14 @@ Seiten `/gym/usage` und `/admin/usage`. Migration `0017_device_usage.sql` zeichn
 
 Mitglieder öffnen aus «Gyms» die Seite eines Studios (`/member/gyms/<id>`): Fotos, Öffnungszeiten mit «Jetzt geöffnet», Ausstattung, Anzahl Geräte mit Live-Anzeige, Telefon, Website und Route. «Route planen» öffnet Google Maps erst nach dem Antippen; eine eingebettete Karte gibt es nicht. Inhaber und Admins pflegen Fotos (höchstens acht, im Browser verkleinert) und Ausstattung unter **Gym-Profil**. Einrichtung: Migration `0033_gym_pages.sql` einspielen; sie legt auch den privaten Speicherbereich `gym-photos` an. Test: `supabase/tests/gym_pages_rollback.sql` (meldet `gym_pages_rollback: ok`). Ohne die Migration zeigt die Seite Adresse, Kontakt und Öffnungszeiten.
 
+## 360°-Rundgang
+
+Inhaber (`/gym/rundgang`) und Admins (`/admin/rundgang`) laden pro Bereich ein vollständiges 360°-Foto hoch (JPG, doppelt so breit wie hoch, höchstens 15), benennen die Bereiche, setzen den Startblick und die Wege dazwischen und veröffentlichen. Der Browser verkleinert auf 4096 und 1024 Pixel Breite und entfernt dabei Ort und Zeit. Öffentlich ist `/rundgang/<slug>` erst, wenn der Rundgang veröffentlicht **und** das Studio freigegeben ist; vorher sehen ihn nur die Bearbeitenden. Mitglieder öffnen ihn von der Studio-Seite aus.
+
+Einrichtung: Migration `0044_gym_tours.sql` einspielen; sie legt den privaten Speicherbereich `gym-tours` an. Test: `supabase/tests/gym_tours_rollback.sql`. Die Ansicht ist eigener WebGL-Code (`lib/tour/panorama.ts`) ohne Zusatzbibliothek und ohne fremde Dienste.
+
+`/rundgang/beispiel` zeigt ein erfundenes, am Computer erzeugtes Studio für Vorführungen, auch ohne Migration. Die Bilder liegen in `public/rundgang`, das Blender-Skript in `tools/tour-demo/gym.py`.
+
 ## Kamera-Schlüssel pro Studio
 
 Jedes Studio bekommt einen eigenen Schlüssel für seinen Kamera-Rechner. Er gilt nur für Kameras dieses Studios, gespeichert wird nur sein Hash. Einrichtung ohne Unterbruch:
