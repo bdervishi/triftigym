@@ -93,7 +93,7 @@ const payoutFields: Field[] = [
 ];
 const payoutKpis = (rows: Row[]): KpiItem[] => [
   { label: "Ausgezahlt", value: formatMoney(sum(rows.filter(row => row.status === "paid"), "amount")), tone: "good" },
-  { label: "Offen / unterwegs", value: formatMoney(sum(rows.filter(row => ["pending", "available", "in_transit"].includes(String(row.status))), "amount")), tone: "warn" },
+  { label: "Offen / unterwegs", value: formatMoney(sum(rows.filter(row => ["pending", "available", "in_transit"].includes(String(row.status))), "amount")), tone: "info" },
   { label: "Gültige Besuche", value: formatNumber(sum(rows, "visits")), hint: `${rows.length} Abrechnungen` },
 ];
 const payoutCard: SectionConfig["card"] = { title: gymName, subtitle: row => `${formatDate(row.period_start)} – ${formatDate(row.period_end)}`, figure: row => formatMoney(row.amount, row.currency), meta: ["visits", "visit_rate", "status"] };
@@ -127,7 +127,7 @@ const member: Record<string, SectionConfig> = {
     kpis: rows => [
       { label: "Freigegeben", value: formatMoney(sum(rows.filter(row => row.status === "available"), "amount")), tone: "good", hint: "insgesamt gutgeschrieben" },
       { label: "Vorgemerkt", value: formatMoney(sum(rows.filter(row => row.status === "pending"), "amount")), tone: "info" },
-      { label: "In Prüfung", value: formatMoney(sum(rows.filter(row => row.status === "held"), "amount")), tone: "warn" },
+      { label: "In Prüfung", value: formatMoney(sum(rows.filter(row => row.status === "held"), "amount")) },
     ],
     empty: "Noch keine Rewards. Nach deinem ersten gültigen Training erscheint hier dein Guthaben.",
   },
@@ -230,7 +230,7 @@ const applications: SectionConfig = {
   views: ["board", "table", "cards"], defaultView: "board",
   sorts: [{ label: "Neueste zuerst", key: "created_at", dir: "desc" }, { label: "Gym A–Z", key: "gym_name", dir: "asc" }],
   kpis: rows => [
-    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "new")), tone: "info" },
+    { label: "Neu eingegangen", value: formatNumber(count(rows, "status", "new")), tone: "warn" },
     { label: "In Prüfung", value: formatNumber(count(rows, "status", "reviewing")), tone: "warn" },
     { label: "Freigegeben", value: formatNumber(count(rows, "status", "accepted")), tone: "good" },
     { label: "Abgelehnt", value: formatNumber(count(rows, "status", "rejected")), tone: "neutral" },
@@ -255,7 +255,7 @@ const admin: Record<string, SectionConfig> = {
     kpis: rows => [
       { label: "Freigegeben", value: formatNumber(count(rows, "status", "approved")), tone: "good", hint: "für Mitglieder sichtbar" },
       { label: "In Prüfung", value: formatNumber(count(rows, "status", "pending", "under_review")), tone: "warn" },
-      { label: "Gesperrt / abgelehnt", value: formatNumber(count(rows, "status", "suspended", "rejected")), tone: "alert" },
+      { label: "Gesperrt / abgelehnt", value: formatNumber(count(rows, "status", "suspended", "rejected")), tone: "neutral" },
       { label: "Städte", value: formatNumber(new Set(rows.map(row => row.city)).size) },
     ],
     empty: "Noch keine Partner-Gyms. Nimm das erste Gym über „Neues Gym aufnehmen“ auf.",
@@ -299,7 +299,7 @@ const admin: Record<string, SectionConfig> = {
     kpis: rows => [
       { label: "Freigegeben", value: formatMoney(sum(rows.filter(row => row.status === "available"), "amount")), tone: "good", hint: `${count(rows, "status", "available")} Rewards` },
       { label: "Vorgemerkt", value: formatMoney(sum(rows.filter(row => row.status === "pending"), "amount")), tone: "info" },
-      { label: "Zurückgehalten", value: formatMoney(sum(rows.filter(row => row.status === "held"), "amount")), tone: "warn", hint: "warten auf Prüfung" },
+      { label: "Zurückgehalten", value: formatMoney(sum(rows.filter(row => row.status === "held"), "amount")), tone: "neutral", hint: "warten auf Prüfung" },
       { label: "Verfallen", value: formatNumber(count(rows, "status", "cancelled", "reversed")), tone: "neutral", hint: "zu kurz oder storniert" },
     ],
     empty: "Noch keine Rewards.",

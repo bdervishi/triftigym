@@ -15,7 +15,7 @@ const examples: Lead[] = [
   { ...emptyLead, id: "demo-1", name: "Beispiel Fitness Zürich", city: "Zürich", source: "google_maps", status: "new", notes: "Fiktives Fitnesscenter für die Vorführung.", created_at: "2026-01-01T10:00:00Z", updated_at: "2026-01-01T10:00:00Z", last_contacted_at: null },
   { ...emptyLead, id: "demo-2", name: "Beispiel Studio Luzern", city: "Luzern", source: "instagram", status: "replied", next_follow_up: localDate(), notes: "Fiktiver Lead: Kennenlerngespräch vereinbaren.", created_at: "2026-01-01T10:00:00Z", updated_at: "2026-01-01T10:00:00Z", last_contacted_at: "2026-01-01T10:00:00Z" },
 ];
-const leadTone: Record<LeadFields["status"], Tone> = { new: "info", researched: "neutral", contacted: "accent", replied: "accent", meeting: "warn", won: "good", lost: "neutral", do_not_contact: "alert" };
+const leadTone: Record<LeadFields["status"], Tone> = { new: "info", researched: "neutral", contacted: "info", replied: "accent", meeting: "accent", won: "good", lost: "neutral", do_not_contact: "neutral" };
 const fieldsOf = (lead: Lead): LeadFields => Object.fromEntries(Object.keys(emptyLead).map(key => [key, lead[key as keyof LeadFields]])) as LeadFields;
 
 export function LeadWorkspace() {
@@ -139,7 +139,7 @@ function Workspace({ demo }: { demo: boolean }) {
     </div>}
   </>;
   return <div className="ui-page">
-    <PageHeader eyebrow="Wachstum" title="Akquise & Leads" description="Fitnesscenter entdecken, persönlich ansprechen und Gespräche im Blick behalten."
+    <PageHeader title="Akquise & Leads" description="Fitnesscenter entdecken, persönlich ansprechen und Gespräche im Blick behalten."
       actions={<button className="ui-btn ui-btn-primary" onClick={() => open(null)} disabled={saving}><Plus size={16}/>Lead erfassen</button>} />
     <KpiGrid items={[
       { label: "Leads", value: formatNumber(total || leads.length), hint: total > leads.length ? `${formatNumber(leads.length)} geladen` : "im CRM", tone: "accent" },

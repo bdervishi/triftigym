@@ -53,7 +53,7 @@ export function CameraShop() {
   }, [data]);
   useEffect(() => { if (gymId) try { localStorage.setItem(GYM_KEY, gymId); } catch { /* optional */ } }, [gymId]);
 
-  const header = <PageHeader eyebrow="Studio / Kameras" title="Kamera-Paket"
+  const header = <PageHeader title="Kamera-Paket"
     description="Kameras, Montage und Einrichtung aus einer Hand. Danach zeigen Live Floor, Geräte-Ampel und Eingangs-Display, welche Geräte frei sind. Die Bilder bleiben im Studio." />;
 
   if (error) return <div className="ui-page">{header}<Card><EmptyState icon={<Database size={22} />} title="Kamera-Paket nicht verfügbar">Die Daten konnten nicht geladen werden. Bitte später erneut versuchen.</EmptyState></Card></div>;
@@ -208,7 +208,7 @@ function OrderStatus({ order, data, gym, busy, presenting, onRespond, onSign, on
   const acceptance = data.acceptances?.find(item => item.order_id === order.id) ?? null;
   const setupOpen = openSetupFee(order);
   const billingShown = data.phase2 && order.billing_status && (order.billing_status !== "none" || stepIndex(order.status) >= stepIndex("accepted"));
-  return <Card className="cp-status" title={<span className="cp-status-title">Deine Anfrage: {pack?.name ?? order.package_id}<Badge tone={info.tone}>{info.label}</Badge>{billingShown && <BillingBadge status={order.billing_status} />}</span>}
+  return <Card className="cp-status" title={<span className="cp-status-title">Deine Anfrage: {pack?.name ?? order.package_id}<Badge tone={order.status === "quoted" ? "warn" : order.status === "requested" ? "info" : info.tone}>{info.label}</Badge>{billingShown && <BillingBadge status={order.billing_status} />}</span>}
     action={<small className="cp-muted">gesendet am {formatDate(order.created_at)}</small>}>
     {index >= 0 && <ol className="cp-steps" aria-label="Fortschritt">
       {ORDER_STEPS.map((step, position) => <li key={step} className={position < index ? "is-done" : position === index ? "is-current" : ""} aria-current={position === index ? "step" : undefined}>

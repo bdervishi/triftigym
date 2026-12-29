@@ -48,7 +48,7 @@ export function CameraOrdersAdmin() {
     }
   }
 
-  const header = <PageHeader eyebrow="Wachstum / Kamera-Paket" title="Kamera-Aufträge"
+  const header = <PageHeader title="Kamera-Aufträge"
     description="Anfragen der Studios, Angebote, Termine mit dem Installationspartner, Paketpreise und die Liste geprüfter Kameras." />;
   if (error) return <div className="ui-page">{header}<Card><EmptyState icon={<Database size={22} />} title="Aufträge nicht verfügbar">Die Daten konnten nicht geladen werden.</EmptyState></Card></div>;
   if (!data) return <div className="ui-page">{header}<Skeleton rows={6} /></div>;
@@ -234,7 +234,7 @@ function PackageEditor({ item, onSave }: { item: CameraPackage; onSave: (changes
   </Card>;
 }
 
-const MODEL_STATUS: Record<CameraModel["status"], { label: string; tone: "good" | "warn" | "neutral" }> = { approved: { label: "Freigegeben", tone: "good" }, testing: { label: "Im Test", tone: "warn" }, retired: { label: "Ausgemustert", tone: "neutral" } };
+const MODEL_STATUS: Record<CameraModel["status"], { label: string; tone: "good" | "info" | "neutral" }> = { approved: { label: "Freigegeben", tone: "good" }, testing: { label: "Im Test", tone: "info" }, retired: { label: "Ausgemustert", tone: "neutral" } };
 
 function ModelList({ models, act }: { models: CameraModel[]; act: (body: Record<string, unknown>, success: string) => Promise<boolean> }) {
   const empty = { manufacturer: "", model: "", specs: "", notes: "", status: "testing" as CameraModel["status"] };

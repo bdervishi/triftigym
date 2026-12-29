@@ -1,3 +1,4 @@
+/** warn and alert mean "somebody has to act" and are the only coloured tones; good is finished or running, info and neutral are on their way or over. */
 export type Tone = "good" | "warn" | "alert" | "info" | "neutral" | "accent";
 export type StatusInfo = { label: string; tone: Tone };
 
@@ -5,37 +6,37 @@ export type StatusInfo = { label: string; tone: Tone };
 const vocabularies: Record<string, Record<string, StatusInfo>> = {
   membership: {
     active: { label: "Aktiv", tone: "good" }, trialing: { label: "Testphase", tone: "info" }, past_due: { label: "Zahlung offen", tone: "warn" },
-    paused: { label: "Pausiert", tone: "neutral" }, cancelled: { label: "Gekündigt", tone: "alert" }, expired: { label: "Abgelaufen", tone: "neutral" },
+    paused: { label: "Pausiert", tone: "neutral" }, cancelled: { label: "Gekündigt", tone: "neutral" }, expired: { label: "Abgelaufen", tone: "neutral" },
   },
   checkin: {
-    checked_in: { label: "Läuft", tone: "accent" }, checked_out: { label: "Abgeschlossen", tone: "good" }, invalid: { label: "Ungültig", tone: "alert" }, cancelled: { label: "Abgelaufen", tone: "neutral" },
+    checked_in: { label: "Läuft", tone: "accent" }, checked_out: { label: "Abgeschlossen", tone: "good" }, invalid: { label: "Ungültig", tone: "neutral" }, cancelled: { label: "Abgelaufen", tone: "neutral" },
   },
   reward: {
-    pending: { label: "Vorgemerkt", tone: "info" }, available: { label: "Freigegeben", tone: "good" }, held: { label: "In Prüfung", tone: "warn" },
-    reversed: { label: "Storniert", tone: "alert" }, cancelled: { label: "Verfallen", tone: "neutral" },
+    pending: { label: "Vorgemerkt", tone: "info" }, available: { label: "Freigegeben", tone: "good" }, held: { label: "In Prüfung", tone: "info" },
+    reversed: { label: "Storniert", tone: "neutral" }, cancelled: { label: "Verfallen", tone: "neutral" },
   },
   payout: {
-    pending: { label: "Geplant", tone: "info" }, available: { label: "Bereit", tone: "accent" }, in_transit: { label: "Unterwegs", tone: "warn" },
+    pending: { label: "Geplant", tone: "info" }, available: { label: "Bereit", tone: "info" }, in_transit: { label: "Unterwegs", tone: "info" },
     paid: { label: "Ausgezahlt", tone: "good" }, failed: { label: "Fehlgeschlagen", tone: "alert" }, cancelled: { label: "Abgebrochen", tone: "neutral" },
   },
   gym: {
-    pending: { label: "Neu", tone: "info" }, under_review: { label: "In Prüfung", tone: "warn" }, approved: { label: "Freigegeben", tone: "good" },
-    rejected: { label: "Abgelehnt", tone: "alert" }, suspended: { label: "Gesperrt", tone: "alert" },
+    pending: { label: "Neu", tone: "warn" }, under_review: { label: "In Prüfung", tone: "warn" }, approved: { label: "Freigegeben", tone: "good" },
+    rejected: { label: "Abgelehnt", tone: "neutral" }, suspended: { label: "Gesperrt", tone: "neutral" },
   },
   application: {
-    new: { label: "Eingegangen", tone: "info" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "alert" },
+    new: { label: "Eingegangen", tone: "warn" }, reviewing: { label: "In Prüfung", tone: "warn" }, accepted: { label: "Freigegeben", tone: "good" }, rejected: { label: "Abgelehnt", tone: "neutral" },
   },
   review: {
     open: { label: "Offen", tone: "alert" }, reviewing: { label: "In Bearbeitung", tone: "warn" }, resolved: { label: "Erledigt", tone: "good" }, dismissed: { label: "Verworfen", tone: "neutral" },
   },
-  severity: { low: { label: "Niedrig", tone: "neutral" }, medium: { label: "Mittel", tone: "warn" }, high: { label: "Hoch", tone: "alert" }, critical: { label: "Kritisch", tone: "alert" } },
+  severity: { low: { label: "Niedrig", tone: "neutral" }, medium: { label: "Mittel", tone: "info" }, high: { label: "Hoch", tone: "accent" }, critical: { label: "Kritisch", tone: "accent" } },
   stripe: { received: { label: "Empfangen", tone: "info" }, processed: { label: "Verarbeitet", tone: "good" }, failed: { label: "Fehler", tone: "alert" } },
   role: {
     platform_admin: { label: "Administrator", tone: "accent" }, gym_owner: { label: "Gym-Inhaber", tone: "info" }, gym_manager: { label: "Gym-Team", tone: "info" }, member: { label: "Mitglied", tone: "neutral" },
   },
   active: { true: { label: "Aktiv", tone: "good" }, false: { label: "Inaktiv", tone: "neutral" } },
-  device: { available: { label: "Frei", tone: "good" }, occupied: { label: "Belegt", tone: "info" }, clearing: { label: "Wird frei", tone: "warn" }, offline: { label: "Keine Kameradaten", tone: "neutral" } },
-  fraud: { clear: { label: "Unauffällig", tone: "good" }, flagged: { label: "Markiert", tone: "warn" }, blocked: { label: "Blockiert", tone: "alert" }, review: { label: "Prüfen", tone: "warn" } },
+  device: { available: { label: "Frei", tone: "good" }, occupied: { label: "Belegt", tone: "info" }, clearing: { label: "Wird frei", tone: "info" }, offline: { label: "Keine Kameradaten", tone: "neutral" } },
+  fraud: { clear: { label: "Unauffällig", tone: "good" }, flagged: { label: "Markiert", tone: "accent" }, blocked: { label: "Blockiert", tone: "neutral" }, review: { label: "Prüfen", tone: "warn" } },
 };
 
 export type Vocabulary = keyof typeof vocabularies;

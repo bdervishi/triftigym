@@ -157,7 +157,7 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
       <select value={gym} onChange={event => setGym(event.target.value)}><option value="all">Alle Studios</option>{gymOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label>}
     <Segmented label="Zeitraum" value={period} options={periods} onChange={choosePeriod} />
   </>;
-  const header = <PageHeader eyebrow={audience === "admin" ? "Live Floor · alle Studios" : "Live Floor"} title="Geräte-Auslastung"
+  const header = <PageHeader title="Geräte-Auslastung"
     description="Wie stark eure Geräte genutzt werden, anonym aus den Kamerazonen. Gezählt wird nur Zeit, in der die Kamera das Gerät sieht." actions={actions} />;
   const zonesPage = `/${audience}/zones`;
 
@@ -194,7 +194,7 @@ export function DeviceUsageBoard({ audience }: { audience: "admin" | "gym" }) {
     <KpiGrid items={[
       { label: "Ø Auslastung", value: formatShare(overall), tone: "accent", hint: `${formatHours(sum.observed_minutes / Math.max(1, report.devices.length))} Kamerazeit je Gerät`, trend: chart.length > 2 ? chart.map(item => item.value) : undefined },
       { label: "Belegte Zeit", value: formatHours(sum.occupied_minutes), hint: `${formatNumber(sum.sessions)} Nutzungen` },
-      { label: "Spitzenzeit", value: peak ? `${WEEKDAYS[peak.dow - 1]} ${peak.hour} Uhr` : "—", tone: "warn", hint: peak ? `${formatShare(peak.load)} belegt` : "noch zu wenig Daten" },
+      { label: "Spitzenzeit", value: peak ? `${WEEKDAYS[peak.dow - 1]} ${peak.hour} Uhr` : "—", hint: peak ? `${formatShare(peak.load)} belegt` : "noch zu wenig Daten" },
       { label: "Ruhigste Zeit", value: quiet ? `${WEEKDAYS[quiet.dow - 1]} ${quiet.hour} Uhr` : "—", tone: "good", hint: quiet ? `${formatShare(quiet.load)} belegt` : "noch zu wenig Daten" },
       { label: "Jetzt belegt", value: `${busyNow} / ${online.length}`, tone: "info", hint: top ? `Am gefragtesten: ${top.name}` : `${report.devices.length - online.length} ohne Kameradaten` },
     ]} />

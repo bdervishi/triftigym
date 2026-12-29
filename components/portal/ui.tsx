@@ -6,9 +6,9 @@ import { X } from "lucide-react";
 import { initials } from "@/lib/portal/format";
 import type { Tone } from "@/lib/portal/status";
 
-export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return <header className="ui-page-header">
-    <div>{eyebrow && <p className="ui-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p className="ui-page-desc">{description}</p>}</div>
+    <div><h1>{title}</h1>{description && <p className="ui-page-desc">{description}</p>}</div>
     {actions && <div className="ui-page-actions">{actions}</div>}
   </header>;
 }
@@ -19,8 +19,12 @@ export function Badge({ tone = "neutral", children, dot = true }: { tone?: Tone;
 
 export type KpiItem = { label: string; value: ReactNode; hint?: ReactNode; tone?: Tone; trend?: number[] };
 
+/** Nothing to act on: "0", "CHF 0.00" and an empty value stay grey even with a warning tone. */
+export const needsAttention = (item: Pick<KpiItem, "tone" | "value">) => (item.tone === "warn" || item.tone === "alert") && /[1-9]/.test(String(item.value));
+
+/** Key figures without tiles: the first one is large, the others follow as a quiet row. */
 export function KpiGrid({ items }: { items: KpiItem[] }) {
-  return <section className="ui-kpis" aria-label="Kennzahlen">{items.map(item => <article key={item.label} className={`ui-kpi tone-${item.tone ?? "neutral"}`}>
+  return <section className="ui-kpis" aria-label="Kennzahlen">{items.map(item => <article key={item.label} className={`ui-kpi${needsAttention(item) ? " is-attention" : ""}`}>
     <span className="ui-kpi-label">{item.label}</span>
     <b className="ui-kpi-value">{item.value}</b>
     {item.hint && <small className="ui-kpi-hint">{item.hint}</small>}
@@ -61,8 +65,7 @@ export function Card({ title, action, children, className = "", flush = false }:
 
 export function Avatar({ name, size = 32 }: { name: unknown; size?: number }) {
   const text = initials(name);
-  const hue = [...String(name ?? "")].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6;
-  return <span className={`ui-avatar hue-${hue}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">{text}</span>;
+  return <span className="ui-avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">{text}</span>;
 }
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
