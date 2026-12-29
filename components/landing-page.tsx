@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MonthPlanner } from "@/components/marketing/month-planner";
 import { FreeMachines } from "@/components/marketing/free-machines";
-import { StudioWall } from "@/components/partner-onboarding";
+import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZURICH } from "@/lib/domain/zurich";

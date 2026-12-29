@@ -4,7 +4,7 @@ import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Cctv, ClipboardList, Database, HardHat, Inbox, Link2, Package, Plus, Save, Trash2, UserMinus } from "lucide-react";
 import { usePresentation } from "@/components/portal-content";
-import { Badge, Card, DefinitionList, Drawer, EmptyState, KpiGrid, PageHeader, Segmented, Skeleton } from "@/components/portal/ui";
+import { Badge, Card, DefinitionList, Drawer, EmptyState, KpiGrid, PageHeader, Segmented, ScrollArea, Skeleton } from "@/components/portal/ui";
 import { sendCameraAction, useCameraData } from "@/components/portal/use-camera-data";
 import { AcceptanceEditor, AlertBanner, BillingBadge, OrderPhotos } from "@/components/portal/camera-phase2";
 import { formatDate, formatDateTime, formatMoney, formatRelative } from "@/lib/portal/format";
@@ -86,7 +86,7 @@ export function CameraOrdersAdmin() {
         <option value="open">Offen</option><option value="all">Alle</option>
         {ORDER_STATUSES.map(status => <option key={status} value={status}>{STATUS_INFO[status].label}</option>)}
       </select></div><span className="ui-toolbar-spacer" /><small className="cp-muted">{visible.length} von {data.orders.length}</small></div>
-      {visible.length ? <div className="ui-table-wrap"><table className="ui-table">
+      {visible.length ? <ScrollArea label="Kamera-Aufträge"><table className="ui-table">
         <thead><tr><th>Studio</th><th>Paket</th><th>Status</th><th className="is-right">Geräte</th><th className="is-right">Angebot</th><th>Nächster Termin</th>{data.phase2 && <><th>Installateur</th><th>Abo</th></>}<th>Eingang</th></tr></thead>
         <tbody>{visible.map(order => <tr key={order.id} onClick={() => setSelectedId(order.id)} tabIndex={0} onKeyDown={event => { if (event.key === "Enter") setSelectedId(order.id); }}>
           <td><b>{order.gym?.name ?? "Studio"}</b>{order.gym?.city ? <small className="cp-muted"> · {order.gym.city}</small> : null}</td>
@@ -98,7 +98,7 @@ export function CameraOrdersAdmin() {
           {data.phase2 && <><td>{order.installer_name || <span className="cp-muted">—</span>}</td><td>{order.billing_status && order.billing_status !== "none" ? <BillingBadge status={order.billing_status} /> : <span className="cp-muted">—</span>}</td></>}
           <td>{formatRelative(order.created_at)}</td>
         </tr>)}</tbody>
-      </table></div> : <EmptyState icon={<Inbox size={22} />} title="Keine Aufträge">{filter === "open" ? "Zurzeit gibt es keine offenen Anfragen." : "Für diesen Filter gibt es keine Aufträge."}</EmptyState>}
+      </table></ScrollArea> : <EmptyState icon={<Inbox size={22} />} title="Keine Aufträge">{filter === "open" ? "Zurzeit gibt es keine offenen Anfragen." : "Für diesen Filter gibt es keine Aufträge."}</EmptyState>}
     </Card>}
 
     {tab === "packages" && <div className="cp-admin-packages">{data.packages.map(item => <PackageEditor key={item.id} item={item} onSave={changes => act({ action: "package_update", package_id: item.id, ...changes }, `${item.name} gespeichert.`)} />)}</div>}
@@ -242,8 +242,8 @@ function ModelList({ models, act }: { models: CameraModel[]; act: (body: Record<
   const sorted = useMemo(() => [...models].sort((a, b) => a.status.localeCompare(b.status) || a.manufacturer.localeCompare(b.manufacturer)), [models]);
   const valid = draft.manufacturer.trim().length >= 2 && draft.model.trim().length >= 1;
   return <Card flush title="Geprüfte Kameras" action={<small className="cp-muted">Studios sehen nur freigegebene Modelle</small>}>
-    {sorted.length ? <div className="ui-table-wrap"><table className="ui-table cp-models">
-      <thead><tr><th>Hersteller</th><th>Modell</th><th>Eigenschaften</th><th>Hinweis</th><th>Status</th><th /></tr></thead>
+    {sorted.length ? <ScrollArea label="Kamera-Modelle"><table className="ui-table cp-models">
+      <thead><tr><th>Hersteller</th><th>Modell</th><th>Eigenschaften</th><th>Hinweis</th><th>Status</th><th><span className="sr-only">Aktion</span></th></tr></thead>
       <tbody>{sorted.map(model => <tr key={model.id}>
         <td>{model.manufacturer}</td><td><b>{model.model}</b></td><td>{model.specs}</td><td>{model.notes}</td>
         <td><div className="ui-select cp-inline-select"><select aria-label={`Status ${model.model}`} value={model.status} onChange={event => void act({ action: "model_update", model_id: model.id, status: event.target.value }, `${model.model}: ${MODEL_STATUS[event.target.value as CameraModel["status"]].label}.`)}>
@@ -251,7 +251,7 @@ function ModelList({ models, act }: { models: CameraModel[]; act: (body: Record<
         </select></div></td>
         <td><button type="button" className="ui-btn ui-btn-danger ui-btn-icon" aria-label={`${model.model} löschen`} onClick={() => { if (window.confirm(`${model.manufacturer} ${model.model} löschen?`)) void act({ action: "model_delete", model_id: model.id }, "Kamera gelöscht."); }}><Trash2 size={15} /></button></td>
       </tr>)}</tbody>
-    </table></div> : <EmptyState icon={<Cctv size={22} />} title="Noch keine Kameras">Trage die Modelle des Installationspartners ein und gib sie nach dem Test mit dem Worker frei.</EmptyState>}
+    </table></ScrollArea> : <EmptyState icon={<Cctv size={22} />} title="Noch keine Kameras">Trage die Modelle des Installationspartners ein und gib sie nach dem Test mit dem Worker frei.</EmptyState>}
     <form className="zx-form cp-form cp-model-new" onSubmit={async event => { event.preventDefault(); if (valid && await act({ action: "model_create", ...draft }, "Kamera hinzugefügt.")) setDraft(empty); }}>
       <div className="cp-form-row is-four">
         <label>Hersteller<input value={draft.manufacturer} maxLength={60} onChange={event => setDraft({ ...draft, manufacturer: event.target.value })} /></label>
@@ -308,7 +308,7 @@ function InstallerList({ installers, orders, act }: { installers: Installer[]; o
 function AlertList({ alerts }: { alerts: CameraAlert[] }) {
   if (!alerts.length) return <Card><EmptyState icon={<AlertTriangle size={22} />} title="Keine Störungen">In den letzten 30 Tagen war keine Kamera länger als 30 Minuten offline.</EmptyState></Card>;
   return <Card flush title="Störungen der letzten 30 Tage" action={<small className="cp-muted">Prüfung alle 15 Minuten</small>}>
-    <div className="ui-table-wrap"><table className="ui-table">
+    <ScrollArea label="Störungen der letzten 30 Tage"><table className="ui-table">
       <thead><tr><th>Studio</th><th>Kamera</th><th>Status</th><th>Seit</th><th>Behoben</th><th>E-Mail</th></tr></thead>
       <tbody>{alerts.map(alert => <tr key={alert.id}>
         <td><b>{alert.gym_name || "Studio"}</b></td><td>{alert.camera_name}</td>
@@ -316,6 +316,6 @@ function AlertList({ alerts }: { alerts: CameraAlert[] }) {
         <td>{formatDateTime(alert.started_at)}</td><td>{alert.resolved_at ? formatDateTime(alert.resolved_at) : "—"}</td>
         <td>{alert.email_sent ? "gesendet" : <span className="cp-muted">nur Portal</span>}</td>
       </tr>)}</tbody>
-    </table></div>
+    </table></ScrollArea>
   </Card>;
 }

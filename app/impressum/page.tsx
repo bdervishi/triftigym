@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { OPERATOR } from "@/lib/legal";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Impressum – Gymora", description: "Anbieterin und Kontakt von Gymora." };
+export const metadata: Metadata = pageMeta({ title: "Impressum", description: "Anbieterin und Kontakt von Gymora.", path: "/impressum", preview: "start", previewAlt: "Ein Abo für viele Studios. Guthaben für jedes gültige Training." });
 
 const Missing = ({ children }: { children: string }) => <mark className="legal-missing">[{children}]</mark>;
 

@@ -3,8 +3,9 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { memberVatPercent } from "@/lib/camera/vat";
 import { BALANCE_VALID_MONTHS, MINIMUM_AGE, OPERATOR, TERMS_DRAFT, TERMS_UPDATED } from "@/lib/legal";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "AGB – Gymora", description: "Allgemeine Geschäftsbedingungen für Mitglieder von Gymora." };
+export const metadata: Metadata = pageMeta({ title: "AGB", description: "Allgemeine Geschäftsbedingungen für Mitglieder von Gymora.", path: "/agb", preview: "start", previewAlt: "Ein Abo für viele Studios. Guthaben für jedes gültige Training." });
 
 /** Member terms. Every rule here is what the app does; keep both in step and raise TERMS_VERSION with each change. */
 export default function TermsPage() {

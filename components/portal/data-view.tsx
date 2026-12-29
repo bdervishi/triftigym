@@ -104,7 +104,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
 
   const cardItem = (row: Row, compact = false) => {
     const state = rowStatus(row);
-    return <article key={String(row.id)} className={`ui-item ${compact ? "is-compact" : ""}`} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
+    return <div key={String(row.id)} className={`ui-item ${compact ? "is-compact" : ""}`} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
       <header>
         {config.card.avatar && <Avatar name={config.card.avatar(row)} size={compact ? 28 : 36} />}
         <div className="ui-item-title"><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>
@@ -112,7 +112,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
       </header>
       {!compact && metaFields.length > 0 && <dl>{metaFields.map(field => <div key={field.key}><dt>{field.label}</dt><dd>{renderField(field, row)}</dd></div>)}</dl>}
       {compact && state && view !== "board" && <Badge tone={state.tone}>{state.label}</Badge>}
-    </article>;
+    </div>;
   };
 
   let body: ReactNode;
@@ -137,28 +137,28 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     const path = config.timeline ?? "created_at";
     const groups = new Map<string, Row[]>();
     for (const row of shown) { const label = dayLabel(readPath(row, path)); groups.set(label, [...(groups.get(label) ?? []), row]); }
-    body = <div className="ui-timeline">{[...groups.entries()].map(([label, items]) => <section key={label}><h3>{label}<span>{items.length}</span></h3><ol>{items.map(row => {
+    body = <div className="ui-timeline">{[...groups.entries()].map(([label, items]) => <section key={label}><h2>{label}<span>{items.length}</span></h2><ol>{items.map(row => {
       const state = rowStatus(row); const when = readPath(row, path);
       // A plain date has no time to show; the day is already the heading.
-      return <li key={String(row.id)} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
+      return <li key={String(row.id)}><div className="ui-timeline-row" tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
         <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? "" : formatTime(when)}</time>
         <i className={`ui-dot tone-${state?.tone ?? "neutral"}`} aria-hidden="true" />
         <div><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>
         {config.card.figure && <em className="ui-item-figure">{config.card.figure(row)}</em>}
         {state && <Badge tone={state.tone}>{state.label}</Badge>}
-      </li>;
+      </div></li>;
     })}</ol></section>)}</div>;
   }
 
   return <section className="ui-dataview">
-    <div className="ui-toolbar">
+    {rows.length > 0 ? <div className="ui-toolbar">
       <label className="ui-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Suchen</span><input type="search" placeholder="Suchen …" value={search} onChange={event => setSearch(event.target.value)} /></label>
       {config.sorts.length > 1 && <label className="ui-select"><span className="sr-only">Sortierung</span><select value={sortIndex} onChange={event => setSortIndex(Number(event.target.value))}>{config.sorts.map((sort, index) => <option key={sort.label} value={index}>{sort.label}</option>)}</select></label>}
       <div className="ui-toolbar-spacer" />
       {toolbarExtra}
       {config.views.length > 1 && <Segmented label="Ansicht" value={view} onChange={chooseView} options={config.views.map(kind => ({ value: kind, label: viewMeta[kind].label, icon: viewMeta[kind].icon }))} />}
-      <button className="ui-btn ui-btn-ghost ui-btn-icon" onClick={exportCsv} disabled={!filtered.length} title="Als CSV exportieren"><Download size={16} /><span>CSV</span></button>
-    </div>
+      <button className="ui-btn ui-btn-ghost ui-btn-icon" onClick={exportCsv} disabled={!filtered.length} aria-label="Als CSV exportieren" title="Als CSV exportieren"><Download size={16} /><span>CSV</span></button>
+    </div> : toolbarExtra && <div className="ui-toolbar">{toolbarExtra}</div>}
     {config.status && statusKeys.length > 1 && <div className="ui-chips" role="group" aria-label="Nach Status filtern">
       <button className={status === "all" ? "is-active" : ""} onClick={() => setStatus("all")}>Alle <span>{rows.length}</span></button>
       {statusKeys.map(key => { const info = statusInfo(config.status!.vocab, key); return <button key={key} className={status === key ? "is-active" : ""} onClick={() => setStatus(status === key ? "all" : key)}><i className={`ui-dot tone-${info.tone}`} aria-hidden="true" />{info.label} <span>{statusCounts.get(key)}</span></button>; })}

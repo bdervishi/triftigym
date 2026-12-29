@@ -4,8 +4,9 @@ import { SiteHeader } from "@/components/site-header";
 import { formatDate } from "@/lib/portal/format";
 import { DELETE_CONFIRMATION } from "@/lib/account";
 import { OPERATOR } from "@/lib/legal";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Konto löschen – Gymora", description: "So löschst du dein Gymora-Konto und diese Daten werden dabei gelöscht." };
+export const metadata: Metadata = pageMeta({ title: "Konto löschen", description: "So löschst du dein Gymora-Konto und diese Daten werden dabei gelöscht.", path: "/konto-loeschen", preview: "start", previewAlt: "Ein Abo für viele Studios. Guthaben für jedes gültige Training." });
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";

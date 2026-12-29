@@ -2,7 +2,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AuthLayout, MemberPass, StudioSteps } from "@/components/auth/auth-layout";
-import { Alert, Field, MailSent, PasswordField, ResendButton } from "@/components/auth/auth-fields";
+import { Alert } from "@/components/auth/alert";
+import { Field, MailSent, PasswordField, ResendButton } from "@/components/auth/auth-fields";
 import { authLink, type AuthPurpose } from "@/lib/auth-context";
 import { errorText } from "@/lib/error-text";
 import { MINIMUM_AGE } from "@/lib/legal";

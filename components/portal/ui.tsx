@@ -69,7 +69,12 @@ export function Avatar({ name, size = 32 }: { name: unknown; size?: number }) {
 }
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="ui-empty">{icon && <span className="ui-empty-icon">{icon}</span>}<h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
+  return <div className="ui-empty">{icon && <span className="ui-empty-icon">{icon}</span>}<b className="ui-empty-title">{title}</b>{children && <p>{children}</p>}{action}</div>;
+}
+
+/** Wide content that scrolls sideways on phones. Reachable by keyboard, so its hidden part can be read without a mouse. */
+export function ScrollArea({ label, className = "ui-table-wrap", children }: { label: string; className?: string; children: ReactNode }) {
+  return <div className={className} role="region" aria-label={label} tabIndex={0}>{children}</div>;
 }
 
 export function Skeleton({ rows = 5 }: { rows?: number }) {
@@ -77,7 +82,7 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon?: ReactNode }[]; onChange: (value: T) => void; label: string }) {
-  return <div className="ui-segmented" role="radiogroup" aria-label={label}>{options.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={value === option.value ? "is-active" : ""} onClick={() => onChange(option.value)} title={option.label}>{option.icon}<span>{option.label}</span></button>)}</div>;
+  return <div className="ui-segmented" role="radiogroup" aria-label={label}>{options.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={value === option.value ? "is-active" : ""} onClick={() => onChange(option.value)} aria-label={option.label} title={option.label}>{option.icon}<span>{option.label}</span></button>)}</div>;
 }
 
 /** Side panel for details and forms. Closes with Escape or the backdrop; focus moves into the panel. */
@@ -110,7 +115,7 @@ export function DefinitionList({ items }: { items: { label: string; value: React
   return <dl className="ui-dl">{items.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>;
 }
 
-export function Progress({ value, max, tone = "accent" }: { value: number; max: number; tone?: Tone }) {
+export function Progress({ value, max, label, tone = "accent" }: { value: number; max: number; /** What is being measured, for screen readers. */ label: string; tone?: Tone }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  return <span className={`ui-progress tone-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ width: `${percent}%` }} /></span>;
+  return <span className={`ui-progress tone-${tone}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ width: `${percent}%` }} /></span>;
 }

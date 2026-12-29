@@ -4,8 +4,9 @@ import { SiteHeader } from "@/components/site-header";
 import { StudioGuide } from "@/components/studio-guide";
 import { OPERATOR } from "@/lib/legal";
 import "./guide.css";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Anleitung für Partner-Studios", description: "Gymora im Studio einrichten: von der Bewerbung bis zum ersten Check-in, Schritt für Schritt zum Abhaken und Ausprobieren." };
+export const metadata: Metadata = pageMeta({ title: "Anleitung für Partner-Studios", description: "Gymora im Studio einrichten: von der Bewerbung bis zum ersten Check-in, Schritt für Schritt zum Abhaken und Ausprobieren.", path: "/partners/anleitung", preview: "partner", previewAlt: "Dein Studio im Gymora-Netz. Empfang eines erfundenen Beispielstudios." });
 
 /** Public, no login needed: studios open it on the reception tablet as well as at home. */
 export default async function StudioGuidePage() {

@@ -3,14 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FreeMachines } from "@/components/marketing/free-machines";
-import { StudioWall } from "@/components/partner-onboarding";
+import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { salesOpenPublic } from "@/lib/sales";
 import "../home.css";
 import "./onboarding/onboarding.css";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Partner werden", description: "Mach dein Studio zum Teil des Gymora-Netzes: Check-in mit dem Handy, Besuche und Abrechnung im Studio-Portal. Jetzt unverbindlich anfragen." };
+export const metadata: Metadata = pageMeta({ title: "Partner werden", description: "Mach dein Studio zum Teil des Gymora-Netzes: Check-in mit dem Handy, Besuche und Abrechnung im Studio-Portal. Jetzt unverbindlich anfragen.", path: "/partners", preview: "partner", previewAlt: "Dein Studio im Gymora-Netz. Empfang eines erfundenen Beispielstudios.", shareTitle: "Dein Studio im Gymora-Netz" });
 export const revalidate = 300;
 const Arrow = () => <ArrowRight size={18} aria-hidden="true" />;
 
@@ -23,7 +24,7 @@ export default async function PartnersPage() {
     ["Wann geht es los?", open ? "Sobald dein Studio freigegeben und eingerichtet ist, erscheint es im Verzeichnis." : "Wir bauen das Netz in Zürich gerade auf, noch ist kein Studio dabei. Die Abos werden buchbar, sobald das erste Studio bereit ist."],
   ];
   return <div className="marketing-site hm-site"><SiteHeader action={{ label: "Mitmachen", href: "/partners/onboarding" }} /><main>
-    <section className="hm-pitch"><Image src="/szenen/flaeche.webp" alt="" fill sizes="(max-width: 960px) 220vw, 100vw" priority /><div>
+    <section className="hm-pitch"><Image src="/szenen/flaeche.webp" alt="" fill sizes="100vw" priority /><div>
       <h1>Ein Abo, viele Studios. Deines auch?</h1>
       <p>Gymora ist ein Fitness-Abo für mehrere Studios. Mitglieder checken bei dir mit dem Handy ein, du siehst jeden Besuch in deinem Studio-Portal.{!open && <> Wir starten in Zürich und suchen <b>die ersten Studios</b>.</>}</p>
       <div className="hm-actions"><Link className="hm-button" href="/partners/onboarding">Studio anmelden <Arrow /></Link><Link className="hm-link" href="/partners/anleitung">So läuft die Einrichtung</Link></div>

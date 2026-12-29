@@ -6,8 +6,9 @@ import { SiteHeader } from "@/components/site-header";
 import { WaitlistForm } from "@/components/waitlist";
 import { waitlistSource } from "@/lib/schemas/waitlist";
 import "./waitlist.css";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Warteliste Zürich", description: "Gymora startet in Zürich: ein Fitness-Abo für mehrere Studios, mit Guthaben für jedes gültige Training. Trag dich ein und nenne dein Wunschstudio." };
+export const metadata: Metadata = pageMeta({ title: "Warteliste Zürich", description: "Gymora startet in Zürich: ein Fitness-Abo für mehrere Studios, mit Guthaben für jedes gültige Training. Trag dich ein und nenne dein Wunschstudio.", path: "/warteliste", preview: "warteliste", previewAlt: "Wo willst du trainieren? Trainingsfläche eines erfundenen Beispielstudios.", shareTitle: "Wo willst du in Zürich trainieren?" });
 
 export default async function WaitlistPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const source = waitlistSource((await searchParams).von);
@@ -23,7 +24,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
       <li><b>Du hörst vom Start</b><span>Höchstens eine E-Mail pro Monat. Abmelden kannst du dich in jeder davon.</span></li>
     </ol></section>
     <section className="wz-look">
-      <Image src="/szenen/flaeche.webp" alt="Trainingsfläche des Beispielstudios mit Hanteln, Racks und Kunstrasenbahn" width={2000} height={940} sizes="(max-width: 560px) 250vw, (max-width: 1240px) 100vw, 1180px" />
+      <Image src="/szenen/flaeche.webp" alt="Trainingsfläche des Beispielstudios mit Hanteln, Racks und Kunstrasenbahn" width={2000} height={940} sizes="(max-width: 1240px) 100vw, 1180px" />
       <div><h2>Schau dich im Beispielstudio um</h2><p>Ein Rundgang durch sechs Räume. Das Studio ist erfunden und am Computer erzeugt.</p>
         <Link className="wz-submit" href="/rundgang/beispiel">Rundgang starten <ArrowRight size={18} aria-hidden="true" /></Link></div>
     </section>

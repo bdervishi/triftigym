@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { Alert } from "@/components/auth/auth-fields";
+import { Alert } from "@/components/auth/alert";
 import { PartnerOnboarding, PartnerStatus, PartnerWelcome, type PartnerApplication } from "@/components/partner-onboarding";
 import { SiteHeader } from "@/components/site-header";
 import "@/components/auth/auth.css";
 import "./onboarding.css";
+import { pageMeta } from "@/lib/site-meta";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Studio anmelden", description: "Bring dein Studio zu Gymora: Konto erstellen, Standort einreichen und nach der Freigabe das Studio-Portal nutzen." };
+export const metadata: Metadata = pageMeta({ title: "Studio anmelden", description: "Bring dein Studio zu Gymora: Konto erstellen, Standort einreichen und nach der Freigabe das Studio-Portal nutzen.", path: "/partners/onboarding", preview: "partner", previewAlt: "Dein Studio im Gymora-Netz. Empfang eines erfundenen Beispielstudios." });
 
 export default async function Page() {
   const db = await createServerSupabaseClient();

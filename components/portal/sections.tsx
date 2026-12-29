@@ -322,7 +322,7 @@ const admin: Record<string, SectionConfig> = {
       { label: "Fehlgeschlagene Zahlungen", value: formatNumber(rows.filter(row => row.type === "invoice.payment_failed").length), tone: "alert" },
       { label: "Kündigungen", value: formatNumber(rows.filter(row => row.type === "customer.subscription.deleted").length), tone: "neutral" },
     ],
-    empty: "Noch keine Zahlungsereignisse. Sie erscheinen, sobald der Stripe-Webhook eingerichtet ist.",
+    empty: "Noch keine Zahlungsereignisse. Sie erscheinen, sobald ein Abo bezahlt wird.",
   },
   payouts: { title: "Gym-Auszahlungen", description: "Monatliche Abrechnungen aller Partner-Gyms.", fields: payoutFields, status: { path: "status", vocab: "payout" }, card: payoutCard, views: ["table", "board", "cards"], sorts: [{ label: "Neueste zuerst", key: "period_start", dir: "desc" }, { label: "Höchste Auszahlung", key: "amount", dir: "desc" }], kpis: payoutKpis, empty: "Noch keine Abrechnungen. Sie entstehen beim Abschliessen eines Monats." },
   fraud: {

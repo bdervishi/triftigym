@@ -53,7 +53,7 @@
 .au-pass { width: 100%; max-width: 440px; margin: 0; }
 .au-pass-card { padding: 28px; border-radius: 26px; background: var(--lime); color: var(--ink); transform: rotate(-3deg); animation: au-in .7s cubic-bezier(.2, .8, .2, 1) both; }
 .au-pass-top, .au-pass-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 620; }
-.au-pass-name { display: block; margin: 34px 0 26px; font-family: var(--ui-display); font-size: clamp(32px, 3.4vw, 46px); font-weight: 740; line-height: 1.02; letter-spacing: -.04em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; opacity: .42; transition: opacity .2s; padding-bottom: .08em; }
+.au-pass-name { display: block; margin: 34px 0 26px; font-family: var(--ui-display); font-size: clamp(32px, 3.4vw, 46px); font-weight: 740; line-height: 1.02; letter-spacing: -.04em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; opacity: .62; transition: opacity .2s; padding-bottom: .08em; }
 .au-pass-name.is-set { opacity: 1; }
 .au-pass-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin-bottom: 22px; }
 .au-pass-month i { aspect-ratio: 1.45; border-radius: 9px; background: rgba(20, 27, 23, .11); }

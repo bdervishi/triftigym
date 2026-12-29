@@ -7,8 +7,9 @@ import { SiteHeader } from "@/components/site-header";
 import { OPERATOR } from "@/lib/legal";
 import "../home.css";
 import "./live.css";
+import { pageMeta } from "@/lib/site-meta";
 
-export const metadata: Metadata = { title: "Live Floor", description: "Live Floor zeigt im Studio, welche Geräte frei, belegt oder bald frei sind. Die Bilder bleiben im Studio, Gesichter werden nicht erkannt. Im Pilotbetrieb." };
+export const metadata: Metadata = pageMeta({ title: "Live Floor", description: "Live Floor zeigt im Studio, welche Geräte frei, belegt oder bald frei sind. Die Bilder bleiben im Studio, Gesichter werden nicht erkannt. Im Pilotbetrieb.", path: "/coach", preview: "live-floor", previewAlt: "Welches Gerät ist frei? Laufbänder mit den Hinweisen Frei, Belegt und Bald frei.", shareTitle: "Live Floor: Welches Gerät ist frei?" });
 const Arrow = () => <ArrowRight size={18} aria-hidden="true" />;
 
 const QUESTIONS = [
