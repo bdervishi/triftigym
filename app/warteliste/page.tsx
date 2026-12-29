@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { WaitlistForm } from "@/components/waitlist";
 import { waitlistSource } from "@/lib/schemas/waitlist";
@@ -10,12 +11,22 @@ export const metadata: Metadata = { title: "Warteliste Zürich", description: "G
 
 export default async function WaitlistPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const source = waitlistSource((await searchParams).von);
-  return <div className="marketing-site"><SiteHeader /><main className="wl"><div className="wl-split">
-    <div><p className="sport-kicker">START IN ZÜRICH</p><h1>Sag uns, wo du trainieren willst</h1>
-      <p>Gymora wird ein Fitness-Abo für mehrere Studios. Für jedes gültige Training bekommst du Guthaben auf deine nächste Rechnung.</p>
-      <p><b>Noch ist kein Studio dabei.</b> Wir sprechen zuerst dort vor, wo sich die meisten von euch ein Studio wünschen.</p>
-      <ul className="wl-facts"><li><Check size={20} aria-hidden="true" /><span>Kostenlos und unverbindlich, ohne Konto</span></li><li><Check size={20} aria-hidden="true" /><span>Höchstens eine E-Mail pro Monat</span></li><li><Check size={20} aria-hidden="true" /><span>Jederzeit wieder abgemeldet, über den Link in jeder E-Mail</span></li></ul>
-      <div className="wl-actions"><Link className="text-action" href={`/rechner?von=${source}`}>Was kostet dich ein Training heute?</Link></div></div>
-    <WaitlistForm source={source} />
-  </div></main></div>;
+  return <div className="marketing-site wz-site"><SiteHeader /><main>
+    <WaitlistForm source={source}>
+      <h1>Sag uns, wo du trainieren willst</h1>
+      <p>Gymora wird ein Fitness-Abo für mehrere Studios in Zürich. Für jedes gültige Training bekommst du Guthaben auf deine nächste Rechnung.</p>
+      <p><b>Noch ist kein Studio dabei.</b> Deine Stimme entscheidet mit, wo wir zuerst anfragen.</p>
+    </WaitlistForm>
+    <section className="wz-how"><h2>So geht es weiter</h2><ol>
+      <li><b>Du bestätigst deine E-Mail</b><span>Ein Klick auf den Link in der Nachricht, dann zählt dein Eintrag.</span></li>
+      <li><b>Wir fragen bei Studios an</b><span>Zuerst dort, wo sich die meisten von euch eines wünschen.</span></li>
+      <li><b>Du hörst vom Start</b><span>Höchstens eine E-Mail pro Monat. Abmelden kannst du dich in jeder davon.</span></li>
+    </ol></section>
+    <section className="wz-look">
+      <Image src="/szenen/flaeche.webp" alt="Trainingsfläche des Beispielstudios mit Hanteln, Racks und Kunstrasenbahn" width={2000} height={940} sizes="(max-width: 560px) 250vw, (max-width: 1240px) 100vw, 1180px" />
+      <div><h2>Schau dich im Beispielstudio um</h2><p>Ein Rundgang durch sechs Räume. Das Studio ist erfunden und am Computer erzeugt.</p>
+        <Link className="wz-submit" href="/rundgang/beispiel">Rundgang starten <ArrowRight size={18} aria-hidden="true" /></Link></div>
+    </section>
+    <section className="wz-cost"><p>Was kostet dich ein Training heute?</p><Link href={`/rechner?von=${source}`}>Ausrechnen <ArrowRight size={18} aria-hidden="true" /></Link></section>
+  </main><footer className="wz-foot"><Link href="/agb">AGB</Link><Link href="/privacy">Datenschutz</Link><Link href="/impressum">Impressum</Link></footer></div>;
 }

@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Copy, MailCheck, Share2 } from "lucide-react";
 import { errorText } from "@/lib/error-text";
 import { EXAMPLE_PLAN, MAX_VISITS, trainingCost } from "@/lib/domain/training-cost";
 import { formatMoney } from "@/lib/format";
+import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE } from "@/lib/domain/zurich";
 import { WAITLIST_CONSENT } from "@/lib/schemas/waitlist";
 
 async function post(path: string, body: unknown) {
@@ -25,37 +26,53 @@ export function ShareLink({ path, text }: { path: string; text: string }) {
   return <button type="button" className="button button-outline" onClick={() => void share()}>{copied ? <><Copy size={16} /> Link kopiert</> : <><Share2 size={16} /> Link weitergeben</>}<span role="status" className="wl-hidden">{copied ? "Link kopiert" : ""}</span></button>;
 }
 
-/** Sign-up for the waiting list. Counts only after the link in the mail was opened. */
-export function WaitlistForm({ source }: { source: string }) {
+/** Sign-up for the waiting list, with the city as a map to pick from. Counts only after the link in the mail was opened. */
+export function WaitlistForm({ source, children }: { source: string; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [code, setCode] = useState("");
   const done = useRef<HTMLDivElement>(null);
+  const quarter = ZURICH.find(item => item.code === code);
+  const outside = !quarter && /^[1-9]\d{3}$/.test(code);
   useEffect(() => { if (sentTo) { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "nearest" }); } }, [sentTo]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     try {
-      await post("/api/waitlist", { email, postalCode: form.get("postalCode"), wish: form.get("wish"), source, consent: form.get("consent") === "on", website: form.get("website") });
+      await post("/api/waitlist", { email, postalCode: code, wish: form.get("wish"), source, consent: form.get("consent") === "on", website: form.get("website") });
       setSentTo(email);
     } catch (failure) { setError(errorText(failure, "Das hat nicht geklappt. Bitte versuche es noch einmal.")); }
     finally { setBusy(false); }
   }
-  if (sentTo) return <div className="partner-form wl-done" ref={done} tabIndex={-1} role="status">
-    <h2>Schau in dein Postfach</h2>
-    <p>Wir haben eine E-Mail an <b>{sentTo}</b> geschickt. Bestätige deinen Platz über den Link darin, erst dann zählt dein Eintrag.</p>
-    <p className="fine-print">Nichts angekommen? Schau im Spam-Ordner nach. Stehst du schon auf der Liste, kommt keine neue E-Mail.</p>
-    <button type="button" className="text-action" onClick={() => setSentTo("")}>Andere Adresse verwenden</button>
-  </div>;
-  return <form className="partner-form" onSubmit={submit}>
-    <label>E-Mail-Adresse<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-    <label>Postleitzahl<input name="postalCode" required inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} title="Vier Ziffern, zum Beispiel 8004" autoComplete="postal-code" /></label>
-    <label><span>Wunschstudio <small>(freiwillig)</small></span><input name="wish" maxLength={120} placeholder="Name des Studios und Quartier" /></label>
-    <label className="wl-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
-    <label className="consent"><input type="checkbox" name="consent" required /><span>{WAITLIST_CONSENT} Mehr dazu im <Link href="/privacy">Datenschutzhinweis</Link>.</span></label>
-    {error && <p role="alert" className="wl-error">{error}</p>}
-    <button className="button button-lime" disabled={busy}>{busy ? "Wird eingetragen …" : "Auf die Warteliste"}</button>
+  return <form className="wz-hero" onSubmit={submit}>
+    <div className="wz-intro">{children}</div>
+    <fieldset className="wz-map" disabled={Boolean(sentTo)}>
+      <legend>Tippe auf dein Quartier</legend>
+      <div className="wz-tiles" style={{ gridTemplateColumns: `repeat(${ZURICH_COLUMNS}, minmax(0, 1fr))` }}>
+        {ZURICH.map(item => <label key={item.code} style={{ gridRow: item.row, gridColumn: item.column, animationDelay: `${(Math.abs(item.row - 5) + Math.abs(item.column - 4)) * 45}ms` }}>
+          <input type="radio" name="quarter" value={item.code} checked={code === item.code} onChange={() => setCode(item.code)} aria-label={`${item.code} ${item.name}`} /><b>{item.code}</b><span>{item.name.replace("mend", "men\u00add")}</span></label>)}
+        <i aria-hidden="true" className="wz-lake" style={{ gridColumn: ZURICH_LAKE.column, gridRow: `${ZURICH_LAKE.row} / span ${ZURICH_LAKE.rows}` }}>See</i>
+      </div>
+      <p className="wz-picked" role="status">{quarter ? <><b>{quarter.code}</b> {quarter.name}</> : outside ? <><b>{code}</b> liegt ausserhalb der Stadt. Trag dich trotzdem ein.</> : "Vereinfachte Karte. Ausserhalb der Stadt gibst du einfach deine Postleitzahl ein."}</p>
+    </fieldset>
+    {sentTo ? <div className="wz-done" ref={done} tabIndex={-1} role="status">
+      <span aria-hidden="true"><MailCheck size={26} /></span>
+      <h2>Schau in dein Postfach</h2>
+      <p>Wir haben eine E-Mail an <b>{sentTo}</b> geschickt. Bestätige deinen Platz über den Link darin, erst dann zählt dein Eintrag.</p>
+      <p className="wz-small">Nichts angekommen? Schau im Spam-Ordner nach. Stehst du schon auf der Liste, kommt keine neue E-Mail.</p>
+      <button type="button" className="wz-link" onClick={() => setSentTo("")}>Andere Adresse verwenden</button>
+    </div> : <div className="wz-fields">
+      <label className="wz-code">Postleitzahl<input name="postalCode" required inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} title="Vier Ziffern, zum Beispiel 8004" autoComplete="postal-code" placeholder="8004" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} /></label>
+      <label><span>Wunschstudio{quarter && <em> in {quarter.name}</em>} <small>(freiwillig)</small></span><input name="wish" maxLength={120} placeholder="Name des Studios" /></label>
+      <label className="wz-wide">E-Mail-Adresse<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+      <label className="wl-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
+      <label className="wz-consent wz-wide"><input type="checkbox" name="consent" required /><span>{WAITLIST_CONSENT} Mehr dazu im <Link href="/privacy">Datenschutzhinweis</Link>.</span></label>
+      {error && <p role="alert" className="wz-error wz-wide">{error}</p>}
+      <button className="wz-submit wz-wide" disabled={busy}>{busy ? "Wird eingetragen …" : "Auf die Warteliste"}</button>
+      <p className="wz-small wz-wide">Kostenlos, unverbindlich und ohne Konto.</p>
+    </div>}
   </form>;
 }
 
