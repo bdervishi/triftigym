@@ -7,7 +7,7 @@ import { GYM_PHOTO_BUCKET, type GymPage } from "@/lib/domain/gym-page";
 // everyone signed in, and studios in review only to their own team.
 const noStore = { "Cache-Control": "private, no-store" };
 const answer = (body: object, status = 200) => NextResponse.json(body, { status, headers: noStore });
-const COLUMNS = "id,name,description,address,postal_code,city,gym_locations(opening_hours,created_at)";
+const COLUMNS = "id,name,slug,description,address,postal_code,city,gym_locations(opening_hours,created_at)";
 type Row = Record<string, unknown> & { gym_locations?: { opening_hours: GymPage["openingHours"] | null; created_at: string }[] };
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -26,10 +26,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (result.error) throw new Error(result.error.code);
     const gym = result.data as unknown as Row | null;
     if (!gym) return answer({ error: "Studio nicht gefunden." }, 404);
-    const [photoRows, counts] = ready ? await Promise.all([
+    const [photoRows, counts, tour] = ready ? await Promise.all([
       supabase.from("gym_photos").select("id,path,is_cover").eq("gym_id", id.data).order("is_cover", { ascending: false }).order("created_at"),
       supabase.rpc("gym_device_counts", { p_gym_id: id.data }),
-    ]) : [{ data: [] }, { data: [] }];
+      // Before migration 0044 this is an error without data: no tour.
+      supabase.from("gym_tours").select("gym_id").eq("gym_id", id.data).eq("published", true).maybeSingle(),
+    ]) : [{ data: [] }, { data: [] }, { data: null }];
     const photos = (photoRows.data ?? []) as { id: string; path: string; is_cover: boolean }[];
     let urls = new Map<string, string>();
     if (photos.length) {
@@ -42,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const page: GymPage = {
       id: id.data, name: text("name"), description: text("description"), address: text("address"), postalCode: text("postal_code"), city: text("city"), phone: text("phone"), website: text("website"),
       openingHours: main?.opening_hours ?? {}, amenities: Array.isArray(gym.amenities) ? gym.amenities as string[] : [],
-      photos: photos.map(photo => ({ id: photo.id, url: urls.get(photo.path) ?? null, cover: photo.is_cover })), devices: Array.isArray(counts.data) ? counts.data : [],
+      photos: photos.map(photo => ({ id: photo.id, url: urls.get(photo.path) ?? null, cover: photo.is_cover })), devices: Array.isArray(counts.data) ? counts.data : [], tour: tour.data ? `/rundgang/${text("slug")}` : null,
     };
     return answer({ gym: page, ready });
   } catch (error) {
