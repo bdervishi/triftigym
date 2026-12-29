@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
-import { WAITLIST_CONSENT_VERSION, joinWaitlistSchema } from "@/lib/schemas/waitlist";
+import { WAITLIST_CONSENT_VERSION } from "@/lib/domain/waitlist-consent";
+import { joinWaitlistSchema } from "@/lib/schemas/waitlist";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { sendOpenWaitlistMails } from "@/lib/waitlist-mails";
 

@@ -15,7 +15,8 @@ import { POST as visit } from "@/app/api/waitlist/visit/route";
 import { POST as news } from "@/app/api/admin/waitlist/news/route";
 import { trainingCost } from "@/lib/domain/training-cost";
 import { channelName, waitlistChannels, waitlistFigures } from "@/lib/domain/waitlist";
-import { waitlistSource } from "@/lib/schemas/waitlist";
+import { mailSuggestion } from "@/lib/domain/mail-hint";
+import { calculatorSource, waitlistSource, withOrigin } from "@/lib/domain/origin";
 import { sendOpenWaitlistMails, waitlistMailText } from "@/lib/waitlist-mails";
 
 const token = "a0bce1a3-8080-4d6a-a6d0-f45ff642a780";
@@ -191,5 +192,30 @@ describe("Cost calculator", () => {
   });
   it("keeps only simple origins", () => {
     expect([waitlistSource("Reddit"), waitlistSource("<b>"), waitlistSource(undefined), waitlistSource(["a", "b"])]).toEqual(["reddit", "direkt", "direkt", "direkt"]);
+  });
+});
+
+describe("On the way to the entry", () => {
+  it("keeps the channel while somebody looks around", () => {
+    expect(withOrigin("/warteliste", "WhatsApp")).toBe("/warteliste?von=whatsapp");
+    expect(withOrigin("/#usp", "flyer")).toBe("/?von=flyer#usp");
+    expect(withOrigin("/warteliste?von=rundgang", "flyer")).toBe("/warteliste?von=flyer");
+  });
+  it("leaves other links and unusable origins alone", () => {
+    expect(withOrigin("/warteliste?von=rundgang", null)).toBe("/warteliste?von=rundgang");
+    expect(withOrigin("/warteliste", "<script>")).toBe("/warteliste");
+    for (const href of ["/partners", "/admin", "/registrieren", "/rundgang/anderes-studio"]) expect(withOrigin(href, "flyer")).toBe(href);
+  });
+  it("marks the calculator once and keeps the channel", () => {
+    expect(["direkt", "rechner", "flyer", "flyer-rechner"].map(calculatorSource)).toEqual(["rechner", "rechner", "flyer-rechner", "flyer-rechner"]);
+  });
+  it("asks about a likely typing mistake in the address", () => {
+    for (const typo of ["gmial.com", "gmail.con", "gmail.ch", "gmai.com", "gmaill.com"]) expect(mailSuggestion(`Kim@${typo}`)).toBe("kim@gmail.com");
+    expect(mailSuggestion("kim@bluwin.ch")).toBe("kim@bluewin.ch");
+    expect(mailSuggestion("kim@hotmial.com")).toBe("kim@hotmail.com");
+  });
+  it("stays quiet with real addresses", () => {
+    for (const domain of ["gmail.com", "mail.com", "ymail.com", "gmx.de", "gmx.at", "yahoo.de", "outlook.ch", "proton.me", "me.com", "studio-nord.ch", "uzh.ch"]) expect(mailSuggestion(`kim@${domain}`)).toBeNull();
+    for (const text of ["", "kim", "kim@", "kim@gmail"]) expect(mailSuggestion(text)).toBeNull();
   });
 });

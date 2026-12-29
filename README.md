@@ -79,7 +79,7 @@ Bewirbt sich ein Studio, gehen zwei E-Mails raus: ein Hinweis an `OPERATOR.email
 
 `/warteliste` sammelt Interessierte für den Start in Zürich (Migration `0042_waitlist.sql`), `/rechner` zeigt, was ein Training mit dem heutigen Abo kostet. Ein Eintrag zählt erst nach dem Bestätigen über den Link in der E-Mail (`lib/waitlist-mails.ts`, gleiche Einstellungen wie die Mails an Mitglieder). Unbestätigte Einträge löscht der Zeitgeber nach 14 Tagen, Abmelden löscht sofort. Pro Tag gehen höchstens 150 Mails der Warteliste raus, damit genug für Mitglieder und Studios bleibt.
 
-Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Benutzte Rechner und Aufrufe der Warteliste werden nur anonym pro Tag und Link gezählt (Aufrufe ab Migration `0045_waitlist_channels.sql`).
+Die Herkunft steht im Link, zum Beispiel `/warteliste?von=reddit` oder `/rechner?von=reddit`; wer über den Rechner kommt, erhält die Endung `-rechner`. Wer sich zuerst auf der Startseite oder im Beispiel-Rundgang umschaut, behält die Herkunft im Link (`components/origin-link.tsx`), auf dem Gerät wird nichts gespeichert. Benutzte Rechner und Aufrufe der Warteliste werden nur anonym pro Tag und Link gezählt (Aufrufe ab Migration `0045_waitlist_channels.sql`).
 
 **Admin → Warteliste** zeigt Einträge, Wunschstudios und was jeder Kanal bringt, erstellt Links und QR-Codes pro Kanal, löscht einzelne Einträge und schaltet den **Abo-Verkauf**. Nach der Migration ist er pausiert: Niemand kann ein neues Abo buchen, und die Startseite führt zur Warteliste. Laufende Abos sind nicht betroffen. Zum Start «Verkauf öffnen» drücken.
 

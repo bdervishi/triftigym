@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, Copy, MailCheck, Share2 } from "lucide-react";
+import { mailSuggestion } from "@/lib/domain/mail-hint";
 import { errorText } from "@/lib/error-text";
 import { EXAMPLE_PLAN, MAX_VISITS, trainingCost } from "@/lib/domain/training-cost";
 import { formatMoney } from "@/lib/format";
 import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE } from "@/lib/domain/zurich";
-import { WAITLIST_CONSENT } from "@/lib/schemas/waitlist";
+import { WAITLIST_CONSENT } from "@/lib/domain/waitlist-consent";
 
 async function post(path: string, body: unknown) {
   const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -26,11 +27,43 @@ export function ShareLink({ path, text }: { path: string; text: string }) {
   return <button type="button" className="button button-outline" onClick={() => void share()}>{copied ? <><Copy size={16} /> Link kopiert</> : <><Share2 size={16} /> Link weitergeben</>}<span role="status" className="wl-hidden">{copied ? "Link kopiert" : ""}</span></button>;
 }
 
+/** Seconds until the confirmation can be asked for again; the database sends one every two minutes, three a day. */
+const RESEND_AFTER = 125;
+type Entry = { email: string; postalCode: string; wish: string; source: string; consent: boolean; website: string };
+
+function ResendMail({ entry }: { entry: Entry }) {
+  const [left, setLeft] = useState(RESEND_AFTER);
+  const [times, setTimes] = useState(0);
+  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  const [error, setError] = useState("");
+  const waiting = left > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const until = Date.now() + RESEND_AFTER * 1000;
+    const timer = window.setInterval(() => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+  async function resend() {
+    setState("busy"); setError("");
+    try { await post("/api/waitlist", entry); setTimes(count => count + 1); setState("sent"); setLeft(RESEND_AFTER); }
+    catch (failure) { setError(errorText(failure, "Das hat nicht geklappt. Bitte versuche es noch einmal.")); setState("idle"); }
+  }
+  return <>
+    {state === "sent" && <p role="status"><b>Ist dein Platz noch nicht bestätigt, kommt die E-Mail gleich noch einmal.</b></p>}
+    {error && <p role="alert" className="wz-error">{error}</p>}
+    {times < 2 ? <button type="button" className="wz-link" disabled={waiting || state === "busy"} onClick={() => void resend()}>{state === "busy" ? "Wird gesendet …" : waiting ? `E-Mail nochmals senden (in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")})` : "E-Mail nochmals senden"}</button>
+      : <p className="wz-small">Mehr E-Mails schicken wir heute nicht an diese Adresse. Prüfe, ob sie richtig geschrieben ist.</p>}
+  </>;
+}
+
 /** Sign-up for the waiting list, with the city as a map to pick from. Counts only after the link in the mail was opened. */
 export function WaitlistForm({ source, children }: { source: string; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sentTo, setSentTo] = useState("");
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const [sent, setSent] = useState(false);
+  const [email, setEmail] = useState("");
+  const [hint, setHint] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const done = useRef<HTMLDivElement>(null);
   const quarter = ZURICH.find(item => item.code === code);
@@ -41,20 +74,20 @@ export function WaitlistForm({ source, children }: { source: string; children: R
     void fetch("/api/waitlist/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source }), keepalive: true }).catch(() => undefined);
   }, [source]);
   const outside = !quarter && /^[1-9]\d{3}$/.test(code);
-  useEffect(() => { if (sentTo) { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "nearest" }); } }, [sentTo]);
+  useEffect(() => { if (sent) { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "nearest" }); } }, [sent]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "");
+    const next: Entry = { email, postalCode: code, wish: String(form.get("wish") ?? ""), source, consent: form.get("consent") === "on", website: String(form.get("website") ?? "") };
     try {
-      await post("/api/waitlist", { email, postalCode: code, wish: form.get("wish"), source, consent: form.get("consent") === "on", website: form.get("website") });
-      setSentTo(email);
+      await post("/api/waitlist", next);
+      setEntry(next); setSent(true);
     } catch (failure) { setError(errorText(failure, "Das hat nicht geklappt. Bitte versuche es noch einmal.")); }
     finally { setBusy(false); }
   }
   return <form className="wz-hero" onSubmit={submit}>
     <div className="wz-intro">{children}</div>
-    <fieldset className="wz-map" disabled={Boolean(sentTo)}>
+    <fieldset className="wz-map" disabled={sent}>
       <legend>Tippe auf dein Quartier</legend>
       <div className="wz-tiles" style={{ gridTemplateColumns: `repeat(${ZURICH_COLUMNS}, minmax(0, 1fr))` }}>
         {ZURICH.map(item => <label key={item.code} style={{ gridRow: item.row, gridColumn: item.column, animationDelay: `${(Math.abs(item.row - 5) + Math.abs(item.column - 4)) * 45}ms` }}>
@@ -63,18 +96,19 @@ export function WaitlistForm({ source, children }: { source: string; children: R
       </div>
       <p className="wz-picked" role="status">{quarter ? <><b>{quarter.code}</b> {quarter.name}</> : outside ? <><b>{code}</b> liegt ausserhalb der Stadt. Trag dich trotzdem ein.</> : "Vereinfachte Karte. Ausserhalb der Stadt gibst du einfach deine Postleitzahl ein."}</p>
     </fieldset>
-    {sentTo ? <div className="wz-done" ref={done} tabIndex={-1} role="status">
+    {sent && entry ? <div className="wz-done" ref={done} tabIndex={-1} role="status">
       <span aria-hidden="true"><MailCheck size={26} /></span>
       <h2>Schau in dein Postfach</h2>
-      <p>Wir haben eine E-Mail an <b>{sentTo}</b> geschickt. Bestätige deinen Platz über den Link darin, erst dann zählt dein Eintrag.</p>
+      <p>Wir haben eine E-Mail an <b>{entry.email}</b> geschickt. Bestätige deinen Platz über den Link darin, erst dann zählt dein Eintrag.</p>
       <p className="wz-small">Nichts angekommen? Schau im Spam-Ordner nach. Stehst du schon auf der Liste, kommt keine neue E-Mail.</p>
-      <button type="button" className="wz-link" onClick={() => setSentTo("")}>Andere Adresse verwenden</button>
+      <div className="wz-again"><ResendMail entry={entry} /><button type="button" className="wz-link" onClick={() => setSent(false)}>Adresse ändern</button></div>
     </div> : <div className="wz-fields">
       <label className="wz-code">Postleitzahl<input name="postalCode" required inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} title="Vier Ziffern, zum Beispiel 8004" autoComplete="postal-code" placeholder="8004" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} /></label>
-      <label><span>Wunschstudio{quarter && <em> in {quarter.name}</em>} <small>(freiwillig)</small></span><input name="wish" maxLength={120} placeholder="Name des Studios" /></label>
-      <label className="wz-wide">E-Mail-Adresse<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+      <label><span>Wunschstudio{quarter && <em> in {quarter.name}</em>} <small>(freiwillig)</small></span><input name="wish" defaultValue={entry?.wish} maxLength={120} placeholder="Name des Studios" /></label>
+      <label className="wz-wide">E-Mail-Adresse<input name="email" type="email" required maxLength={254} autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setHint(null); }} onBlur={() => setHint(mailSuggestion(email))} /></label>
+      <p className="wz-hint wz-wide" role="status">{hint && <>Meintest du <button type="button" onClick={() => { setEmail(hint); setHint(null); }}>{hint.slice(hint.lastIndexOf("@"))}</button>?</>}</p>
       <label className="wl-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
-      <label className="wz-consent wz-wide"><input type="checkbox" name="consent" required /><span>{WAITLIST_CONSENT} Mehr dazu im <Link href="/privacy">Datenschutzhinweis</Link>.</span></label>
+      <label className="wz-consent wz-wide"><input type="checkbox" name="consent" required defaultChecked={entry?.consent} /><span>{WAITLIST_CONSENT} Mehr dazu im <Link href="/privacy">Datenschutzhinweis</Link>.</span></label>
       {error && <p role="alert" className="wz-error wz-wide">{error}</p>}
       <button className="wz-submit wz-wide" disabled={busy}>{busy ? "Wird eingetragen …" : "Auf die Warteliste"}</button>
       <p className="wz-small wz-wide">Kostenlos, unverbindlich und ohne Konto.</p>

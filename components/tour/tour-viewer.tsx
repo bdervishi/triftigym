@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- signed storage links and static samples, already sized */
-import Link from "next/link";
+import { OriginLink } from "@/components/origin-link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Pause, Play, Share2 } from "lucide-react";
 import { TourStage } from "@/components/tour/tour-stage";
@@ -33,11 +33,11 @@ export function TourViewer({ tour, draft, example, action }: { tour: Tour; draft
   return <main className="tr">
     <TourStage scenes={tour.scenes} current={current} onGo={setCurrent} intro turning={playing} onTouch={touched} label={`360°-Ansicht: ${scene.title}, ${tour.name}`} />
     <header className="tr-top">
-      <Link href="/" className="tr-logo" aria-label="Gymora – Startseite"><img src="/branding/gymora-icon.svg" alt="" width={34} height={34} /></Link>
+      <OriginLink href="/" className="tr-logo" aria-label="Gymora – Startseite"><img src="/branding/gymora-icon.svg" alt="" width={34} height={34} /></OriginLink>
       <div><h1>{tour.name}</h1><p>{example ? "Beispiel, am Computer erzeugt" : draft ? "Entwurf, nur für dich sichtbar" : tour.city}</p></div>
       {tour.scenes.length > 1 && <button type="button" className="tr-round" aria-pressed={playing} aria-label={playing ? "Automatischen Rundgang anhalten" : "Automatischen Rundgang starten"} onClick={() => { setHint(false); setPlaying(!playing); }}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>}
       {!draft && <button type="button" className="tr-round" aria-label="Rundgang teilen" onClick={() => void share()}><Share2 size={18} /></button>}
-      <Link className="tr-action" href={action.href}>{action.label}</Link>
+      <OriginLink className="tr-action" href={action.href}>{action.label}</OriginLink>
     </header>
     <p className="tr-copied" role="status">{copied ? "Link kopiert" : ""}</p>
     <div className="tr-bottom">
@@ -45,7 +45,7 @@ export function TourViewer({ tour, draft, example, action }: { tour: Tour; draft
         {hint && <small>Ziehen zum Umschauen, Punkte antippen zum Weitergehen</small>}</section>
       {tour.scenes.length > 1 && <nav className="tr-strip" aria-label="Bereiche" ref={strip}>{tour.scenes.map(item => <button key={item.id} type="button" aria-current={item.id === current ? "true" : undefined} onClick={() => { touched(); setCurrent(item.id); }}>
         {item.previewUrl && <img src={item.previewUrl} alt="" crossOrigin="anonymous" loading="lazy" />}<span>{item.title}</span></button>)}
-        <Link className="tr-end" href={action.href}><span>{action.label}</span><ArrowRight size={18} aria-hidden="true" /></Link></nav>}
+        <OriginLink className="tr-end" href={action.href}><span>{action.label}</span><ArrowRight size={18} aria-hidden="true" /></OriginLink></nav>}
     </div>
   </main>;
 }
