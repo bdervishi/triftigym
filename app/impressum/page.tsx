@@ -25,7 +25,7 @@ export default function ImprintPage() {
     <p>{OPERATOR.register}<br />Unternehmens-Identifikationsnummer (UID): {OPERATOR.uid}<br />Mehrwertsteuernummer: {OPERATOR.uid} MWST</p>
 
     <h2>Bildnachweis</h2>
-    <p>Titelbild der Startseite: <a href="https://www.pexels.com/photo/man-lifting-barbell-1693968/" target="_blank" rel="noreferrer">Tristan Le / Pexels</a></p>
+    <p>Die Bilder von Studioräumen auf den öffentlichen Seiten sind am Computer erzeugt und zeigen ein erfundenes Studio.</p>
 
     <h2>Rechtliches</h2>
     <p>Für Mitgliedschaften gelten die <Link href="/agb">Allgemeinen Geschäftsbedingungen</Link>. Wie wir Personendaten bearbeiten, steht im <Link href="/privacy">Datenschutzhinweis</Link>. Für den Inhalt verlinkter Websites sind deren Betreiber verantwortlich.</p>

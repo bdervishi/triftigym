@@ -1,8 +1,8 @@
 .sg { max-width: 1080px; margin: auto; padding: 64px 5% 96px; }
-.sg-hero h1 { font-size: clamp(38px, 6vw, 72px); line-height: 1; letter-spacing: -.06em; margin: 18px 0 20px; text-wrap: balance; }
+.sg-hero h1 { font-size: clamp(38px, 6vw, 72px); line-height: 1; font-family: var(--ui-display); font-weight: 740; letter-spacing: -.035em; margin: 18px 0 20px; text-wrap: balance; }
 .sg-hero > p:last-child, .sg-lead { max-width: 620px; font-size: 17px; line-height: 1.65; color: #4d594f; margin: 0; }
 .sg-section { margin-top: 72px; }
-.sg h2 { font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -.05em; line-height: 1.08; margin: 0 0 14px; }
+.sg h2 { font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -.03em; line-height: 1.08; margin: 0 0 14px; }
 .sg h3 { margin: 0; font-size: 20px; letter-spacing: -.03em; line-height: 1.25; }
 .sg button { font-family: inherit; }
 .sg :is(button, a):focus-visible { outline: 3px solid #0b7a48; outline-offset: 3px; }

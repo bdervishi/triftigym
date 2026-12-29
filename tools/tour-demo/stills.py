@@ -166,8 +166,13 @@ sc.render.use_persistent_data=True; sc.render.resolution_x=W; sc.render.resoluti
 
 gl=bpy.data.lights.new("g","AREA"); gl.shape="RECTANGLE"; gl.size=2.6; gl.size_y=.35; gl.energy=0.01; gl.color=(.3,1,.6); go=bpy.data.objects.new("g",gl); col.objects.link(go); go.location=(-9.2,6.3,2.3); go.rotation_euler=(P/2,0,0); go.visible_camera=False; go.visible_glossy=False
 from mathutils import Vector
-SHOTS={"empfang":((-9.2,.6,1.6),(-9.2,6.9,1.6),37,(1200,1410)),"flaeche":((-4.6,-1.2,1.75),(4.5,2.6,1.25),21,(2000,940))}
+SHOTS={"empfang":((-9.2,.6,1.6),(-9.2,6.9,1.6),37,(1200,1410)),"flaeche":((-4.6,-1.2,1.75),(4.5,2.6,1.25),21,(2000,940)),
+ "laufband":((-5.75,-4.0,1.55),(1.5,-5.9,1.0),20,(2000,1100)),"bikestudio":((9.25,-1.95,1.6),(9.25,-6.9,1.35),17,(1600,1200))}
 for n,(pos,at,lens,(w,h)) in SHOTS.items():
     if ONLY and n not in ONLY: continue
     t=time.time(); cam=bpy.data.cameras.new(n); cam.lens=lens; cam.sensor_fit="HORIZONTAL"; cam.shift_y=.06 if n=="empfang" else 0; co=bpy.data.objects.new(n,cam); col.objects.link(co); co.location=pos; co.rotation_euler=(Vector(at)-Vector(pos)).to_track_quat("-Z","Y").to_euler(); sc.camera=co
-    k=W/100; sc.render.resolution_x=int(w*k); sc.render.resolution_y=int(h*k); sc.render.filepath=f"{OUT}/{n}.png"; bpy.ops.render.render(write_still=True); print("DONE",n,round(time.time()-t,1),flush=True)
+    k=W/100; sc.render.resolution_x=int(w*k); sc.render.resolution_y=int(h*k); sc.render.filepath=f"{OUT}/{n}.png"; bpy.ops.render.render(write_still=True); 
+    if n=="laufband":  # where the labels of the live overview sit, in percent of the picture
+        from bpy_extras.object_utils import world_to_camera_view as see
+        bpy.context.view_layer.update(); print("LABELS",[(round(v.x*100,1),round(100-v.y*100,1)) for v in (see(sc,co,Vector(q)) for q in [(-4.7+i*1.28,-6.37,1.62) for i in range(7)])],flush=True)
+    print("DONE",n,round(time.time()-t,1),flush=True)

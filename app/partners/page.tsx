@@ -1,9 +1,47 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { FreeMachines } from "@/components/marketing/free-machines";
+import { StudioWall } from "@/components/partner-onboarding";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { SiteMotion } from "@/components/site-motion";
-export const metadata: Metadata = { title: "Partner werden", description: "Mach dein Gym zum Teil des Gymora-Netzwerks. Jetzt unverbindlich eine Partnerschaft anfragen." };
-export const dynamic = "force-dynamic";
-export default function PartnersPage() {
-  return <div className="marketing-site"><SiteHeader /><SiteMotion /><main><section className="partner-page-hero"><p className="sport-kicker">GYMORA FÜR FITNESSSTUDIOS</p><h1>NEUE EINBLICKE.<br /><span>MEHR KONTROLLE.</span></h1><p>Digitale Check-ins und Partnerübersicht für dein Studio. Mit Live Floor kannst du mehrere Kamerabereiche verbinden und freie Geräte sichtbar machen – ein Pilotmodul, das wir mit Studios einrichten.</p><a className="button button-lime" href="#usp-studios">Dein Studio-Vorteil ↘</a></section><section className="partner-usp editorial-section" id="usp-studios"><p className="sport-kicker">DER MEHRWERT FÜR DEIN STUDIO</p><h2>Ein Netzwerk.<br/><span>Ein klarer Blick auf die Fläche.</span></h2><div className="partner-usp-grid"><article><span>01 / CHECK-INS</span><h3>Besuche digital erfassen</h3><p>QR-Check-ins mit nachvollziehbarer Aufenthaltsdauer und Besuchshistorie.</p></article><article><span>02 / BETRIEB</span><h3>Geräte live einordnen</h3><p>Kamerazonen ordnen Geräten einen Status zu: frei, belegt oder bald frei. Mehrere Perspektiven erscheinen gemeinsam im Live Floor.</p></article><article><span>03 / PARTNERSCHAFT</span><h3>Konditionen gemeinsam festlegen</h3><p>Standort, Kontingent und Vergütung werden vor einer Zusammenarbeit mit dir abgestimmt.</p></article></div><p className="fine-print">Live Floor braucht kompatible Kameras, eingerichtete Zonen und einen laufenden Erkennungsdienst. Zusätzliche Mitglieder oder Umsatz sind Ziele, keine garantierten Resultate. <Link href="/coach">Live Floor-Konzept im Detail →</Link></p></section><section className="editorial-section partner-form-section" id="application"><div data-reveal><p className="sport-kicker">GEMEINSAM STARTEN</p><h2>Du bringst den Ort.<br /><span>Wir verbinden Menschen.</span></h2><p>Ob unabhängiges Gym, Boutique-Studio oder Functional-Training-Club: Wir möchten dein Angebot kennenlernen.</p><div className="partner-steps">{[["01 / Erzähle uns von deinem Studio", "Teile die wichtigsten Angaben zu deinem Standort und deinem Trainingsangebot."], ["02 / Gemeinsam prüfen", "Wir stimmen Verfügbarkeit, Aufnahmebedingungen und wirtschaftliche Konditionen mit dir ab."], ["03 / Bereit fürs Netzwerk", "Nach Freigabe richtest du dein Profil ein und erhältst Zugang zu deinem Partnerportal."]].map(([title, text]) => <article key={title}><h3>{title}</h3><p>{text}</p></article>)}</div><p><Link href="/partners/anleitung">So läuft die Einrichtung →</Link></p><p><Link href="/gym">Partnerportal ansehen →</Link></p></div><section className="partner-form"><h3>Dein Gym selbst anmelden</h3><p>Registriere dein Konto und reiche deinen Standort in drei Schritten ein. Du kannst den Bearbeitungsstatus jederzeit verfolgen.</p><Link className="button button-lime" href="/partners/onboarding">Gym registrieren →</Link><p className="fine-print">Keine automatische Freigabe und kein Vertragsabschluss durch die Registrierung.</p></section></section></main></div>;
+import { salesOpenPublic } from "@/lib/sales";
+import "../home.css";
+import "./onboarding/onboarding.css";
+
+export const metadata: Metadata = { title: "Partner werden", description: "Mach dein Studio zum Teil des Gymora-Netzes: Check-in mit dem Handy, Besuche und Abrechnung im Studio-Portal. Jetzt unverbindlich anfragen." };
+export const revalidate = 300;
+const Arrow = () => <ArrowRight size={18} aria-hidden="true" />;
+
+export default async function PartnersPage() {
+  const open = await salesOpenPublic();
+  const questions = [
+    ["Was kostet mich das?", "Die Konditionen legen wir gemeinsam fest, bevor etwas startet. Die Anfrage ist unverbindlich, und durch die Anmeldung entsteht kein Vertrag."],
+    ["Was brauche ich dafür?", "Ein Tablet mit Internet und einen Platz mit Stromanschluss am Empfang. Für Live Floor kommen passende Kameras dazu."],
+    ["Bekomme ich dadurch mehr Mitglieder?", "Das ist unser Ziel, versprechen können wir es nicht. Auf der Warteliste nennen Interessierte ihr Wunschstudio, so fragen wir zuerst dort an, wo es Nachfrage gibt."],
+    ["Wann geht es los?", open ? "Sobald dein Studio freigegeben und eingerichtet ist, erscheint es im Verzeichnis." : "Wir bauen das Netz in Zürich gerade auf, noch ist kein Studio dabei. Die Abos werden buchbar, sobald das erste Studio bereit ist."],
+  ];
+  return <div className="marketing-site hm-site"><SiteHeader action={{ label: "Mitmachen", href: "/partners/onboarding" }} /><main>
+    <section className="hm-pitch"><Image src="/szenen/flaeche.webp" alt="" fill sizes="(max-width: 960px) 220vw, 100vw" priority /><div>
+      <h1>Ein Abo, viele Studios. Deines auch?</h1>
+      <p>Gymora ist ein Fitness-Abo für mehrere Studios. Mitglieder checken bei dir mit dem Handy ein, du siehst jeden Besuch in deinem Studio-Portal.{!open && <> Wir starten in Zürich und suchen <b>die ersten Studios</b>.</>}</p>
+      <div className="hm-actions"><Link className="hm-button" href="/partners/onboarding">Studio anmelden <Arrow /></Link><Link className="hm-link" href="/partners/anleitung">So läuft die Einrichtung</Link></div>
+    </div></section>
+
+    <section className="hm-get" id="usp-studios"><h2>Das bekommst du</h2>
+      <article className="hm-row"><StudioWall name="Dein Studio" /><div><h3>Check-in ohne neue Kasse</h3><p>Ein Tablet am Empfang zeigt einen QR-Code, der sich laufend ändert. Mitglieder scannen ihn beim Kommen und beim Gehen. Mehr braucht es nicht.</p></div></article>
+      <article className="hm-row hm-flip"><Image src="/szenen/bikestudio.webp" alt="Bike-Studio des Beispielstudios mit blauem Licht" width={1600} height={1200} sizes="(max-width: 960px) 100vw, 640px" /><div><h3>Deine Räume in 360 Grad</h3><p>Aus deinen Fotos wird ein Rundgang, den Interessierte im Browser öffnen. Du stellst ihn im Studio-Portal selbst zusammen.</p><Link className="hm-more" href="/rundgang/beispiel">Beispiel ansehen <Arrow /></Link></div></article>
+      <article className="hm-row"><FreeMachines /><div><h3>Freie Geräte auf einen Blick</h3><p>Live Floor zeigt pro Gerät, ob es frei, belegt oder bald frei ist. Gesichter werden nicht erkannt. Das Modul ist im Pilotbetrieb, wir richten es mit dir ein.</p><Link className="hm-more" href="/coach">Mehr zu Live Floor <Arrow /></Link></div></article>
+      <ul className="hm-portal"><li><b>Besuche</b>Jeder Check-in mit Datum und Dauer.</li><li><b>Auszahlungen</b>Jeder Monat mit Abrechnung an einem Ort.</li><li><b>Profil</b>Adresse, Angebot und Bilder pflegst du selbst.</li></ul>
+    </section>
+
+    <section className="hm-visit hm-start" id="application"><h2>So kommst du dazu</h2><ol>
+      <li><time>1</time><h3>Du meldest dein Studio an</h3><p>Konto erstellen, Standort eingeben, einreichen. Den Stand deiner Anfrage siehst du jederzeit.</p></li>
+      <li><time>2</time><h3>Wir klären die Konditionen</h3><p>Wir schauen uns deinen Standort an und besprechen Aufnahme und Vergütung persönlich mit dir.</p></li>
+      <li><time>3</time><h3>Du richtest dein Studio ein</h3><p>Nach der Freigabe öffnet sich dein Portal. Die Anleitung führt dich durch alle fünf Schritte.</p></li>
+    </ol><Link className="hm-button" href="/partners/onboarding">Studio anmelden <Arrow /></Link></section>
+
+    <section className="hm-faq"><h2>Häufige Fragen</h2><div>{questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
+  </main><SiteFooter /></div>;
 }

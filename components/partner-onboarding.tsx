@@ -28,7 +28,7 @@ export function signSize(name: string) {
 }
 
 /** The reception of the sample studio. The name goes on like a neon sign while it is typed. */
-function Wall({ name, place }: { name: string; place?: string }) {
+export function StudioWall({ name, place }: { name: string; place?: string }) {
   const text = name.trim().slice(0, 60);
   return <aside className="po-wall" aria-hidden="true"><div className="po-scene">
     <Image src="/szenen/empfang.webp" alt="" width={1200} height={1410} sizes="(max-width: 960px) 100vw, 50vw" priority />
@@ -58,7 +58,7 @@ export function PartnerWelcome() {
       <Link className="au-submit" href="/registrieren?next=%2Fpartners%2Fonboarding">Konto erstellen</Link></div>
     <p className="au-hint po-after">Nimm am besten deine geschäftliche E-Mail-Adresse. Die Anfrage ist unverbindlich.</p>
     <div className="au-other"><p>Schon ein Konto?</p><Link className="au-secondary" href="/login?next=%2Fpartners%2Fonboarding">Anmelden</Link></div>
-  </div></div><Wall name={name} /></>;
+  </div></div><StudioWall name={name} /></>;
 }
 
 /** Where the application stands. */
@@ -72,7 +72,7 @@ export function PartnerStatus({ application }: { application: PartnerApplication
     {!rejected && <ol className="po-track">{steps.map(([title, text], index) => <li key={title} className={index < reached ? "is-done" : ""} aria-current={index === reached - 1 ? "step" : undefined}><i aria-hidden="true">{index < reached && <Check size={18} />}</i><b>{title}</b><span>{text}</span></li>)}</ol>}
     {accepted && <Link className="au-submit po-gap" href="/gym">Studio-Portal öffnen</Link>}
     <p className="au-hint po-after">{accepted ? <Link href="/partners/anleitung">Anleitung für die ersten Schritte</Link> : <>{OPERATOR.email && <>Etwas ergänzen? Schreib an <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>. </>}Deine Referenz: <span className="po-ref">{application.id}</span></>}</p>
-  </div></div><Wall name={rejected ? "" : application.gym_name} /></>;
+  </div></div><StudioWall name={rejected ? "" : application.gym_name} /></>;
 }
 
 export function PartnerOnboarding() {
@@ -123,5 +123,5 @@ export function PartnerOnboarding() {
       <p className="au-hint po-after">Mit der Anfrage entsteht noch kein Vertrag. Konditionen und Auszahlung klären wir danach mit dir. Dein Studio erscheint erst nach der Freigabe.</p></>}
     {error && <div className="po-gap"><Alert>{error}</Alert></div>}
     <div className="po-buttons">{step > 0 && <button type="button" className="au-secondary" disabled={busy} onClick={() => go(step - 1)}>Zurück</button>}<button className="au-submit" disabled={busy}>{busy ? "Wird eingereicht …" : step === 2 ? "Anfrage einreichen" : "Weiter"}</button></div>
-  </form></div><Wall name={data.gymName} place={step > 0 ? place : ""} /></>;
+  </form></div><StudioWall name={data.gymName} place={step > 0 ? place : ""} /></>;
 }
