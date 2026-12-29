@@ -1,37 +1,40 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Bot, Camera, Dumbbell, HeartPulse, ScanLine, Sparkles, TrendingUp, Users, Zap } from "lucide-react";
-import { Brand } from "@/components/brand";
-import "./coach.css";
+import { ArrowRight } from "lucide-react";
+import { LiveDemo } from "@/components/marketing/live-demo";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { OPERATOR } from "@/lib/legal";
+import "../home.css";
+import "./live.css";
 
-const steps = [
-  ["01", "Kamera erfasst die Fläche", "Eine vorhandene Decken- oder Weitwinkelkamera beobachtet definierte Gerätezonen."],
-  ["02", "KI erkennt Status", "Anonyme Gerätebelegung wird als frei, belegt oder gerade am Freigeben klassifiziert."],
-  ["03", "Bildschirm zeigt freie Geräte", "Mitglieder sehen am Eingang oder auf dem Handy, wo gerade trainiert werden kann."],
+export const metadata: Metadata = { title: "Live Floor", description: "Live Floor zeigt im Studio, welche Geräte frei, belegt oder bald frei sind. Die Bilder bleiben im Studio, Gesichter werden nicht erkannt. Im Pilotbetrieb." };
+const Arrow = () => <ArrowRight size={18} aria-hidden="true" />;
+
+const QUESTIONS = [
+  ["Erkennt die Kamera, wer trainiert?", "Nein. Sie erkennt nur, ob eine Person im Bereich eines Geräts steht. Es gibt keine Gesichtserkennung und keine Verbindung zum Mitgliedskonto."],
+  ["Was passiert, wenn jemand nur vorbeigeht?", "Jedes Gerät hat einen eigenen Bereich, den du im Kamerabild einzeichnest. Wie gut das bei viel Betrieb funktioniert, hängt vom Blickwinkel ab. Genau das prüfen wir im Pilot bei dir vor Ort."],
+  ["Welche Kameras brauche ich?", "Netzwerkkameras und einen kleinen Rechner im Studio. Welche Modelle passen und wo sie hängen, legen wir bei einer Begehung fest."],
+  ["Was kostet Live Floor?", "Das hängt von Fläche und Anzahl Kameras ab. Du bekommst ein Angebot, bevor etwas montiert wird."],
 ];
 
-export default function CoachPage() {
-  return <main className="coach-page">
-    <nav className="coach-nav"><Brand href="/" /><span className="coach-module"><i /> GYMORA MODULE / 01</span><Link href="/partners" className="coach-nav-cta">Als Studio sprechen <ArrowUpRight size={17} /></Link></nav>
-    <section className="coach-hero">
-      <div className="coach-copy"><p className="coach-eyebrow"><Camera size={15}/> INTELLIGENTE GERÄTEBELEGUNG</p><h1>Freie Geräte.<br/><em>Auf einen Blick.</em></h1><p className="coach-lede">Gymora erkennt über vorhandene Studiokameras, welche Trainingsgeräte frei oder belegt sind, und zeigt den Live-Status gut sichtbar auf einem Bildschirm.</p><div className="coach-actions"><a href="#konzept" className="coach-primary">Live-Konzept ansehen <ArrowUpRight size={18}/></a><Link href="/partners" className="coach-secondary">Als Studio Pilot besprechen</Link></div><div className="coach-proof"><span><i/> Eigenes Gymora-Modul für Studios</span><span>Konzeptdemo · KI-Erkennung noch zu entwickeln</span></div></div>
-      <div className="coach-stage" aria-label="3D-Konzept eines Fitnessstudios mit Kameraerkennung und Live-Bildschirm für Geräteverfügbarkeit">
-        <div className="stage-grid"/><div className="stage-glow"/><div className="stage-ring ring-one"/><div className="stage-ring ring-two"/>
-        <div className="stage-label label-top"><span>GYMORA LIVE FLOOR</span><b>CAMERA CONNECTED</b></div>
-        <div className="bot-shadow"/><div className="bot">
-          <div className="bot-antenna"><i/></div><div className="bot-head"><div className="bot-ear left"/><div className="bot-ear right"/><div className="bot-face"><i/><i/><span/></div><div className="bot-cheek left"/><div className="bot-cheek right"/></div>
-          <div className="bot-neck"/><div className="bot-body"><div className="bot-core"><Zap size={24} fill="currentColor"/></div><span className="bot-chest-label">G</span><div className="bot-shoulder left"/><div className="bot-shoulder right"/></div>
-          <div className="bot-arm left"><i/><b/></div><div className="bot-arm right"><i/><b/></div><div className="bot-hip"/><div className="bot-leg left"><i/><b/></div><div className="bot-leg right"><i/><b/></div>
-        </div>
-        <div className="float-chip chip-one"><span><Camera size={16}/></span><div><b>Decken-Kamera</b><small>Erkennt Gerätebereiche</small></div></div>
-        <div className="float-chip chip-two"><span><HeartPulse size={16}/></span><div><b>6 Geräte frei</b><small>Live-Status aktualisiert</small></div></div>
-        <div className="stage-label label-bottom"><span>MOVE WITH PURPOSE</span><span>01 / 03</span></div>
-      </div>
-    </section>
-    <div className="coach-marquee"><div>MEHR MOTIVATION <i>✳</i> MEHR BINDUNG <i>✳</i> MEHR BEWEGUNG <i>✳</i> MEHR MOTIVATION <i>✳</i> MEHR BINDUNG <i>✳</i> MEHR BEWEGUNG <i>✳</i></div></div>
-    <section className="coach-section" id="konzept"><div className="coach-section-head"><p className="coach-eyebrow">DAS MODUL</p><h2>Die Fläche sehen.<br/><em>Verfügbarkeit zeigen.</em></h2><p>Gymora Live Floor verbindet Kamerasicht, Geräteerkennung und ein Live-Board. Das Ziel: weniger Suchen, bessere Verteilung auf der Trainingsfläche und ein hilfreicher Überblick am Eingang.</p></div><div className="coach-steps">{steps.map(([n,title,copy])=><article key={n}><div className="step-head"><span>{n}</span><Bot size={20}/></div><h3>{title}</h3><p>{copy}</p></article>)}</div></section>
-    <section className="coach-benefits"><div className="benefit-art"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="benefit-icon"><Dumbbell size={39}/></div><div className="benefit-tag tag-a"><Camera size={17}/> Camera AI</div><div className="benefit-tag tag-b"><ScanLine size={17}/> Live Board</div></div><div className="benefit-copy"><p className="coach-eyebrow">FÜR FITNESSSTUDIOS</p><h2>Die Kamera sieht.<br/><em>Der Screen hilft.</em></h2><p>Das System ordnet Personen anonymisierten Trainingszonen zu und erkennt, ob ein Gerät genutzt wird. Auf dem Bildschirm erscheinen Gerätename, Status und gegebenenfalls eine geschätzte Restzeit.</p><ul><li><span>01</span> Freie Geräte auf einen Blick</li><li><span>02</span> „Belegt“ oder „wird bald frei“ Status</li><li><span>03</span> Auslastung nach Bereich und Tageszeit</li></ul><small>Konzeptannahme: Erkennung und Belegungslogik müssen im Pilot getestet werden; Datenschutz und Kamerawinkel sind vor Ort abzuklären.</small></div></section>
-    <section className="coach-demo"><div className="demo-text"><p className="coach-eyebrow">DAS MITGLIEDER-DISPLAY</p><h2>„Wo kann ich<br/><em>jetzt trainieren?“</em></h2><p>Ein Bildschirm am Eingang zeigt in Echtzeit, was frei ist. Auf Wunsch kann derselbe Status später auch in der Gymora-Mitgliederansicht erscheinen.</p><span className="demo-note"><Sparkles size={15}/> Beispielansicht · illustrative Live-Daten</span></div><div className="availability-screen"><header><b>gymora <i>LIVE FLOOR</i></b><span><i/> LIVE · 18:42</span></header><h3>GERÄTE JETZT</h3><div className="device-row"><i className="status-dot free"/><b>Laufband 01</b><span className="device-state busy">Belegt · 06:45</span></div><div className="device-row"><i className="status-dot free"/><b>Laufband 02</b><span className="device-state">Frei</span></div><div className="device-row"><i className="status-dot soon"/><b>Laufband 03</b><span className="device-state soon-text">Wird bald frei</span></div><div className="device-row"><i className="status-dot busy"/><b>Beinpresse</b><span className="device-state">Frei</span></div><div className="device-row"><i className="status-dot busy"/><b>Brustpresse</b><span className="device-state busy">Belegt · 12:10</span></div><div className="device-row"><i className="status-dot free"/><b>Bike 04</b><span className="device-state">Frei</span></div><footer><span><i className="status-dot free"/> Frei</span><span><i className="status-dot soon"/> Bald frei</span><span><i className="status-dot busy"/> Belegt</span></footer></div></section>
-    <section className="coach-last"><div><p className="coach-eyebrow">GYMORA LIVE FLOOR · PILOTKONZEPT</p><h2>Mach freie Geräte<br/><em>sichtbar.</em></h2><p>Wir suchen Studios, die Kamera-Setup, Gerätebereiche und Statuslogik gemeinsam mit uns pilotieren.</p></div><Link href="/partners" className="coach-primary">Pilot besprechen <ArrowUpRight size={18}/></Link></section>
-    <footer className="coach-footer"><Brand href="/"/><span>Gymora · betrieben von der Trifti GmbH</span><Link href="/privacy">Datenschutz</Link></footer>
-  </main>;
+export default function LiveFloorPage() {
+  const mail = OPERATOR.email ?? "info@gymora.ch";
+  return <div className="marketing-site hm-site lv-site"><SiteHeader /><main>
+    <LiveDemo><h1>Welches Gerät ist frei?</h1><p>Live Floor zeigt es auf dem Bildschirm am Eingang. Probier es aus: Tippe auf ein Gerät und schick jemanden trainieren.</p></LiveDemo>
+
+    <section className="lv-private"><div><h2>Das Bild bleibt im Studio</h2><p>Ein Rechner im Studio wertet das Kamerabild aus. Es wird nicht gespeichert und nicht verschickt. Für Live Floor bekommt Gymora nur Gerät, Status und Uhrzeit, wie in dieser Tabelle.</p><p>Ein Schild im Studio weist auf die Kameras hin.</p><Link className="hm-more" href="/privacy">Zum Datenschutzhinweis <Arrow /></Link></div>
+      <table><caption>Das kommt bei Gymora an (Beispiel)</caption><thead><tr><th scope="col">Zeit</th><th scope="col">Gerät</th><th scope="col">Status</th></tr></thead><tbody>{[["18:21", "Laufband 4", "belegt"], ["18:24", "Bike 1", "wird frei"], ["18:25", "Bike 1", "frei"], ["18:31", "Laufband 2", "belegt"]].map(row => <tr key={row[0]}>{row.map(cell => <td key={cell}>{cell}</td>)}</tr>)}</tbody></table></section>
+
+    <section className="lv-use"><h2>Drei Orte, an denen es hilft</h2><dl>
+      <div><dt>Am Eingang</dt><dd>Ein Bildschirm zeigt alle Geräte als Ampel. Wer hereinkommt, sieht sofort, wo Platz ist.</dd></div>
+      <div><dt>Auf dem Handy</dt><dd>Mitglieder sehen denselben Stand in ihrem Gymora-Konto.</dd></div>
+      <div><dt>In deinem Portal</dt><dd>Du siehst, welche Geräte wann ausgelastet sind, und planst danach deine Fläche.</dd></div>
+    </dl></section>
+
+    <section className="lv-pilot"><div><h2>Wo wir stehen</h2><p>In einem ersten Test mit einem Handy als Kamera und einer Person hat die Erkennung funktioniert. In einem Studio mit vollem Betrieb ist sie noch nicht erprobt.</p><p>Darum suchen wir <b>Pilot-Studios</b>, die Live Floor mit uns testen.</p></div>
+      <div className="lv-ask"><Link className="hm-button hm-dark" href="/partners/onboarding">Studio anmelden <Arrow /></Link><a className="hm-link" href={`mailto:${mail}?subject=${encodeURIComponent("Live Floor im Pilot")}`}>Zuerst eine Frage stellen</a></div></section>
+
+    <section className="hm-faq"><h2>Häufige Fragen</h2><div>{QUESTIONS.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
+  </main><SiteFooter /></div>;
 }
