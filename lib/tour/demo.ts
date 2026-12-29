@@ -10,7 +10,7 @@ const ROOMS: { id: string; at: [number, number]; startYaw: number; title: string
   { id: "functional", at: [2.2, 0], startYaw: 78, title: "Functional", description: "Kunstrasenbahn mit Schlitten, Kettlebells und Sprungboxen.", to: ["eingang", "cardio", "hanteln", "kraft", "bikes"] },
   { id: "hanteln", at: [-1, 3.5], startYaw: 4, title: "Freihanteln", description: "Drei Hantelregale vor der Spiegelwand und vier Bänke.", to: ["eingang", "functional", "kraft"] },
   { id: "kraft", at: [6.9, 3.3], startYaw: 18, title: "Kraft", description: "Drei Power Racks mit eigener Plattform, Kabelzug und geführte Geräte.", to: ["hanteln", "functional", "bikes"] },
-  { id: "bikes", at: [9.25, -4.6], startYaw: -72, title: "Bike-Studio", description: "Eigener Kursraum mit Lichtstimmung für Indoor-Cycling.", to: ["functional", "kraft"] },
+  { id: "bikes", at: [9.25, -4.6], startYaw: 32, title: "Bike-Studio", description: "Eigener Kursraum mit Lichtstimmung für Indoor-Cycling.", to: ["functional", "kraft"] },
 ];
 // Through the door of the bike studio instead of its wall.
 const DOORS: Record<string, [number, number]> = { "functional>bikes": [9.25, -1.65], "bikes>functional": [8.4, -1.65] };
