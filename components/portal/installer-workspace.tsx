@@ -27,7 +27,7 @@ export function InstallerWorkspace() {
   const [flash, setFlash] = useState<Flash>(null);
   const [busy, setBusy] = useState(false);
 
-  const header = <PageHeader eyebrow="Installateur" title="Meine Aufträge"
+  const header = <PageHeader title="Meine Aufträge"
     description="Kamera-Pakete, die Gymora deiner Firma zugewiesen hat: Adresse, Ansprechperson, Termine und Fotos der Fläche. Melde hier Begehung und Montage und fülle das Abnahmeprotokoll aus." />;
   if (error) return <div className="ui-page">{header}<Card><EmptyState icon={<Database size={22} />} title="Aufträge nicht verfügbar">Die Daten konnten nicht geladen werden. Bitte später erneut versuchen.</EmptyState></Card></div>;
   if (!data) return <div className="ui-page">{header}<Skeleton rows={5} /></div>;

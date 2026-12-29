@@ -35,7 +35,9 @@ export function GymProfileEditor() {
 function GymProfileCard({ gym, onSaved }: { gym: Gym; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const info = statusInfo("gym", gym.status);
+  const status = statusInfo("gym", gym.status);
+  // Signal colour is for whoever has to act: during the review that is Gymora, not the studio.
+  const info = status.tone === "warn" ? { ...status, tone: "info" as const } : status;
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

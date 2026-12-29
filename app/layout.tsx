@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./marketing.css";
 import "./portal-enhancements.css";
-import "./live-floor-setup.css";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/jetbrains-mono";

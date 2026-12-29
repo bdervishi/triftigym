@@ -8,11 +8,11 @@ export const OPEN_STATUSES: OrderStatus[] = ["requested", "quoted", "accepted", 
 export const ORDER_STEPS: OrderStatus[] = ["requested", "quoted", "accepted", "site_visit", "installation", "installed", "live"];
 
 export const STATUS_INFO: Record<OrderStatus, { label: string; tone: Tone }> = {
-  requested: { label: "Anfrage eingegangen", tone: "info" },
-  quoted: { label: "Angebot versendet", tone: "warn" },
-  accepted: { label: "Angebot angenommen", tone: "accent" },
-  site_visit: { label: "Begehung geplant", tone: "accent" },
-  installation: { label: "Montage geplant", tone: "accent" },
+  requested: { label: "Anfrage eingegangen", tone: "warn" },
+  quoted: { label: "Angebot versendet", tone: "info" },
+  accepted: { label: "Angebot angenommen", tone: "info" },
+  site_visit: { label: "Begehung geplant", tone: "info" },
+  installation: { label: "Montage geplant", tone: "info" },
   installed: { label: "Installiert", tone: "good" },
   live: { label: "Live", tone: "good" },
   cancelled: { label: "Abgebrochen", tone: "neutral" },

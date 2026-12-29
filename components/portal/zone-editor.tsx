@@ -320,7 +320,7 @@ export function ZoneEditor({ audience }: { audience: "admin" | "gym" }) {
     try { window.localStorage.removeItem(IMAGE_KEY(activeCamera.id)); } catch { /* storage blocked */ }
   }
 
-  const header = <PageHeader eyebrow="Live Floor · Einrichtung" title="Zonen & Kameras"
+  const header = <PageHeader title="Zonen & Kameras"
     description="Markiere jedes Gerät im Kamerabild. Der Kamera-Worker erkennt danach selbst, welche Geräte genutzt werden: anonym, ohne Bilder zu speichern."
     actions={<>
       {editableGyms.length > 1 && <label className="ui-select"><span className="sr-only">Studio</span><select value={activeGym?.id ?? ""} onChange={event => chooseGym(event.target.value)}>{editableGyms.map(gym => <option key={gym.id} value={gym.id}>{gym.name}{gym.city ? ` · ${gym.city}` : ""}</option>)}</select></label>}

@@ -119,6 +119,8 @@ Einrichtung: Migration `0044_gym_tours.sql` einspielen; sie legt den privaten Sp
 
 Die vier Übersichten (`/member`, `/gym`, `/admin`, `/installateur`) zeigen je ein Objekt, das aus den Daten zusammengesetzt wird: Langhantel, Studio-Modell, Häuserzeile, Kameras. Orange ist für die eine Sache reserviert, die gerade jemanden braucht; welche das ist, entscheidet `lib/portal/cockpit.ts`. Die Einzelteile liegen in `public/helden` und entstehen mit `tools/tour-demo/helden.py` und `helden-zuschnitt.py`.
 
+Die Unterseiten folgen derselben Regel (`app/portal-ui.css`): Grau und Schwarz, Orange nur bei Status `warn` und `alert` und nur, wenn die Zahl nicht 0 ist (`lib/portal/status.ts`, `KpiGrid`). Einzige Ausnahmen sind die Geräte-Ampel, die Zonenfarben und die Strava-Farbe.
+
 ## Kamera-Schlüssel pro Studio
 
 Jedes Studio bekommt einen eigenen Schlüssel für seinen Kamera-Rechner. Er gilt nur für Kameras dieses Studios, gespeichert wird nur sein Hash. Einrichtung ohne Unterbruch:

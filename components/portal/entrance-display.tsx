@@ -52,7 +52,7 @@ export function EntranceDisplay({ audience }: { audience: "admin" | "gym" }) {
   }
 
   return <div className="ui-page">
-    <PageHeader eyebrow="Live Floor" title="Eingangs-Display"
+    <PageHeader title="Eingangs-Display"
       description="Für den Bildschirm am Eingang: Seite auf dem TV öffnen und „Vollbild“ drücken. Die Anzeige aktualisiert sich alle 5 Sekunden und zeigt keine Bilder von Personen."
       actions={<>
         {gyms.length > 1 && <label className="ui-select"><span className="sr-only">Studio</span><select value={gym?.id ?? ""} onChange={event => chooseGym(event.target.value)}>{gyms.map(item => <option key={item.id} value={item.id}>{item.name}{item.city ? ` · ${item.city}` : ""}</option>)}</select></label>}

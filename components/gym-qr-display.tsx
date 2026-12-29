@@ -83,7 +83,7 @@ export function GymQrDisplay() {
   useEffect(() => { if (!running) return; const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, [running]);
   useWakeLock(running);
 
-  const header = <PageHeader eyebrow="Studio" title="QR-Check-in" description="Zeige den rotierenden Check-in-Code am Empfang, auf einem Tablet oder Bildschirm." />;
+  const header = <PageHeader title="QR-Check-in" description="Zeige den rotierenden Check-in-Code am Empfang, auf einem Tablet oder Bildschirm." />;
   if (presenting) return <div className="ui-page">{header}<Card><EmptyState icon={<QrCode size={22} />} title="Check-in-QR-Code">In der Vorführung werden keine echten Codes erzeugt. Wechsle in die Live-Daten, um die Anzeige für einen Standort zu starten.</EmptyState></Card></div>;
   const location = locations?.find(item => item.id === locationId);
   const secondsLeft = issued ? Math.max(0, Math.round((issued.expiresAt - now) / 1000)) : 0;
@@ -102,7 +102,7 @@ export function GymQrDisplay() {
       <button className="ui-btn ui-btn-primary" disabled={!locationId} onClick={() => { setIssued(null); setError(""); remember(locationId); setRunning(true); }}><QrCode size={17} /> Anzeige starten</button>
     </section>}
     {running && <section className="ui-card gym-qr-stage" ref={frame}>
-      <div className="gym-qr-head"><div><p className="ui-eyebrow">Check-in · {location?.gym_name ?? "Gym"}</p><h2>{location?.name ?? "Standort"}</h2></div>
+      <div className="gym-qr-head"><div><h2>{location?.name ?? "Standort"}</h2><p className="ui-muted">{location?.gym_name ?? "Gym"}</p></div>
         <div className="lx-actions"><button className="ui-btn ui-btn-ghost" onClick={() => void frame.current?.requestFullscreen?.()}><Maximize2 size={15} /> Vollbild</button><button className="ui-btn ui-btn-ghost" onClick={() => { remember(null); setRunning(false); setIssued(null); setError(""); if (document.fullscreenElement) void document.exitFullscreen(); }}>Beenden</button></div></div>
       {issued && valid ? /* eslint-disable-next-line @next/next/no-img-element -- generated data: SVG, nothing for next/image to optimise */
         <img className="gym-qr-code" src={`data:image/svg+xml;utf8,${encodeURIComponent(issued.svg)}`} alt="Check-in-QR-Code dieses Standorts" /> : <p role="status" className="gym-qr-missing">{issued ? "Der letzte Code ist abgelaufen. Sobald die Verbindung wieder steht, erscheint hier ein neuer." : "Code wird erzeugt …"}</p>}

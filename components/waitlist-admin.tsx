@@ -35,7 +35,7 @@ export function WaitlistAdmin() {
     } catch (failure) { setError(errorText(failure, "Die Änderung konnte nicht gespeichert werden.")); }
     finally { setBusy(false); }
   }
-  const header = <PageHeader eyebrow="Wachstum" title="Warteliste" description="Interessierte für den Start in Zürich. Es zählt nur, wer die E-Mail-Adresse bestätigt hat." />;
+  const header = <PageHeader title="Warteliste" description="Interessierte für den Start in Zürich. Es zählt nur, wer die E-Mail-Adresse bestätigt hat." />;
   if (presenting) return <div className="ui-page">{header}<Card><EmptyState title="In der Vorführung ausgeblendet">Die Warteliste enthält echte E-Mail-Adressen und erscheint nur in den Live-Daten.</EmptyState></Card></div>;
   if (!data) return <div className="ui-page">{header}<Card>{error ? <p role="alert" className="ui-error-text">{error}</p> : <Skeleton />}</Card></div>;
   const figures = waitlistFigures(data.entries, data.calculatorUses);

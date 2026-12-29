@@ -26,7 +26,6 @@ import { demoSection } from "@/lib/portal/demo-data";
 import { usePresentation } from "@/components/presentation-context";
 
 type Result = { title: string; rows: Row[]; note?: string; limit?: number };
-const areaLabel = { admin: "Verwaltung", gym: "Partnerportal", member: "Mitgliedschaft" } as const;
 
 function useSection(area: "member" | "gym" | "admin", section: string, reload: number, enabled: boolean) {
   const presenting = usePresentation();
@@ -104,7 +103,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
 
   const config = sectionConfigs[area][section];
   const onboarding = area === "admin" && (section === "gyms" || section === "members") ? section : null;
-  const header = <PageHeader eyebrow={areaLabel[area]} title={config?.title ?? result?.title ?? "Bereich"} description={config?.description ?? result?.note}
+  const header = <PageHeader title={config?.title ?? result?.title ?? "Bereich"} description={config?.description ?? result?.note}
     actions={onboarding ? <button className="ui-btn ui-btn-primary" onClick={() => setWizard(true)}>{onboarding === "gyms" ? <><Building2 size={16} />Neues Gym aufnehmen</> : <><UserPlus size={16} />Mitglied einladen</>}</button> : undefined} />;
   const wizardDrawer = onboarding && <Drawer open={wizard} onClose={() => setWizard(false)} title={onboarding === "gyms" ? "Neues Gym aufnehmen" : "Mitglied einladen"} subtitle={onboarding === "gyms" ? "Gym und Hauptstandort werden gemeinsam angelegt und bleiben zunächst in Prüfung." : "Die Person erhält eine Einladung per E-Mail und richtet ihren Zugang selbst ein."}>
     {wizard && presenting && <p className="ui-note">In der Vorführung werden keine Gyms oder Einladungen angelegt. Wechsle oben auf „Live“, um echte Daten zu erfassen.</p>}

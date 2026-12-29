@@ -52,8 +52,3 @@
   .ck-cameras ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .ck-cameras ul.is-many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; } .ck-cameras li { padding-bottom: 18px; } .ck-cameras img { width: min(100%, 132px); margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ck-hero img { animation: none !important; } }
-
-/* The frame around the dashboards stays grey as well, so the signal colour is the only one on screen. */
-.ui-side { background: #141817; } .ui-side-tag { color: #dfe4e0; border-color: #4a524d; }
-.ui-side-nav a.is-active { background: #2a312d; } .ui-side-nav a.is-active::before { background: #fff; box-shadow: none; } .ui-side-nav a.is-active svg { color: #fff; }
-.mx-shell { background: var(--ui-canvas); } .mx-shell :is(.mx-nav-top, .mx-nav-bottom) .mx-nav-item.is-active svg { color: inherit; }
