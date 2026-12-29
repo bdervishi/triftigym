@@ -22,6 +22,8 @@ export function TourStage({ scenes, current, onGo, handle, intro = false, turnin
   const [flat, setFlat] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  /** Phones take the graphics memory away from a tab in the background; then a new canvas starts over. */
+  const [round, setRound] = useState(0);
   const live = useRef({ scenes, onGo, onTouch, turning }); live.current = { scenes, onGo, onTouch, turning };
   const control = useRef<{ show: (id: string) => void; look: (view: Partial<View>) => void; view: () => View } | null>(null);
   useImperativeHandle(handle, () => ({ view: () => control.current?.view() ?? { yaw: 0, pitch: 0 }, look: view => control.current?.look(view) }), []);
@@ -145,7 +147,7 @@ export function TourStage({ scenes, current, onGo, handle, intro = false, turnin
       if (step) { event.preventDefault(); if (flight) return; const target = move?.to ?? camera; const next = { yaw: target.yaw + step[0], pitch: clampPitch(target.pitch + step[1]) }; touch(); animate(next, 260); }
       else if (event.key === "+" || event.key === "-") { touch(); zoom(event.key === "+" ? 0.88 : 1.14); }
     };
-    const lost = (event: Event) => { event.preventDefault(); alive = false; cancelAnimationFrame(frame); setFlat(true); };
+    const lost = (event: Event) => { event.preventDefault(); alive = false; cancelAnimationFrame(frame); if (round < 5) setRound(round + 1); else setFlat(true); };
     const size = new ResizeObserver(() => { dirty = true; }); size.observe(element);
     element.addEventListener("pointerdown", down); element.addEventListener("pointermove", drag); element.addEventListener("pointerup", up); element.addEventListener("pointercancel", up);
     element.addEventListener("wheel", wheel, { passive: false }); element.addEventListener("keydown", key); element.addEventListener("webglcontextlost", lost);
@@ -154,15 +156,15 @@ export function TourStage({ scenes, current, onGo, handle, intro = false, turnin
       element.removeEventListener("pointerdown", down); element.removeEventListener("pointermove", drag); element.removeEventListener("pointerup", up); element.removeEventListener("pointercancel", up);
       element.removeEventListener("wheel", wheel); element.removeEventListener("keydown", key); element.removeEventListener("webglcontextlost", lost);
     };
-  }, [intro]);
-  useEffect(() => { control.current?.show(current); }, [current, flat]);
+  }, [intro, round]);
+  useEffect(() => { control.current?.show(current); }, [current, flat, round]);
 
   const scene = scenes.find(item => item.id === current);
   return <div className="tr-stage">
     {flat && scene
       // Without WebGL: the flat picture, scrolled sideways.
       ? <div className="tr-flat" tabIndex={0} aria-label={label}><img src={scene.url ?? scene.previewUrl ?? ""} alt={label} /></div>
-      : <canvas ref={canvas} tabIndex={0} role="img" aria-label={`${label}. Ziehen oder Pfeiltasten benutzen, um sich umzuschauen.`} />}
+      : <canvas key={round} ref={canvas} tabIndex={0} role="img" aria-label={`${label}. Ziehen oder Pfeiltasten benutzen, um sich umzuschauen.`} />}
     {!flat && scene && <div className="tr-spots" ref={spots}>{scene.links.map(link => { const target = scenes.find(item => item.id === link.to); return target && <button key={`${scene.id}-${link.to}`} type="button" data-to={link.to} style={{ visibility: "hidden" }} onClick={() => { live.current.onTouch?.(); onGo(link.to); }}><i aria-hidden="true" /><span>{target.title}</span></button>; })}</div>}
     {loading && <p className="tr-wait" role="status"><i aria-hidden="true" />Rundgang wird geladen …</p>}
     {failed && <p className="tr-wait" role="alert">Dieses Bild konnte nicht geladen werden. Lade die Seite neu.</p>}
