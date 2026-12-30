@@ -4,7 +4,7 @@
 .hm-site h2 { font-size: clamp(31px, 3.8vw, 48px); font-weight: 730; line-height: 1.04; letter-spacing: -.032em; }
 .hm-site p { margin: 0; }
 .hm-site main :is(a, button, summary):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 10px; }
-.hm-site main :is(.hm-hero, .hm-tour, .hm-partner, .hm-pitch) :is(a, button):focus-visible { outline-color: #fff; }
+.hm-site main :is(.hm-hero, .hm-tour, .hm-partner, .hm-pitch, .hm-lost) :is(a, button):focus-visible { outline-color: #fff; }
 .hm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 30px; }
 .hm-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 24px; border-radius: 12px; background: var(--lime); color: #141b17; font-size: 17px; font-weight: 680; transition: background .15s; }
 .hm-button:hover { background: #5cf0a5; } .hm-button:active { transform: translateY(1px); } .hm-dark { background: var(--ink); color: #fff; } .hm-dark:hover { background: #2b3830; }
@@ -52,6 +52,8 @@
 .hm-partner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; background: var(--ink); color: #fff; } .hm-partner > div { padding: 64px 48px 64px var(--side); } .hm-partner p { max-width: 460px; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--mist); }
 .hm-site .po-wall { position: relative; height: 560px; min-height: 0; } .hm-site .po-wall p { max-width: none; margin: 0; } .hm-site .po-wall small { display: none; }
 
+.hm-lost { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: calc(100dvh - 88px); padding: 40px var(--side) 72px; overflow: hidden; background: var(--ink); color: #fff; } .hm-lost > svg { width: 100vw; margin: 0 calc(-1 * var(--side)) 44px; } .hm-lost h1 { max-width: 12ch; font-size: clamp(44px, 5.9vw, 80px); font-weight: 750; line-height: .97; letter-spacing: -.042em; } .hm-lost p { max-width: 44ch; margin-top: 22px; font-size: 18px; line-height: 1.55; color: var(--mist); }
+.hm-lost > svg path { stroke: var(--lime); stroke-width: 11; stroke-linecap: round; } .hm-lost > svg circle { fill: var(--lime); } .hm-lost > svg .hm-band { stroke: var(--ink); stroke-width: 9; }
 .hm-film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: clamp(32px, 7vw, 104px); padding: 104px var(--side); } .hm-film > div:first-child > p { max-width: 44ch; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--soft); }
 .hm-film details { margin-top: 22px; font-size: 16px; line-height: 1.6; color: var(--soft); } .hm-film summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 620; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; } .hm-film summary::-webkit-details-marker { display: none; } .hm-film ol { margin: 8px 0 0; padding-left: 22px; }
 .hm-screen { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 26px; background: var(--ink); } .hm-screen :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
