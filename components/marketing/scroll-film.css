@@ -13,6 +13,10 @@
 .sf-foot { right: max(5vw, calc((100vw - 1184px) / 2)); bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 14px; line-height: 1.45; } .sf-foot p { max-width: 46ch; color: #dbe3dc; }
 .sf-foot a { display: inline-flex; align-items: center; flex: none; min-height: 44px; font-weight: 620; text-decoration: underline; text-underline-offset: 4px; }
 .hm-site main .sf a:focus-visible { outline-color: #fff; }
+/* Very wide: the words move out of the picture. */
+@media (min-width: 1440px) and (min-aspect-ratio: 1/1) { .sf-words, .sf-action, .sf-foot { left: max(5vw, calc((100vw - 1560px) / 2)); } .sf-foot { right: max(5vw, calc((100vw - 1560px) / 2)); } }
+/* A phone held sideways. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .sf-words { bottom: 96px; } .sf-action { bottom: 72px; } .sf-foot { bottom: 8px; font-size: 13px; } .sf-foot p { max-width: 70ch; } }
 /* Upright screens: words above, picture on the lower edge in full width. */
 @media (max-aspect-ratio: 1/1) {
   .sf-stage img { top: auto; bottom: 0; height: auto; }

@@ -18,7 +18,7 @@ describe("scroll film", () => {
     expect(filmPosition(0.5, 159)).toBeGreaterThan(70);
   });
   it("waits for the whole head", () => expect(readPackHead(new Uint8Array(11))).toBeNull());
-  it.each(["hoch"])("the file for %s is complete and starts where the still picture does", shape => {
+  it.each(["hoch", "quer"])("the file for %s is complete and starts where the still picture does", shape => {
     const data = new Uint8Array(readFileSync(`public/filme/mitglied-scroll-${shape}.bin`)), head = readPackHead(data)!;
     expect(head).toMatchObject({ count: 159, first: 6, step: 3 });
     expect(head.bytes + head.sizes.reduce((sum, size) => sum + size, 0)).toBe(data.length);
