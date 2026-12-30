@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { MonthPlanner } from "@/components/marketing/month-planner";
 import { FreeMachines } from "@/components/marketing/free-machines";
 import { OriginLink } from "@/components/origin-link";
+import { Film } from "@/components/marketing/film";
 import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -39,6 +40,8 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
         <li><strong>CHF 5</strong><h3>Weniger zahlen</h3><p>Das Guthaben geht von deiner nächsten Rechnung ab.</p></li>
       </ol>
     </section>
+
+    <Film name="mitglied" title="Vom Training zur kleineren Rechnung"><p>Folge dem grünen Faden: von deiner Monatsrechnung ins Studio und wieder zurück.</p></Film>
 
     <section className="hm-studios" id="gyms">
       <div className="hm-tour"><Image src="/szenen/bikestudio.webp" alt="Bike-Studio des Beispielstudios mit blauem Licht und Leuchtschrift" width={1600} height={1200} sizes="(max-width: 960px) 100vw, 760px" />
