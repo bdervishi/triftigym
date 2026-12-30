@@ -44,7 +44,7 @@
 .tr-strip button > span { position: absolute; z-index: 1; left: 10px; right: 8px; bottom: 8px; line-height: 1.15; overflow-wrap: anywhere; }
 .tr-strip [aria-current] { box-shadow: 0 0 0 3px #35df89; }
 .tr-strip .tr-end { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; background: #35df89; color: #0d1310; font-weight: 700; line-height: 1.2; text-decoration: none; }
-@media (max-width: 620px) { .tr-top { gap: 8px; padding-inline: 12px; } .tr-top > .tr-action { display: none; } .tr-info p { font-size: 15px; } .tr-strip > * { width: 112px; height: 70px; } }
+@media (max-width: 620px) { .tr-top { gap: 8px; padding-inline: 12px; } .tr:has(.tr-strip) .tr-action { display: none; } .tr-action { padding: 0 14px; font-size: 14px; } .tr-strip .tr-end { position: sticky; right: -8px; z-index: 2; box-shadow: 0 0 0 4px rgba(13, 19, 16, .55); } .tr-info p { font-size: 15px; } .tr-strip > * { width: 112px; height: 70px; } }
 @media (max-height: 520px) { .tr-info p, .tr-info small { display: none; } .tr-bottom { gap: 10px; padding-top: 40px; } .tr-strip > * { height: 52px; } }
 @media (prefers-reduced-motion: reduce) { .tr *, .tr *::after { animation: none !important; transition: none !important; } }
 .te-studio { display: grid; gap: 6px; max-width: 360px; margin-bottom: 16px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
