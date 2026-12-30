@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import nextConfig from "@/next.config";
 import films from "@/tools/filme/texte.json";
@@ -16,5 +17,8 @@ describe("headers", () => {
 describe("films on our own pages", () => {
   it.each(Object.entries(films))("%s ends with words that stay true", (_, film) => {
     expect(film.web.join(" ")).not.toMatch(/noch ist kein|gymora\.ch/i);
+  });
+  it.each(Object.keys(films))("%s has its film and its still picture", name => {
+    for (const end of ["mp4", "webp"]) expect(existsSync(`public/filme/${name}.${end}`)).toBe(true);
   });
 });

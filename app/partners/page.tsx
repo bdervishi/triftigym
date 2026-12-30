@@ -3,13 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FreeMachines } from "@/components/marketing/free-machines";
-import { Film } from "@/components/marketing/film";
-import { StudioWall } from "@/components/studio-wall";
+import { Film, FilmScreen, FilmText } from "@/components/marketing/film";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { salesOpenPublic } from "@/lib/sales";
 import "../home.css";
-import "./onboarding/onboarding.css";
 import { pageMeta } from "@/lib/site-meta";
 
 export const metadata: Metadata = pageMeta({ title: "Partner werden", description: "Mach dein Studio zum Teil des Gymora-Netzes: Check-in mit dem Handy, Besuche und Abrechnung im Studio-Portal. Jetzt unverbindlich anfragen.", path: "/partners", preview: "partner", previewAlt: "Dein Studio im Gymora-Netz. Empfang eines erfundenen Beispielstudios.", shareTitle: "Dein Studio im Gymora-Netz" });
@@ -34,8 +32,8 @@ export default async function PartnersPage() {
     <Film name="studio" title="So kommen Mitglieder zu dir"><p>Der grüne Faden führt aus den Quartieren in dein Studio. Jeder Check-in landet in deinem Portal.</p></Film>
 
     <section className="hm-get" id="usp-studios"><h2>Das bekommst du</h2>
-      <article className="hm-row"><StudioWall name="Dein Studio" /><div><h3>Check-in ohne neue Kasse</h3><p>Ein Tablet am Empfang zeigt einen QR-Code, der sich laufend ändert. Mitglieder scannen ihn beim Kommen und beim Gehen. Mehr braucht es nicht.</p></div></article>
-      <article className="hm-row hm-flip"><Image src="/szenen/bikestudio.webp" alt="Bike-Studio des Beispielstudios mit blauem Licht" width={1600} height={1200} sizes="(max-width: 960px) 100vw, 640px" /><div><h3>Deine Räume in 360 Grad</h3><p>Aus deinen Fotos wird ein Rundgang, den Interessierte im Browser öffnen. Du stellst ihn im Studio-Portal selbst zusammen.</p><Link className="hm-more" href="/rundgang/beispiel">Beispiel ansehen <Arrow /></Link></div></article>
+      <article className="hm-row"><FilmScreen name="empfang" title="Check-in ohne neue Kasse" /><div><h3>Check-in ohne neue Kasse</h3><p>Ein Tablet am Empfang zeigt einen QR-Code, der sich laufend ändert. Mitglieder scannen ihn beim Kommen und beim Gehen. Mehr braucht es nicht.</p><FilmText name="empfang" /></div></article>
+      <article className="hm-row hm-flip"><FilmScreen name="rundgang" title="Deine Räume in 360 Grad" /><div><h3>Deine Räume in 360 Grad</h3><p>Aus deinen Fotos wird ein Rundgang, den Interessierte im Browser öffnen. Du stellst ihn im Studio-Portal selbst zusammen.</p><FilmText name="rundgang" /><Link className="hm-more" href="/rundgang/beispiel">Beispiel ansehen <Arrow /></Link></div></article>
       <article className="hm-row"><FreeMachines /><div><h3>Freie Geräte auf einen Blick</h3><p>Live Floor zeigt pro Gerät, ob es frei, belegt oder bald frei ist. Gesichter werden nicht erkannt. Das Modul ist im Pilotbetrieb, wir richten es mit dir ein.</p><Link className="hm-more" href="/coach">Mehr zu Live Floor <Arrow /></Link></div></article>
       <ul className="hm-portal"><li><b>Besuche</b>Jeder Check-in mit Datum und Dauer.</li><li><b>Auszahlungen</b>Jeder Monat mit Abrechnung an einem Ort.</li><li><b>Profil</b>Adresse, Angebot und Bilder pflegst du selbst.</li></ul>
     </section>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Film } from "@/components/marketing/film";
 import { SiteHeader } from "@/components/site-header";
 import { CostCalculator, ShareLink } from "@/components/waitlist";
 import { calculatorSource, waitlistSource } from "@/lib/domain/origin";
@@ -17,5 +18,7 @@ export default async function CalculatorPage({ searchParams }: { searchParams: P
     <CostCalculator source={from} />
     <div><p>Der Rechner gehört zu Gymora, einem Fitness-Abo für mehrere Studios, das wir in Zürich aufbauen. <b>Noch ist kein Studio dabei.</b> Sag uns, welches du dir wünschst.</p>
       <div className="wl-actions"><Link className="button button-lime" href={`/warteliste?von=${calculatorSource(from)}`}>Wunschstudio nennen</Link><ShareLink path="/rechner?von=empfehlung" text="Was kostet dich ein Training wirklich?" /></div></div>
-  </div></main></div>;
+  </div>
+    <Film name="woche" title="Ein Abo für deine ganze Woche"><p>So stellen wir uns das vor: morgens beim Büro, abends um die Ecke, am Wochenende am See. Der grüne Faden verbindet alle drei.</p></Film>
+  </main></div>;
 }

@@ -1,0 +1,19 @@
+/* Films: used on several pages, so they bring their own colours. */
+.hm-film, .hm-screen, .hm-film-text { --ink: #141b17; --lime: #35df89; --green: #0b6b40; --soft: #4d594f; }
+.hm-film { --edge: max(5vw, calc((100vw - 1184px) / 2)); }
+.hm-film.hm-film h2 { margin: 0; font-family: var(--ui-display); font-size: clamp(31px, 3.8vw, 48px); font-weight: 730; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
+.hm-film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: clamp(32px, 7vw, 104px); padding: 104px var(--edge); } .hm-film.hm-film > div:first-child > p { max-width: 44ch; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--soft); text-wrap: pretty; }
+.hm-film-text { margin-top: 22px; font-size: 16px; line-height: 1.6; color: var(--soft); } .hm-film-text summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 620; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; } .hm-film-text summary::-webkit-details-marker { display: none; } .hm-film-text ol { margin: 8px 0 0; padding-left: 22px; }
+.hm-screen { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 26px; background: var(--ink); } .hm-screen :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hm-screen button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: #141b17; font: inherit; cursor: pointer; } .hm-screen button span { position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 12px; background: var(--lime); font-size: 17px; font-weight: 680; transition: background .15s; } .hm-screen button:hover span { background: #5cf0a5; }
+.hm-screen.hm-screen button:focus-visible { outline: 4px solid var(--green); outline-offset: 3px; border-radius: 26px; }
+/* Beside a paragraph the film is smaller: it explains that one point. */
+.hm-row:has(> .hm-screen) { grid-template-columns: 300px minmax(0, 1fr); } .hm-flip:has(> .hm-screen) { grid-template-columns: minmax(0, 1fr) 300px; }
+.hm-row > .hm-screen button span { left: 14px; right: 14px; bottom: 14px; gap: 8px; font-size: 15px; white-space: nowrap; }
+.wz-how + .hm-film { padding-top: 40px; }
+/* Inside a page column that already has its own margin. */
+.wl > .hm-film { padding: 88px 0 0; }
+@media (max-width: 960px) {
+  .hm-film { --edge: 20px; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 64px; } .wl > .hm-film { padding-block: 64px 0; } .hm-screen { max-width: 420px; margin: 0 auto; } .hm-flip:has(> .hm-screen) { grid-template-columns: 300px minmax(0, 1fr); } .wz-how + .hm-film { padding-top: 24px; }
+}
+@media (max-width: 640px) { .hm-row.hm-row:has(> .hm-screen) { grid-template-columns: minmax(0, 1fr); } .hm-row > .hm-screen { max-width: 300px; } }
