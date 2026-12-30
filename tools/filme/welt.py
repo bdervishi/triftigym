@@ -89,6 +89,9 @@ def group(f, at=(0,0,0)):  # objects that move together
     return e
 def word(t, c, size, m="ink", depth=.12, up=True, align="CENTER"):
     o = R.text(t, c, size, m, (P/2,0,0) if up else (0,0,0), depth); o.data.font = FONT; o.data.align_x = align; o.data.offset = 0; o.data.bevel_depth = min(.018, depth*.2); o.data.bevel_resolution = 2; return o
+def sign(t, x, y, z, size):  # bright letters on a dark board, so they stand out from the houses behind
+    o = word(t, (x,y,z), size, "sign", .05); bpy.context.view_layer.update(); R.box((x,y+.10,z), (o.dimensions.x+size*.8,.12,size*1.42), "ink", .04)
+def boat(x, y, a): k = Kit((x,y,0), a); k.box((0,0,.10), (.32,.95,.14), "paper", .05); k.cyl((0,.05,.62), .016, 1.05, "grey"); k.box((0,-.16,.62), (.02,.42,.80), "sign", .005, (.24,0,0))
 def ground(): R.box((0,8,-.5), (160,160,1), "ground", 0)
 def house(x, y, sx, sy, h, seed=0):
     g = random.Random(seed*7919+int(x*10)*31+int(y*10)); R.box((x,y,h/2), (sx,sy,h), "clay" if g.random() < .6 else "paper", .03); R.box((x,y,h+.03), (sx+.06,sy+.06,.07), "paper", .015)
@@ -114,9 +117,9 @@ def tablet(x, y, z=.95, a=0, s=1):  # returns the lit front, so it can answer a 
             if c: u, v = (i-3)*.062*s, (j-3)*.062*s; q.append(k.box((u, -.076-v*math.sin(.28), z+.13-v*math.cos(.28)), (.056*s,.012,.056*s), "ink", 0, (-.28,0,0)))
     return on, q
 
-def hall(y=0, sx=9.6):  # a studio without roof and front, so everybody can look in; y is its middle
-    h = sx/2; R.box((0,y,.02), (sx,6.6,.10), "paper", .03); R.box((0,y,.075), (sx-.3,6.3,.012), "floor", 0); R.box((0,y+3.25,.95), (sx,.14,1.9), "paper", .02); R.box((-h+.05,y+.1,.95), (.14,6.4,1.9), "paper", .02); R.box((h-.05,y+1.3,.95), (.14,4,1.9), "paper", .02)
-    [R.ball((x,y+3.14,1.78), .05, "lamp") for x in np.linspace(-h+.6,h-.6,12)]
+def hall(y=0, sx=9.6, x=0):  # a studio without roof and front, so everybody can look in; x and y are its middle
+    h = sx/2; R.box((x,y,.02), (sx,6.6,.10), "paper", .03); R.box((x,y,.075), (sx-.3,6.3,.012), "floor", 0); R.box((x,y+3.25,.95), (sx,.14,1.9), "paper", .02); R.box((x-h+.05,y+.1,.95), (.14,6.4,1.9), "paper", .02); R.box((x+h-.05,y+1.3,.95), (.14,4,1.9), "paper", .02)
+    [R.ball((x+q,y+3.14,1.78), .05, "lamp") for q in np.linspace(-h+.6,h-.6,int(sx*1.25))]
 def freeze(keep=()):  # everything built so far stands still: one mesh per material, so a frame starts quickly
     import bmesh
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); by = {}; keep = set(keep)
@@ -126,6 +129,10 @@ def freeze(keep=()):  # everything built so far stands still: one mesh per mater
         by.setdefault(n, bmesh.new()).from_mesh(me); bpy.data.meshes.remove(me)
     for n, bm in by.items(): me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); me.materials.append(bpy.data.materials[n]); o = bpy.data.objects.new("fest-"+n, me); col.objects.link(o)
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)
+
+def circle(x, y, rad, z=0, a=0, turns=1):  # points of a round path that starts at angle a (degrees)
+    n = round(12*turns); return [(x+rad*math.cos(math.radians(a+30*k)), y+rad*math.sin(math.radians(a+30*k)), z) for k in range(n+1)]
+def rect(x, y, a, b, z, q=.16): return Path([(x+a*s,y+b*u,z) for s,u in ((0,-1),(1-q/a,-1),(1,-1+q/b),(1,0),(1,1-q/b),(1-q/a,1),(0,1),(-1+q/a,1),(-1,1-q/b),(-1,0),(-1,-1+q/b),(-1+q/a,-1))], True, 10)
 
 # --- camera and rendering
 class Camera:  # keys: (t, x, y, z looked at, distance, azimuth, elevation); corners are rounded over time

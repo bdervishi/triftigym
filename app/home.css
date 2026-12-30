@@ -4,7 +4,7 @@
 .hm-site h2 { font-size: clamp(31px, 3.8vw, 48px); font-weight: 730; line-height: 1.04; letter-spacing: -.032em; }
 .hm-site p { margin: 0; }
 .hm-site main :is(a, button, summary):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 10px; }
-.hm-site main :is(.hm-hero, .hm-tour, .hm-partner, .hm-pitch) :is(a, button):focus-visible { outline-color: #fff; }
+.hm-site main :is(.hm-hero, .hm-tour, .hm-partner, .hm-pitch, .hm-lost) :is(a, button):focus-visible { outline-color: #fff; }
 .hm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 30px; }
 .hm-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 24px; border-radius: 12px; background: var(--lime); color: #141b17; font-size: 17px; font-weight: 680; transition: background .15s; }
 .hm-button:hover { background: #5cf0a5; } .hm-button:active { transform: translateY(1px); } .hm-dark { background: var(--ink); color: #fff; } .hm-dark:hover { background: #2b3830; }
@@ -52,6 +52,13 @@
 .hm-partner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; background: var(--ink); color: #fff; } .hm-partner > div { padding: 64px 48px 64px var(--side); } .hm-partner p { max-width: 460px; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--mist); }
 .hm-site .po-wall { position: relative; height: 560px; min-height: 0; } .hm-site .po-wall p { max-width: none; margin: 0; } .hm-site .po-wall small { display: none; }
 
+.hm-lost { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: calc(100dvh - 88px); padding: 40px var(--side) 72px; overflow: hidden; background: var(--ink); color: #fff; } .hm-lost > svg { width: 100vw; margin: 0 calc(-1 * var(--side)) 44px; } .hm-lost h1 { max-width: 12ch; font-size: clamp(44px, 5.9vw, 80px); font-weight: 750; line-height: .97; letter-spacing: -.042em; } .hm-lost p { max-width: 44ch; margin-top: 22px; font-size: 18px; line-height: 1.55; color: var(--mist); }
+.hm-lost > svg path { stroke: var(--lime); stroke-width: 11; stroke-linecap: round; } .hm-lost > svg circle { fill: var(--lime); } .hm-lost > svg .hm-band { stroke: var(--ink); stroke-width: 9; }
+.hm-film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: clamp(32px, 7vw, 104px); padding: 104px var(--side); } .hm-film > div:first-child > p { max-width: 44ch; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--soft); }
+.hm-film details { margin-top: 22px; font-size: 16px; line-height: 1.6; color: var(--soft); } .hm-film summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 620; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; } .hm-film summary::-webkit-details-marker { display: none; } .hm-film ol { margin: 8px 0 0; padding-left: 22px; }
+.hm-screen { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 26px; background: var(--ink); } .hm-screen :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hm-screen button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: #141b17; font: inherit; cursor: pointer; } .hm-screen button span { position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 12px; background: var(--lime); font-size: 17px; font-weight: 680; transition: background .15s; } .hm-screen button:hover span { background: #5cf0a5; }
+.hm-site main .hm-screen button:focus-visible { outline: 4px solid var(--green); outline-offset: 3px; border-radius: 26px; }
 .hm-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 32px 64px; padding: 104px var(--side); } .hm-faq details { border-bottom: 1.5px solid var(--line); } .hm-faq details:first-child { border-top: 1.5px solid var(--line); }
 .hm-faq summary { position: relative; list-style: none; padding: 20px 44px 20px 0; font-size: 19px; font-weight: 630; line-height: 1.35; cursor: pointer; } .hm-faq summary::-webkit-details-marker { display: none; }
 .hm-faq summary::after { content: ""; position: absolute; right: 8px; top: 28px; width: 11px; height: 11px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-3px, -3px); transition: transform .2s; } .hm-faq [open] summary::after { transform: rotate(-135deg) translate(-3px, -3px); }
@@ -75,7 +82,7 @@
   .hm-site { --side: 20px; }
   .hm-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; min-height: 0; padding: 30px 20px 44px; } .hm-intro h1 { font-size: clamp(42px, 12.4vw, 72px); } .hm-intro > p { margin-top: 18px; font-size: 17px; } .hm-actions { margin-top: 24px; } .hm-intro .hm-note { margin-top: 20px; max-width: none; }
   .hm-month { width: 100%; max-width: 560px; }
-  .hm-visit, .hm-faq { padding-block: 64px; } .hm-start { padding-bottom: 0; } .hm-studios, .hm-live { padding-bottom: 64px; }
+  .hm-visit, .hm-faq, .hm-film { padding-block: 64px; } .hm-film { grid-template-columns: minmax(0, 1fr); gap: 30px; } .hm-screen { max-width: 420px; margin: 0 auto; } .hm-start { padding-bottom: 0; } .hm-studios, .hm-live { padding-bottom: 64px; }
   .hm-visit:not(.hm-start) ol { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 34px; } .hm-visit li { grid-template-rows: auto; padding: 0; } .hm-bar { height: 72px; } .hm-visit h3 { margin-top: 12px; } .hm-visit p { margin-top: 4px; }
   .hm-start ol { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 32px; } .hm-start li { grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; } .hm-start time { grid-row: 1 / span 2; align-self: start; } .hm-start h3 { margin: 0; } 
   .hm-studios { grid-template-columns: minmax(0, 1fr); } .hm-tour { min-height: 520px; } .hm-tour > div { padding: 130px 22px 24px; } .hm-wish { padding: 28px 22px 24px; }

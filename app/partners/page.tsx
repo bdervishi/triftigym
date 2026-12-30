@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FreeMachines } from "@/components/marketing/free-machines";
+import { Film } from "@/components/marketing/film";
 import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -29,6 +30,8 @@ export default async function PartnersPage() {
       <p>Gymora ist ein Fitness-Abo für mehrere Studios. Mitglieder checken bei dir mit dem Handy ein, du siehst jeden Besuch in deinem Studio-Portal.{!open && <> Wir starten in Zürich und suchen <b>die ersten Studios</b>.</>}</p>
       <div className="hm-actions"><Link className="hm-button" href="/partners/onboarding">Studio anmelden <Arrow /></Link><Link className="hm-link" href="/partners/anleitung">So läuft die Einrichtung</Link></div>
     </div></section>
+
+    <Film name="studio" title="So kommen Mitglieder zu dir"><p>Der grüne Faden führt aus den Quartieren in dein Studio. Jeder Check-in landet in deinem Portal.</p></Film>
 
     <section className="hm-get" id="usp-studios"><h2>Das bekommst du</h2>
       <article className="hm-row"><StudioWall name="Dein Studio" /><div><h3>Check-in ohne neue Kasse</h3><p>Ein Tablet am Empfang zeigt einen QR-Code, der sich laufend ändert. Mitglieder scannen ihn beim Kommen und beim Gehen. Mehr braucht es nicht.</p></div></article>

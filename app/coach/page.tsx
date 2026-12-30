@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Film } from "@/components/marketing/film";
 import { LiveDemo } from "@/components/marketing/live-demo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -26,6 +27,8 @@ export default function LiveFloorPage() {
 
     <section className="lv-private"><div><h2>Das Bild bleibt im Studio</h2><p>Ein Rechner im Studio wertet das Kamerabild aus. Es wird nicht gespeichert und nicht verschickt. Für Live Floor bekommt Gymora nur Gerät, Status und Uhrzeit, wie in dieser Tabelle.</p><p>Ein Schild im Studio weist auf die Kameras hin.</p><Link className="hm-more" href="/privacy">Zum Datenschutzhinweis <Arrow /></Link></div>
       <table><caption>Das kommt bei Gymora an (Beispiel)</caption><thead><tr><th scope="col">Zeit</th><th scope="col">Gerät</th><th scope="col">Status</th></tr></thead><tbody>{[["18:21", "Laufband 4", "belegt"], ["18:24", "Bike 1", "wird frei"], ["18:25", "Bike 1", "frei"], ["18:31", "Laufband 2", "belegt"]].map(row => <tr key={row[0]}>{row.map(cell => <td key={cell}>{cell}</td>)}</tr>)}</tbody></table></section>
+
+    <Film name="livefloor" title="Der kürzeste Weg zum freien Gerät"><p>Der grüne Faden zeigt, wie aus einem Kamerabild ein klares «frei» wird.</p></Film>
 
     <section className="lv-use"><h2>Drei Orte, an denen es hilft</h2><dl>
       <div><dt>Am Eingang</dt><dd>Ein Bildschirm zeigt alle Geräte als Ampel. Wer hereinkommt, sieht sofort, wo Platz ist.</dd></div>
