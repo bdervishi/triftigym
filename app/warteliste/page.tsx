@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Film } from "@/components/marketing/film";
 import { SiteHeader } from "@/components/site-header";
 import { WaitlistForm } from "@/components/waitlist";
 import { waitlistSource } from "@/lib/domain/origin";
@@ -23,6 +24,7 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Pro
       <li><b>Wir fragen bei Studios an</b><span>Zuerst dort, wo sich die meisten von euch eines wünschen.</span></li>
       <li><b>Du hörst vom Start</b><span>Höchstens eine E-Mail pro Monat. Abmelden kannst du dich in jeder davon.</span></li>
     </ol></section>
+    <Film name="wunsch" title="Dein Wunsch zählt mit"><p>Jeder Wunsch wickelt eine Runde Faden auf die Spule seines Quartiers. Wo am meisten zusammenkommt, fragen wir zuerst an.</p></Film>
     <section className="wz-look">
       <Image src="/szenen/flaeche.webp" alt="Trainingsfläche des Beispielstudios mit Hanteln, Racks und Kunstrasenbahn" width={2000} height={940} sizes="(max-width: 1240px) 100vw, 1180px" />
       <div><h2>Schau dich im Beispielstudio um</h2><p>Ein Rundgang durch sechs Räume. Das Studio ist erfunden und am Computer erzeugt.</p>
