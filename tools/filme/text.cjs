@@ -12,6 +12,7 @@ const html = `<style>${font("Titel", "bricolage-grotesque/files/bricolage-grotes
 .k{color:#35df89}
 #uhr{position:absolute;left:84px;top:576px;display:flex;align-items:center;gap:20px;padding:14px 30px 16px;border-radius:99px;background:#f8f9f5;color:#141b17;font:700 44px/1 Titel;font-variant-numeric:tabular-nums}#uhr:before{content:"";width:20px;height:20px;border-radius:50%;background:#0b6b40}
 #klein{position:absolute;left:84px;right:84px;font:500 29px/1.4 Text;color:#f8f9f5;text-wrap:balance;text-shadow:0 0 14px #0b1410,0 0 4px #0b1410}
+#klein.ende{right:auto;max-width:912px;padding:9px 24px 12px;border-radius:26px;background:#0b1410c8} /* houses may stand behind the end card */
 #karte p{margin-top:26px;font:480 40px/1.38 Text;color:#dbe3dc;text-wrap:balance}#karte b{display:inline-block;margin-top:34px;padding:22px 38px 26px;border-radius:99px;background:#35df89;color:#141b17;font:760 46px/1 Titel;letter-spacing:-.01em}
 #logo{position:absolute;left:84px;top:128px;width:330px}#logo svg{display:block;width:100%}</style>
 <div id="dunkel"></div><div id="logo">${logo}</div><div id="uhr"></div><div id="klein"></div><div id="karte"><h1></h1><p></p><b></b></div>`;
@@ -27,7 +28,7 @@ function setup(spec) {
     $("#karte").style.display = e > 0 ? "" : "none"; document.querySelectorAll("#karte i").forEach((el, i) => { el.style.transform = `translateY(${110 * (1 - out3((e - i * .055) / .5))}%)`; }); show($("#karte p"), (e - .45) / .5); show($("#karte b"), (e - .75) / .5); show($("#logo"), (e + .1) / .5, 0);
     if (spec.klein) { // sits right under the current sentence, or under the end card
       const k = $("#klein"), last = lines.filter(l => t >= l.a - .02).pop() || lines[0], under = e > 0 ? $(spec.karte[2] ? "#karte b" : "#karte p").getBoundingClientRect().bottom + 26 : 250 + last.d.querySelector("h1").offsetHeight;
-      k.style.top = `${under}px`; k.style.opacity = e > 0 ? clamp((e - 1) / .4) : t < spec.klein[0] ? 0 : Math.min(clamp((t - Math.max(spec.klein[0], last.a) - .35) / .4), 1 - clamp((t - last.b) / .28));
+      k.classList.toggle("ende", e > 0); k.style.top = `${under}px`; k.style.opacity = e > 0 ? clamp((e - 1) / .4) : t < spec.klein[0] ? 0 : Math.min(clamp((t - Math.max(spec.klein[0], last.a) - .35) / .4), 1 - clamp((t - last.b) / .28));
     } else $("#klein").style.display = "none";
     if (spec.uhr) { const [a, b, ks] = spec.uhr; $("#uhr").style.opacity = clamp((t - a) / .3) * (1 - clamp((t - b) / .3)); let i = ks.findIndex(k => k[0] > t); i = i < 0 ? ks.length : i; const p = ks[Math.max(0, i - 1)], n = ks[Math.min(ks.length - 1, i)], x = n === p ? 0 : clamp((t - p[0]) / (n[0] - p[0])), m = Math.floor(min(p[1]) + (min(n[1]) - min(p[1])) * x); $("#uhr").textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; } else $("#uhr").style.display = "none";
   };
