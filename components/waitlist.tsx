@@ -6,6 +6,7 @@ import { mailSuggestion } from "@/lib/domain/mail-hint";
 import { errorText } from "@/lib/error-text";
 import { EXAMPLE_PLAN, MAX_VISITS, trainingCost } from "@/lib/domain/training-cost";
 import { formatMoney } from "@/lib/format";
+import { calm, shakeInvalid } from "@/lib/motion";
 import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE } from "@/lib/domain/zurich";
 import { WAITLIST_CONSENT } from "@/lib/domain/waitlist-consent";
 
@@ -58,7 +59,7 @@ function ResendMail({ entry }: { entry: Entry }) {
 
 /** Sign-up for the waiting list, with the city as a map to pick from. Counts only after the link in the mail was opened. */
 export function WaitlistForm({ source, children }: { source: string; children: ReactNode }) {
-  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<"" | "is-busy" | "is-done">("");
   const [error, setError] = useState("");
   const [entry, setEntry] = useState<Entry | null>(null);
   const [sent, setSent] = useState(false);
@@ -76,16 +77,18 @@ export function WaitlistForm({ source, children }: { source: string; children: R
   const outside = !quarter && /^[1-9]\d{3}$/.test(code);
   useEffect(() => { if (sent) { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "nearest" }); } }, [sent]);
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault(); setStep("is-busy"); setError("");
     const form = new FormData(event.currentTarget);
     const next: Entry = { email, postalCode: code, wish: String(form.get("wish") ?? ""), source, consent: form.get("consent") === "on", website: String(form.get("website") ?? "") };
     try {
       await post("/api/waitlist", next);
+      setStep("is-done");
+      await new Promise(done => setTimeout(done, calm() ? 0 : 850)); // long enough to see the tick
       setEntry(next); setSent(true);
     } catch (failure) { setError(errorText(failure, "Das hat nicht geklappt. Bitte versuche es noch einmal.")); }
-    finally { setBusy(false); }
+    finally { setStep(""); }
   }
-  return <form className="wz-hero" onSubmit={submit}>
+  return <form className="wz-hero" onSubmit={submit} onInvalidCapture={shakeInvalid}>
     <div className="wz-intro">{children}</div>
     <fieldset className="wz-map" disabled={sent}>
       <legend>Tippe auf dein Quartier</legend>
@@ -110,7 +113,7 @@ export function WaitlistForm({ source, children }: { source: string; children: R
       <label className="wl-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       <label className="wz-consent wz-wide"><input type="checkbox" name="consent" required defaultChecked={entry?.consent} /><span>{WAITLIST_CONSENT} Mehr dazu im <Link href="/privacy">Datenschutzhinweis</Link>.</span></label>
       {error && <p role="alert" className="wz-error wz-wide">{error}</p>}
-      <button className="wz-submit wz-wide" disabled={busy}>{busy ? "Wird eingetragen …" : "Auf die Warteliste"}</button>
+      <button className={`wz-submit wz-wide ${step}`} disabled={step !== ""}><span>{step ? "Wird eingetragen …" : "Auf die Warteliste"}</span>{step === "is-done" && <Check size={28} strokeWidth={3} aria-hidden="true" />}</button>
       <p className="wz-small wz-wide">Kostenlos, unverbindlich und ohne Konto.</p>
     </div>}
   </form>;

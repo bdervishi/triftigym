@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, Navigation, Phone, QrCode, Rotate3d } from "lucide-react";
 import { usePresentation } from "@/components/presentation-context";
 import { Badge, Card, Skeleton } from "@/components/portal/ui";
+import { openedStudio } from "@/lib/motion";
 import { WEEKDAYS } from "@/lib/domain/gym-profile";
 import { amenityLabels, deviceCategory, mapsUrl, openStatus, swissTime, type GymPage } from "@/lib/domain/gym-page";
 import { demoGymPage } from "@/lib/portal/demo-data";
@@ -29,7 +30,8 @@ export function GymPageView({ id }: { id: string }) {
 
   const back = <Link href="/member/gyms" className="gp-back"><ArrowLeft size={16} />Alle Partner-Gyms</Link>;
   if (error) return <>{back}<div role="alert" className="ui-alert tone-alert"><p>{error}</p></div></>;
-  if (!gym) return <>{back}<Skeleton rows={7} /></>;
+  const known = openedStudio(id);
+  if (!gym) return <>{back}{known && <header className="gp-head"><h1>{known.name}</h1><p>{known.place}</p></header>}<Skeleton rows={7} /></>;
   const photos = gym.photos.filter(photo => photo.url);
   const photo = photos[shown] ?? photos[0];
   const status = now ? openStatus(gym.openingHours, now) : null;
@@ -38,14 +40,6 @@ export function GymPageView({ id }: { id: string }) {
   const amenities = amenityLabels(gym.amenities);
   return <>
     {back}
-    {photo && <div className="gp-photos">
-      {/* eslint-disable-next-line @next/next/no-img-element -- signed storage link, already downscaled */}
-      <img className="gp-photo" src={photo.url!} alt={`${gym.name}, Foto ${photos.indexOf(photo) + 1} von ${photos.length}`} />
-      {photos.length > 1 && <div className="gp-thumbs">{photos.map((item, index) => <button key={item.id} type="button" aria-label={`Foto ${index + 1} zeigen`} aria-pressed={item === photo} onClick={() => setShown(index)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.url!} alt="" loading="lazy" />
-      </button>)}</div>}
-    </div>}
     <header className="gp-head">
       <h1>{gym.name}</h1>
       <p>{[gym.address, [gym.postalCode, gym.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</p>
@@ -58,6 +52,14 @@ export function GymPageView({ id }: { id: string }) {
         {gym.website && <a className="ui-btn ui-btn-ghost" href={gym.website} target="_blank" rel="noreferrer"><ExternalLink size={16} />Website</a>}
       </div>
     </header>
+    {photo && <div className="gp-photos">
+      {/* eslint-disable-next-line @next/next/no-img-element -- signed storage link, already downscaled */}
+      <img className="gp-photo" src={photo.url!} alt={`${gym.name}, Foto ${photos.indexOf(photo) + 1} von ${photos.length}`} />
+      {photos.length > 1 && <div className="gp-thumbs">{photos.map((item, index) => <button key={item.id} type="button" aria-label={`Foto ${index + 1} zeigen`} aria-pressed={item === photo} onClick={() => setShown(index)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={item.url!} alt="" loading="lazy" />
+      </button>)}</div>}
+    </div>}
     <div className="ui-grid-2 gp-cards">
       <Card title="Öffnungszeiten">{hasHours
         ? <dl className="gp-hours">{WEEKDAYS.map(([key, label], index) => <div key={key} className={index === today ? "is-today" : ""}><dt>{label}</dt><dd>{gym.openingHours[key]?.replaceAll("-", "–") ?? "geschlossen"}</dd></div>)}</dl>

@@ -57,7 +57,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
   storageKey: string; config: SectionConfig; rows: Row[]; limit?: number;
   rowActions?: (row: Row, close: () => void) => ReactNode; detailExtra?: (row: Row) => ReactNode; toolbarExtra?: ReactNode;
   /** Opens a page of its own instead of the detail drawer. */
-  onOpen?: (row: Row) => void;
+  onOpen?: (row: Row, item: HTMLElement) => void;
 }) {
   const [view, setView] = useState<ViewKind>(config.defaultView ?? config.views[0]);
   const [search, setSearch] = useState("");
@@ -98,13 +98,13 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     const blob = new Blob(["﻿" + toCsv(filtered, config.fields)], { type: "text/csv;charset=utf-8" });
     downloadBlob(blob, `gymora-${storageKey.replace(/\W+/g, "-")}-${new Date().toISOString().slice(0, 10)}.csv`);
   }
-  const open = (row: Row) => onOpen ? onOpen(row) : setSelected(row);
-  const keyOpen = (row: Row) => (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(row); } };
+  const open = (row: Row, item: HTMLElement) => onOpen ? onOpen(row, item) : setSelected(row);
+  const keyOpen = (row: Row) => (event: React.KeyboardEvent<HTMLElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(row, event.currentTarget); } };
   const rowStatus = (row: Row) => config.status ? statusInfo(config.status.vocab, readPath(row, config.status.path)) : null;
 
   const cardItem = (row: Row, compact = false) => {
     const state = rowStatus(row);
-    return <div key={String(row.id)} className={`ui-item ${compact ? "is-compact" : ""}`} tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
+    return <div key={String(row.id)} className={`ui-item ${compact ? "is-compact" : ""}`} tabIndex={0} role="button" onClick={event => open(row, event.currentTarget)} onKeyDown={keyOpen(row)}>
       <header>
         {config.card.avatar && <Avatar name={config.card.avatar(row)} size={compact ? 28 : 36} />}
         <div className="ui-item-title"><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>
@@ -120,7 +120,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
   else if (!filtered.length) body = <EmptyState title="Keine Treffer" action={<button className="ui-btn ui-btn-ghost" onClick={() => { setSearch(""); setStatus("all"); }}>Filter zurücksetzen</button>}>Versuche einen anderen Suchbegriff oder Status.</EmptyState>;
   else if (view === "table") body = <div className="ui-table-wrap"><table className="ui-table">
     <thead><tr>{tableFields.map(field => <th key={field.key} className={field.align === "right" ? "is-right" : ""} scope="col">{field.label}</th>)}</tr></thead>
-    <tbody>{shown.map(row => <tr key={String(row.id)} tabIndex={0} onClick={() => open(row)} onKeyDown={keyOpen(row)}>
+    <tbody>{shown.map(row => <tr key={String(row.id)} tabIndex={0} onClick={event => open(row, event.currentTarget)} onKeyDown={keyOpen(row)}>
       {tableFields.map((field, index) => <td key={field.key} className={field.align === "right" ? "is-right" : ""}>{index === 0 && config.card.avatar ? <span className="ui-cell-person"><Avatar name={config.card.avatar(row)} size={28} />{renderField(field, row)}</span> : renderField(field, row)}</td>)}
     </tr>)}</tbody>
   </table></div>;
@@ -140,7 +140,7 @@ export function DataView({ storageKey, config, rows: sourceRows, limit, rowActio
     body = <div className="ui-timeline">{[...groups.entries()].map(([label, items]) => <section key={label}><h2>{label}<span>{items.length}</span></h2><ol>{items.map(row => {
       const state = rowStatus(row); const when = readPath(row, path);
       // A plain date has no time to show; the day is already the heading.
-      return <li key={String(row.id)}><div className="ui-timeline-row" tabIndex={0} role="button" onClick={() => open(row)} onKeyDown={keyOpen(row)}>
+      return <li key={String(row.id)}><div className="ui-timeline-row" tabIndex={0} role="button" onClick={event => open(row, event.currentTarget)} onKeyDown={keyOpen(row)}>
         <time dateTime={String(when ?? "")}>{/^\d{4}-\d{2}-\d{2}$/.test(String(when)) ? "" : formatTime(when)}</time>
         <i className={`ui-dot tone-${state?.tone ?? "neutral"}`} aria-hidden="true" />
         <div><b>{config.card.title(row)}</b>{config.card.subtitle && <small>{config.card.subtitle(row)}</small>}</div>

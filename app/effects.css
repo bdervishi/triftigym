@@ -1,0 +1,35 @@
+/* Small movements that explain what just happened. Whoever asked for less motion gets none of them (see globals.css). */
+
+/* A link draws its line like the green thread in the films. */
+:is(a, button):is(.hm-link, .hm-more, .wz-link, .au-link, .sg-link) { background: linear-gradient(var(--thread, #0b6b40), var(--thread, #0b6b40)) 0 calc(50% + .8em) / 0 3px no-repeat; transition: background-size .34s cubic-bezier(.3, .7, .2, 1), text-decoration-color .2s; }
+:is(.hm-hero, .hm-partner, .hm-pitch, .hm-lost, .wz-hero, .sf) { --thread: #35df89; }
+@media (hover: hover) { :is(a, button):is(.hm-link, .hm-more, .wz-link, .au-link, .sg-link):hover:not(:disabled) { background-size: 100% 3px; text-decoration-color: transparent; } }
+:is(a, button):is(.hm-link, .hm-more, .wz-link, .au-link, .sg-link):focus-visible { background-size: 100% 3px; text-decoration-color: transparent; }
+
+/* A message about something wrong shakes once. */
+.au-alert, .wz-error { animation: fx-shake .42s ease-out; }
+@keyframes fx-shake { 0%, 100% { transform: none; } 16% { transform: translateX(-7px); } 33% { transform: translateX(6px); } 50% { transform: translateX(-4px); } 67% { transform: translateX(3px); } 84% { transform: translateX(-1px); } }
+
+/* The mark of the active item glides (useGlide). */
+.ui-segmented, .mx-nav-top, .mx-nav-bottom > div, .sg-choice { position: relative; }
+[data-glide]::before { content: ""; position: absolute; top: 0; left: 0; width: var(--gw); height: var(--gh); transform: translate(var(--gx), var(--gy)); }
+[data-glide="on"]::before { transition: transform .32s cubic-bezier(.3, .8, .2, 1), width .32s cubic-bezier(.3, .8, .2, 1); }
+[data-glide] > * { position: relative; z-index: 1; }
+.ui-segmented[data-glide]::before { border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(23, 27, 25, .1), 0 0 0 1px rgba(23, 27, 25, .04); } .ui-segmented[data-glide] button.is-active { background: none; box-shadow: none; }
+.mx-nav-top[data-glide]::before { border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(23, 27, 25, .08), 0 0 0 1px var(--ui-line); } .mx-nav-top[data-glide] .mx-nav-item.is-active { background: none; box-shadow: none; }
+.mx-nav-bottom > div[data-glide]::before { border-radius: 14px; background: rgba(255, 255, 255, .1); } .mx-nav-bottom > div[data-glide] .mx-nav-item.is-active { background: none; }
+.sg-choice[data-glide]::before { background: #19221c; } .sg-choice[data-glide] button[aria-pressed="true"] { background: none; } .sg-choice button { transition: color .2s .06s; }
+
+/* A studio card grows into the page of the studio (growInto). */
+.gp-head { view-transition-name: studio; }
+::view-transition-group(studio) { animation-duration: .38s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; }
+::view-transition-old(studio), ::view-transition-new(studio) { height: 100%; object-fit: none; object-position: 0 0; overflow: clip; }
+
+/* The button of the waiting list becomes round, turns, and ends as a tick. */
+.wz-fields .wz-submit { position: relative; justify-self: center; width: 100%; transition: background .15s, transform .1s, width .34s cubic-bezier(.4, 0, .2, 1), border-radius .34s, padding .34s; }
+.wz-fields .wz-submit > span { white-space: nowrap; transition: opacity .12s; } .wz-fields .wz-submit > svg { position: absolute; }
+.wz-fields .wz-submit:is(.is-busy, .is-done) { width: 56px; padding: 0; border-radius: 28px; opacity: 1; } .wz-fields .wz-submit:is(.is-busy, .is-done) > span { position: absolute; opacity: 0; }
+.wz-fields .wz-submit.is-busy::after { content: ""; width: 24px; height: 24px; border: 3px solid rgba(20, 27, 23, .25); border-top-color: #141b17; border-radius: 50%; animation: fx-turn .7s linear infinite; }
+.wz-fields .wz-submit.is-done > svg { animation: fx-tick .42s cubic-bezier(.2, 1.6, .4, 1) backwards; } .wz-fields .wz-submit.is-done::before { content: ""; position: absolute; inset: 0; border: 3px solid #35df89; border-radius: inherit; animation: fx-ring .7s ease-out forwards; }
+@keyframes fx-turn { to { transform: rotate(1turn); } } @keyframes fx-tick { from { transform: scale(.2) rotate(-30deg); opacity: 0; } } @keyframes fx-ring { to { transform: scale(2.1); opacity: 0; } }
