@@ -14,7 +14,6 @@ PX, PY = -1.1, -5.0; R.box((PX,PY,1.62), (1.72,.16,3.14), "ink", .07); R.box((PX
 freeze()
 head = group(lambda: (R.ball((0,0,0), .20, "sign"), R.cyl((0,-.17,0), .115, .10, "ink", "y", 40), R.cyl((0,-.225,0), .05, .02, "lime", "y", 30, 0)), EYE); head.rotation_mode = "QUATERNION"; head.scale = (1.7,)*3
 Z = [(-2.25,1.6),(0,1.6),(2.25,1.6),(-2.25,-.6),(0,-.6),(2.25,-.6)]; FREE = 2; HX, HY = .96, .98
-def rect(x, y, a, b, z): q = .16; return Path([(x+a*s,y+b*u,z) for s,u in ((0,-1),(1-q/a*1.0,-1),(1,-1+q/b),(1,0),(1,1-q/b),(1-q/a,1),(0,1),(-1+q/a,1),(-1,1-q/b),(-1,0),(-1,-1+q/b),(-1+q/a,-1))], True, 10)
 zones = []
 for i, (x,y) in enumerate(Z):
     kind = "lime" if i == FREE else "busy"; t0 = 3.6+(x+2.25)/4.5*1.5; u, v = PX-.505+.505*(i%3), 1.98-.80*(i//3)
