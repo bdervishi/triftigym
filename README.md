@@ -123,7 +123,7 @@ Einrichtung: Migration `0044_gym_tours.sql` einspielen; sie legt den privaten Sp
 
 Die vier Übersichten (`/member`, `/gym`, `/admin`, `/installateur`) zeigen je ein Objekt, das aus den Daten zusammengesetzt wird: Langhantel, Studio-Modell, Häuserzeile, Kameras. Orange ist für die eine Sache reserviert, die gerade jemanden braucht; welche das ist, entscheidet `lib/portal/cockpit.ts`. Die Einzelteile liegen in `public/helden` und entstehen mit `tools/tour-demo/helden.py` und `helden-zuschnitt.py`.
 
-Die drei Rollenfilme (Mitglied, Studio, Live Floor) entstehen vollständig aus Code in `tools/filme`: `welt.py` ist die gemeinsame Stadt, `mitglied.py`, `studio.py` und `livefloor.py` sind die Szenen, `texte.json` die Einblendungen, `ton.py` Musik und Geräusche. Bilder rendern mit `python mitglied.py 810 8 <ordner> 0-527` (Blender als Python-Modul `bpy`), zusammensetzen mit `sh schnitt.sh mitglied <ordner> film.mp4`. Die Fassungen für Startseite, `/partners` und `/coach` liegen in `public/filme` und entstehen mit `WEB=1 sh schnitt.sh …`; ihr Schluss nennt weder Adresse noch den heutigen Stand. Die Fassungen für Social Media liegen nicht im Repository. Die Instagram-Story zum Rätsel zeichnet `node story.cjs <ordner>` im Browser, den Ton dazu macht `python ton.py spiel ton.wav <ordner>/takt.json`.
+Die drei Rollenfilme (Mitglied, Studio, Live Floor) entstehen vollständig aus Code in `tools/filme`: `welt.py` ist die gemeinsame Stadt, `mitglied.py`, `studio.py` und `livefloor.py` sind die Szenen, `texte.json` die Einblendungen, `ton.py` Musik und Geräusche. Bilder rendern mit `python mitglied.py 810 8 <ordner> 0-527` (Blender als Python-Modul `bpy`), zusammensetzen mit `sh schnitt.sh mitglied <ordner> film.mp4`. Die Fassungen für Startseite, `/partners` und `/coach` liegen in `public/filme` und entstehen mit `WEB=1 sh schnitt.sh …`; ihr Schluss nennt weder Adresse noch den heutigen Stand. Die Fassungen für Social Media liegen nicht im Repository. Die beiden Instagram-Storys zum Rätsel (`spiel` und `samstag`) zeichnet `node story.cjs samstag <ordner>` im Browser, den Ton dazu macht `python ton.py samstag ton.wav <ordner>/takt.json`.
 
 Die Unterseiten folgen derselben Regel (`app/portal-ui.css`): Grau und Schwarz, Orange nur bei Status `warn` und `alert` und nur, wenn die Zahl nicht 0 ist (`lib/portal/status.ts`, `KpiGrid`). Einzige Ausnahmen sind die Geräte-Ampel, die Zonenfarben und die Strava-Farbe.
 
@@ -371,6 +371,18 @@ Für die Live-Speicherung wird `supabase/migrations/0011_acquisition_leads.sql` 
 Die Vorführung verwendet nur flüchtige, fiktive Daten. Beim Wechsel zwischen Vorführung und Live-Modus wird der Arbeitsbereich zurückgesetzt. Abgeschlossene oder gesperrte Leads erhalten keine Nachrichtenvorlagen. Live-Änderungen werden mit einem Versionsvergleich gespeichert und im Audit-Protokoll erfasst; Mitglieder und Gym-Partner haben keinen Zugriff auf Leads. Namensgleiche Fitnesscenter im selben Ort werden als Dubletten abgewiesen; bei mehreren Filialen den Standort im Namen ergänzen.
 
 `tests/leads.test.ts` prüft Validierung, API-Rechte, Konflikte und Export. `supabase/tests/leads_rollback.sql` prüft die Datenbankrechte und Kontaktverwaltung mit Testdaten und Rollback ausschließlich in einer wegwerfbaren Testdatenbank.
+
+## Gymora-Stadt
+
+`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen und Durchfahren mit dem Velo, mit Passanten und Verkehr. Startseite und Fusszeile verlinken sie, die Startseite lädt dafür nur ein Bild.
+Der Server liefert nur Dateien (rund 2 MB, erst nach dem Antippen). Gezeichnet und gerechnet wird auf dem Gerät des Besuchers, mit three.js über WebGL 2.
+`lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts.
+Autos (`cars.ts`) und Passanten (`crowd.ts`) laufen auf geschlossenen Runden um die Häuserblöcke (`lanes.ts`). Autos bremsen für alle, die in der Spur stehen, Passanten weichen aus. Das Velo steckt in `bike.ts`, die Körperhaltung in `rig.ts`. Die Daten entstehen mit `tools/stadt`.
+
+Studios stehen in `lib/city/places.ts`, ihre Schaufenster baut `studio.ts`. Das Beispielstudio ist erfunden und überall so beschriftet; ein echtes Studio kommt erst mit Name hinein, wenn es schriftlich zugesagt hat. Die Tür führt in den 360°-Rundgang (`?ab=beispiel` geht danach vor der Tür weiter), der Schluss auf die Warteliste mit der Herkunft «…-stadt» und vorgewähltem Quartier.
+Die Lichtsäule am Helvetiaplatz zeigt die bestätigten Wünsche für 8004, erst ab fünf (`wishes.ts`, höchstens einmal pro Stunde gezählt). Unter der Stadt steht dasselbe als Text (`components/city/city-list.tsx`), auch für Geräte ohne 3D. Mit `?messen` in der Adresse erscheinen die Bilder pro Sekunde.
+
+Das Bild der Startseite und der Film für Instagram kommen aus derselben Strasse: `node tools/stadt/film.cjs <einstellung> <ordner>` zeichnet, `sh tools/stadt/schnitt.sh <ordner> film.mp4` setzt Texte und Ton dazu. Kamera in `film-kamera.js`, Texte und Längen in `film.json`. Der fertige Film liegt nicht im Repository.
 
 ## Suchmaschinen und Link-Vorschau
 

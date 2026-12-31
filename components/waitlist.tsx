@@ -105,8 +105,8 @@ export function WaitlistFields({ source, code, onCode, onSent }: { source: strin
 }
 
 /** Sign-up with the city as a map to pick from. */
-export function WaitlistForm({ source, children }: { source: string; children: ReactNode }) {
-  const [code, setCode] = useState("");
+export function WaitlistForm({ source, place = "", children }: { source: string; /** Postal code picked at the start. */ place?: string; children: ReactNode }) {
+  const [code, setCode] = useState(place);
   const [sent, setSent] = useState(false);
   const quarter = ZURICH.find(item => item.code === code), outside = !quarter && /^[1-9]\d{3}$/.test(code);
   const counted = useRef(false);

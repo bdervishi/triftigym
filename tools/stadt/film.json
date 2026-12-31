@@ -1,0 +1,13 @@
+{
+  "bilder": {
+    "strasse": { "sekunden": 3.0, "text": "Diese Strasse|*gibt es wirklich*" },
+    "laufen": { "sekunden": 3.0, "text": "Du läufst durch,|direkt im Browser", "daumen": true },
+    "velo": { "sekunden": 3.0, "text": "Oder du nimmst|das Velo" },
+    "studio": { "sekunden": 3.6, "text": "Schau in ein|Beispielstudio" },
+    "platz": { "sekunden": 5.2, "text": "Welches Studio|*fehlt hier?*", "schluss": 2.4 },
+    "breit": { "sekunden": 0.1 }
+  },
+  "film": ["strasse", "laufen", "velo", "studio", "platz"],
+  "quelle": "Häuser echt, Fassaden erfunden. Geodaten © swisstopo",
+  "schluss": { "titel": "Lauf durch|Zürich", "adresse": "gymora.ch/stadt", "zeile": "Kostenlos und ohne Anmeldung", "klein": "Noch ist kein Studio dabei." }
+}

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { CityList } from "@/components/city/city-list";
+import { MIN_WISHES, PLACES, QUARTER } from "@/lib/city/places";
 import { LandingPage } from "@/components/landing-page";
 import { MonthPlanner } from "@/components/marketing/month-planner";
 import { nextBill, rhythmDays } from "@/lib/domain/training-month";
@@ -11,6 +13,21 @@ import { ZURICH, ZURICH_COLUMNS, ZURICH_LAKE, ZURICH_ROWS } from "@/lib/domain/z
 
 // eslint-disable-next-line @next/next/no-img-element -- stand-in for next/image
 vi.mock("next/image", () => ({ default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} /> }));
+
+describe("City", () => {
+  const to = (path: string) => `${path}?von=stadt`;
+  it("lists every studio as text and says that the sample is invented", () => {
+    const html = renderToStaticMarkup(<CityList to={to} wishes={null} />);
+    for (const place of PLACES) { expect(html).toContain(place.name); expect(html).toContain(place.tag); expect(html).toContain(`${place.door}?von=stadt`); }
+    expect(html).toContain("Noch ist kein Studio dabei."); expect(html).toContain("/warteliste?von=stadt"); expect(PLACES.find(place => place.id === "beispiel")?.tag).toBe("Erfunden");
+  });
+  it("names a number of wishes only from the limit on", () => {
+    expect(renderToStaticMarkup(<CityList to={to} wishes={MIN_WISHES - 1} />)).not.toContain("Leute wünschen sich"); expect(renderToStaticMarkup(<CityList to={to} wishes={MIN_WISHES} />)).toContain("5 Leute wünschen sich im Kreis 4 ein Studio");
+  });
+  it("arrives at the waiting list with the quarter already picked", () => {
+    expect(ZURICH.some(item => item.code === QUARTER.code)).toBe(true); expect(renderToStaticMarkup(<WaitlistForm source="stadt" place={QUARTER.code}><h1>Titel</h1></WaitlistForm>)).toMatch(/type="radio"[^>]*checked=""[^>]*value="8004"/);
+  });
+});
 
 describe("Map of Zürich", () => {
   it("gives every postal code its own place, clear of the lake", () => {
