@@ -7,6 +7,7 @@ import { Field, MailSent, PasswordField, ResendButton } from "@/components/auth/
 import { authLink, type AuthPurpose } from "@/lib/auth-context";
 import { isDemoMode } from "@/lib/demo/mode";
 import { errorText } from "@/lib/error-text";
+import { shakeInvalid } from "@/lib/motion";
 import { portalPathFor } from "@/lib/portal-path";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -63,7 +64,7 @@ export function LoginForm({ next, purpose, reset, linkFailed, configured }: { ne
   return <>
     <h1>{mode === "reset" ? "Passwort vergessen?" : "Willkommen zurück"}</h1>
     <p className="au-lead">{isDemoMode ? "Lokale Vorschau: Gib das gemeinsame Demo-Passwort ein." : mode === "reset" ? "Wir schicken dir einen Link, mit dem du ein neues festlegst." : LEAD[purpose]}</p>
-    <form className="au-form" onSubmit={submit}>
+    <form className="au-form" onSubmit={submit} onInvalidCapture={shakeInvalid}>
       {!configured && !isDemoMode && <Alert>Die Anmeldung ist hier noch nicht eingerichtet.</Alert>}
       {error && <Alert>{error}{unconfirmed && <div className="au-links"><ResendButton email={unconfirmed} /></div>}</Alert>}
       {!isDemoMode && <Field key="email" label="E-Mail-Adresse" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} />}

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useGlide } from "@/lib/motion";
 import { initials } from "@/lib/portal/format";
 import type { Tone } from "@/lib/portal/status";
 
@@ -82,7 +83,8 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon?: ReactNode }[]; onChange: (value: T) => void; label: string }) {
-  return <div className="ui-segmented" role="radiogroup" aria-label={label}>{options.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={value === option.value ? "is-active" : ""} onClick={() => onChange(option.value)} aria-label={option.label} title={option.label}>{option.icon}<span>{option.label}</span></button>)}</div>;
+  const box = useGlide<HTMLDivElement>(value);
+  return <div className="ui-segmented" ref={box} role="radiogroup" aria-label={label}>{options.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={value === option.value ? "is-active" : ""} onClick={() => onChange(option.value)} aria-label={option.label} title={option.label}>{option.icon}<span>{option.label}</span></button>)}</div>;
 }
 
 /** Side panel for details and forms. Closes with Escape or the backdrop; focus moves into the panel. */

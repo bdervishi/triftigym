@@ -6,6 +6,7 @@ import { Alert } from "@/components/auth/alert";
 import { Field, MailSent, PasswordField, ResendButton } from "@/components/auth/auth-fields";
 import { authLink, type AuthPurpose } from "@/lib/auth-context";
 import { errorText } from "@/lib/error-text";
+import { shakeInvalid } from "@/lib/motion";
 import { MINIMUM_AGE } from "@/lib/legal";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -42,7 +43,7 @@ export function RegisterScreen({ next, purpose, configured, salesOpen }: { next:
     {sent ? <MailSent email={email.trim()}><p>Bestätige deine Adresse über den Link in der E-Mail, dann ist dein Konto bereit.</p><p>Nichts angekommen? Schau im Spam-Ordner nach. Vielleicht hast du auch schon ein Konto: Dann <Link href={authLink("/login", next)}>melde dich an</Link> oder <Link href="/login?mode=reset">setze dein Passwort zurück</Link>.</p><div className="au-links"><ResendButton email={email.trim()} wait /><button type="button" className="au-link" onClick={() => setSent(false)}>Andere Adresse verwenden</button></div></MailSent> : <>
       <h1>{studio ? "Konto für dein Studio" : "Konto erstellen"}</h1>
       <p className="au-lead">{LEAD[purpose]}</p>
-      <form className="au-form" onSubmit={submit}>
+      <form className="au-form" onSubmit={submit} onInvalidCapture={shakeInvalid}>
         {!configured && <Alert>Die Registrierung ist hier noch nicht eingerichtet.</Alert>}
         {!studio && !salesOpen && <p className="au-note">Abos sind noch nicht buchbar, weil noch kein Studio dabei ist. <Link href="/warteliste?von=registrierung">Auf der Warteliste</Link> erfährst du, wann es losgeht.</p>}
         {error && <Alert>{error}</Alert>}

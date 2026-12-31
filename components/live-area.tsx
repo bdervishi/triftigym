@@ -11,6 +11,7 @@ import { MembershipPlans } from "@/components/membership-plans";
 import { GymProfileEditor } from "@/components/gym-profile-editor";
 import { GymAdminActions } from "@/components/gym-admin-actions";
 import { WalletCard } from "@/components/portal/wallet-card";
+import { growInto } from "@/lib/motion";
 import { readPath } from "@/lib/portal/format";
 import { ReviewCodeCard } from "@/components/review-code-card";
 import { PayoutPaidAction, PayoutsAdmin } from "@/components/payouts-admin";
@@ -97,6 +98,8 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
   const dashboard = section === "overview" && (area === "admin" || area === "gym" || area === "member");
   const { result, error } = useSection(area, section, reload, !dashboard);
   useEffect(() => { setWizard(false); }, [section]);
+  // The first studios are fetched ahead, so that a tapped card can grow into its page at once.
+  useEffect(() => { if (area === "member" && section === "gyms") result?.rows.slice(0, 8).forEach(row => router.prefetch(`/member/gyms/${row.id}`)); }, [area, section, result, router]);
 
   const shell = (content: React.ReactNode) => <div className={area === "member" ? "mx-page" : "ui-page"}>{content}</div>;
   if (dashboard) return shell(area === "admin" ? <AdminDashboard /> : area === "gym" ? <GymDashboard /> : <MemberHome />);
@@ -137,7 +140,7 @@ export function LiveArea({ area }: { area: "member" | "gym" | "admin" }) {
       {config.kpis && rows.length > 0 && <KpiGrid items={config.kpis(rows)} />}
       {config.kpis && result.limit !== undefined && result.rows.length >= result.limit && <p className="ui-muted">Die Kennzahlen zählen nur die neuesten {formatNumber(result.limit)} Einträge.</p>}
       {area === "admin" && section === "analytics" && result.rows.length > 0 && <AnalyticsInsights rows={result.rows} />}
-      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit} onOpen={area === "member" && section === "gyms" ? row => router.push(`/member/gyms/${row.id}`) : undefined}
+      <Card flush className="ui-data-card"><DataView storageKey={`${area}.${section}`} config={{ ...config, transform: undefined }} rows={rows} limit={result.limit} onOpen={area === "member" && section === "gyms" ? (row, item) => growInto({ id: String(row.id), name: String(row.name ?? ""), place: [row.address, [row.postal_code, row.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") }, item, () => router.push(`/member/gyms/${row.id}`)) : undefined}
         rowActions={area === "admin" && section === "payouts" && !presenting ? (row, close) => ["pending", "paid"].includes(String(row.status)) ? <PayoutPaidAction id={String(row.id)} status={String(row.status)} amount={row.amount} currency={row.currency} paidAt={row.paid_at} onSaved={() => { close(); refresh(); }} /> : null : area === "admin" && section === "gyms" ? (row, close) => presenting ? <span className="ui-muted">In der Vorführung wird nichts geändert.</span> : <GymAdminActions id={String(row.id)} status={String(row.status)} hasOwner={Boolean(readPath(row, "profiles.email"))} onSaved={() => { close(); refresh(); }} /> : area === "admin" && (section === "applications" || section === "overview") ? (row, close) => row.status === "accepted" ? <span className="ui-muted">Bereits entschieden.</span> : presenting ? <span className="ui-muted">In der Vorführung wird nicht entschieden.</span> : <ReviewApplication id={String(row.id)} status={String(row.status)} onSaved={() => { close(); refresh(); }} /> : area === "admin" && section === "fraud" && !presenting ? (row, close) => ["open", "reviewing"].includes(String(row.status)) ? <CloseReviewCase id={String(row.id)} onSaved={() => { close(); refresh(); }} /> : null : undefined} /></Card>
     </>;
   }

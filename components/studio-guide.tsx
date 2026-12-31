@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, RotateCcw } from "lucide-react";
+import { useGlide } from "@/lib/motion";
 import { DEMO_SCENES, EMPTY_PROGRESS, GUIDE_HELP, GUIDE_STEPS, TABLET_LOCK, nextStep, readProgress, type GuideProgress, type Tablet } from "@/lib/studio-guide";
 
 const KEY = "gymora.studio-guide";
@@ -53,8 +54,9 @@ function Steps() {
 
 function TabletLock({ value, onChange }: { value: Tablet; onChange: (tablet: Tablet) => void }) {
   const lock = TABLET_LOCK[value];
+  const box = useGlide<HTMLDivElement>(value);
   return <div className="sg-tablet">
-    <div role="group" aria-label="Welches Tablet?" className="sg-choice">{(Object.keys(TABLET_LOCK) as Tablet[]).map(key => <button type="button" key={key} aria-pressed={key === value} onClick={() => onChange(key)}>{TABLET_LOCK[key].label}</button>)}</div>
+    <div ref={box} role="group" aria-label="Welches Tablet?" className="sg-choice">{(Object.keys(TABLET_LOCK) as Tablet[]).map(key => <button type="button" key={key} aria-pressed={key === value} onClick={() => onChange(key)}>{TABLET_LOCK[key].label}</button>)}</div>
     <ol>{lock.steps.map(text => <li key={text}>{text}</li>)}</ol>
     <p className="sg-small">{lock.note}{lock.link && <> <a href={lock.link.href} target="_blank" rel="noreferrer">{lock.link.label}</a></>}</p>
   </div>;

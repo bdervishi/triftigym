@@ -7,6 +7,7 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./portal-ui.css";
 import "./cockpit.css";
+import "./effects.css";
 import { SITE_URL } from "@/lib/site-meta";
 
 export const metadata: Metadata = {

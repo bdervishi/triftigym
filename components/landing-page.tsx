@@ -5,12 +5,16 @@ import { MonthPlanner } from "@/components/marketing/month-planner";
 import { FreeMachines } from "@/components/marketing/free-machines";
 import { OriginLink } from "@/components/origin-link";
 import { Film } from "@/components/marketing/film";
+import { ScrollFilm } from "@/components/marketing/scroll-film";
 import { StudioWall } from "@/components/studio-wall";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZURICH } from "@/lib/domain/zurich";
+import films from "@/tools/filme/texte.json";
 import "@/app/home.css";
 import "@/app/partners/onboarding/onboarding.css";
+
+const SCROLL_LINES = films.mitglied.saetze.map(([from, , text]) => ({ from: Number(from), text: String(text) }));
 
 const Arrow = () => <ArrowRight size={18} aria-hidden="true" />;
 
@@ -41,7 +45,9 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
       </ol>
     </section>
 
-    <Film name="mitglied" title="Vom Training zur kleineren Rechnung"><p>Folge dem grünen Faden: von deiner Monatsrechnung ins Studio und wieder zurück.</p></Film>
+    <ScrollFilm name="mitglied" title="Vom Training zur kleineren Rechnung" lines={SCROLL_LINES} note={String(films.mitglied.klein[2])} next="#gyms" action={<OriginLink className="hm-button" href={start.href}>{start.label} <Arrow /></OriginLink>}>
+      <Film name="mitglied" title="Vom Training zur kleineren Rechnung"><p>Folge dem grünen Faden: von deiner Monatsrechnung ins Studio und wieder zurück.</p></Film>
+    </ScrollFilm>
 
     <section className="hm-studios" id="gyms">
       <div className="hm-tour"><Image src="/szenen/bikestudio.webp" alt="Bike-Studio des Beispielstudios mit blauem Licht und Leuchtschrift" width={1600} height={1200} sizes="(max-width: 960px) 100vw, 760px" />

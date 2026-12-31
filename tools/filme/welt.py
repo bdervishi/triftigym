@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); DEMO = os.path.join(HERE, "..
 FRAMES = sys.argv[4]; sys.argv = sys.argv[:4]
 exec(open(os.path.join(DEMO, "gym.py")).read().split("# --- shell")[0])
 from mathutils import Matrix, Vector
-P = math.pi; FPS = 24
+P = math.pi; FPS = 24; QUER = bool(os.environ.get("QUER"))  # QUER=1: wide pictures for the scroll film
 def borrow(file, *names):
     lines = open(os.path.join(DEMO, file)).read().split("\n")
     for n in names:
@@ -28,9 +28,9 @@ def sky():  # lights like a blue evening, but the camera sees a dark one the whi
 sky()
 def sun(d, e, ang, rgb=(1,1,1)): l = bpy.data.lights.new("s","SUN"); l.energy = e; l.angle = ang; l.color = rgb; o = bpy.data.objects.new("s", l); col.objects.link(o); o.rotation_euler = Vector(d).to_track_quat("-Z","Y").to_euler()
 sun((-.62,.72,-1.05), 2.3, .14, (1,.93,.82)); sun((.8,-.35,-.6), .35, .5, (.5,.75,1))
-r = sc.render; r.engine = "CYCLES"; r.image_settings.file_format = "PNG"; r.resolution_x = W; r.resolution_y = W*16//9; r.use_persistent_data = True; r.fps = FPS
+r = sc.render; r.engine = "CYCLES"; r.image_settings.file_format = "PNG"; r.resolution_x = W; r.resolution_y = W*9//16 if QUER else W*16//9; r.use_persistent_data = True; r.fps = FPS
 cy = sc.cycles; cy.samples = SPP; cy.use_adaptive_sampling = False; cy.use_denoising = True; cy.device = "CPU"; cy.max_bounces = 3; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.sample_clamp_indirect = 3; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_prefilter = os.environ.get("PRE","FAST"); cy.denoising_quality = os.environ.get("DQ","BALANCED"); cy.caustics_reflective = cy.caustics_refractive = False; sc.view_settings.view_transform = "Standard"
-cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); col.objects.link(co); sc.camera = co; cam.sensor_fit = "VERTICAL"; cam.sensor_height = 24; cam.lens = 32; cam.clip_end = 200; cam.dof.use_dof = True; cam.dof.aperture_fstop = .16
+cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); col.objects.link(co); sc.camera = co; cam.sensor_fit = "VERTICAL"; cam.sensor_height = 24; cam.lens = 32; cam.clip_end = 200; cam.dof.use_dof = True; cam.dof.aperture_fstop = .16; cam.shift_x = -.21 if QUER else 0  # wide: the action stands on the right, the words on the left
 
 # --- time
 def ease(x): x = min(1, max(0, x)); return x*x*x*(x*(6*x-15)+10)

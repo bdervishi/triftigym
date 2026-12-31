@@ -19,7 +19,7 @@ export function PasswordField({ label = "Passwort", name = "password", fresh = f
   const missing = PASSWORD_LENGTH - length;
   return <div className="au-field">
     <div className="au-label"><label htmlFor={id}>{label}</label>{aside}</div>
-    <div className="au-password">
+    <div className="au-password" data-shake>
       <input id={id} name={name} type={shown ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={fresh ? PASSWORD_LENGTH : 1} maxLength={128} aria-describedby={meter ? `${id}-hint` : undefined} onChange={event => setLength(event.target.value.length)} />
       <button type="button" aria-label={shown ? "Passwort verbergen" : "Passwort anzeigen"} aria-pressed={shown} onClick={() => setShown(value => !value)}>{shown ? <EyeOff size={20} /> : <Eye size={20} />}</button>
     </div>
