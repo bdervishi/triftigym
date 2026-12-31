@@ -59,7 +59,7 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
 
     <section className="hm-city"><Image src="/szenen/stadt.webp" alt="Eine Strasse in Zürich in der Abendsonne: Eine Person im grünen Kapuzenpullover folgt einem grünen Faden zu einem Beispielstudio" width={1600} height={900} sizes="(max-width: 1290px) 100vw, 1184px" />
       <div><h2>Lauf durch Zürich</h2><p>Eine echte Strasse im Kreis 4, zu Fuss oder mit dem Velo. Läuft direkt im Browser, ohne Anmeldung.</p><OriginLink className="hm-button" href="/stadt">Durch Zürich laufen <Arrow /></OriginLink></div>
-      <small>Häuser echt, Fassaden erfunden. Geodaten © swisstopo</small></section>
+      <small>Häuser echt, Fassaden erfunden. Geodaten © swisstopo</small></section>
 
     <section className="hm-game"><svg viewBox="0 0 100 40" aria-hidden="true"><path d="M5 35V15H15V5H35V25H25V35H55V5H75V25H65V35H85" /><circle cx="35" cy="5" r="4.4" /><circle cx="55" cy="35" r="4.4" /><circle cx="75" cy="5" r="4.4" /><circle className="is-ball" cx="85" cy="35" r="5" /><circle cx="86.6" cy="35" r="2.4" /><circle className="is-pupil" cx="87.3" cy="35" r="1.1" /></svg>
       <div><h2>Jeden Tag ein neues Rätsel</h2><p>Zieh den grünen Faden durchs Studio und senke deine Spielrechnung. Dauert etwa eine Minute, ohne Anmeldung.</p><OriginLink className="hm-button" href="/spiel">Heutiges Rätsel spielen <Arrow /></OriginLink></div></section>
