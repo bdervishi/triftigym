@@ -1,0 +1,56 @@
+/* The daily puzzle: the board is the page, everything else stays quiet. */
+.sp-site { --ink: #141b17; --lime: #35df89; --mist: #b9c4bb; --field: #222e27; min-height: 100dvh; background: var(--ink); color: #fff; }
+.sp-site :is(h1, h2, h3) { margin: 0; font-family: var(--ui-display); text-wrap: balance; }
+.sp-site p { margin: 0; }
+.sp-site main :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.sp-game { display: grid; grid-template: "intro play" auto "bill play" 1fr / minmax(0, 400px) minmax(0, 560px); justify-content: center; gap: 34px clamp(40px, 7vw, 104px); padding: 36px 5% 72px; }
+.sp-intro { grid-area: intro; } .sp-play { grid-area: play; } .sp-bill { grid-area: bill; align-self: start; }
+.sp-intro h1 { font-size: clamp(34px, 4.7vw, 62px); font-weight: 740; line-height: 1; letter-spacing: -.035em; }
+.sp-intro p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: var(--mist); }
+
+.sp-bar { display: flex; align-items: baseline; gap: 16px; min-height: 34px; font-size: 16px; } .sp-bar b { font-weight: 650; } .sp-bar span { color: var(--mist); }
+.sp-bar time { margin-left: auto; font-family: var(--ui-display); font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sp-board { display: block; width: 100%; max-width: calc(100dvh - 300px); min-width: 280px; aspect-ratio: 1; margin: 10px auto 0; border-radius: 18px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.sp-board:focus { outline: none; } .sp-board:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sp-board rect { fill: var(--field); transition: fill .18s; } .sp-board rect.is-laid { fill: #1f4a34; }
+.sp-board path.sp-thread { fill: none; stroke: var(--lime); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+.sp-board line { stroke: #fff; stroke-width: 1.15; stroke-linecap: round; }
+.sp-board text { font-family: var(--ui-display); font-weight: 750; text-anchor: middle; fill: #141b17; pointer-events: none; }
+.sp-stop circle, .sp-goal path { fill: #f8f9f5; } .sp-stop text { font-size: 4.1px; } .sp-goal text { font-size: 3.7px; }
+.sp-ball { transition: transform .09s ease-out; } .sp-ball > circle:first-child { fill: var(--lime); stroke: var(--ink); stroke-width: .5; } .sp-ball .sp-eye { fill: #fff; } .sp-ball .sp-pupil { fill: #141b17; }
+.sp-ball.is-waiting > circle:first-child { animation: sp-wait 1.5s ease-in-out infinite; }
+.sp-shine { fill: none; stroke: #fff; stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 9 200; stroke-dashoffset: 10; animation: sp-run 1.3s cubic-bezier(.5, 0, .3, 1) both; }
+.is-done .sp-goal path { animation: sp-paid .5s cubic-bezier(.2, 1.7, .4, 1) 1.05s both; transform-origin: 0 0; }
+.sp-board.is-done { cursor: default; touch-action: auto; }
+@keyframes sp-wait { 50% { r: 4.4px; } }
+@keyframes sp-run { from { stroke-dashoffset: 10; opacity: .95; } 95% { opacity: .95; } to { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes sp-paid { 40% { transform: scale(1.28); fill: var(--lime); } }
+
+.sp-play .sp-message { min-height: 24px; margin-top: 10px; font-size: 16px; line-height: 24px; text-align: center; color: #fff; }
+.sp-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.sp-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 8px; white-space: nowrap; border: 1.5px solid #55645a; border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 620; cursor: pointer; transition: border-color .15s, background .15s; }
+.sp-actions button:hover:enabled { border-color: #fff; background: #1f2923; } .sp-actions button:disabled { opacity: .45; cursor: default; }
+.sp-result { margin-top: 22px; } .sp-result h2 { display: flex; align-items: center; gap: 10px; font-size: 30px; font-weight: 720; letter-spacing: -.025em; } .sp-result h2 svg { color: var(--lime); }
+.sp-result p { margin-top: 8px; font-size: 17px; line-height: 1.5; color: var(--mist); } .sp-result .sp-actions { margin-top: 18px; } .sp-result .sp-note { min-height: 22px; font-size: 15px; }
+.sp-real { margin-top: 12px; padding: 24px; border-radius: 22px; background: var(--lime); color: #141b17; } .sp-real h3 { font-size: 25px; font-weight: 720; letter-spacing: -.022em; } .sp-real p { color: inherit; }
+.sp-main { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin-top: 18px; border-radius: 12px; background: #141b17; color: #fff; font-size: 17px; font-weight: 680; } .sp-main:hover { background: #2b3830; }
+
+.sp-bill { padding: 26px 26px 36px; background: #f8f9f5; color: #19221c; border-radius: 18px 18px 0 0; --tooth: 14px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%; }
+.sp-bill h2 { font-size: 21px; font-weight: 690; letter-spacing: -.018em; }
+.sp-bill ol { isolation: isolate; display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 7px; margin: 16px 0 18px; padding: 0; list-style: none; }
+.sp-bill li { position: relative; display: grid; place-items: center; height: 32px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #5a665c; }
+.sp-bill li::before { content: ""; position: absolute; z-index: -1; inset: 0; margin: auto; width: 32px; height: 32px; border-radius: 50%; }
+.sp-bill .is-today::before { box-shadow: inset 0 0 0 2px #19221c; } .sp-bill .is-played { color: #141b17; } .sp-bill .is-played::before { background: var(--lime); }
+.sp-bill .is-played + .is-played:not(:nth-child(7n + 1))::after { content: ""; position: absolute; z-index: -2; right: 50%; width: 100%; height: 9px; background: var(--lime); }
+.sp-bill dl { margin: 0; font-size: 16px; } .sp-bill dl > div { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0; } .sp-bill dt { color: #4d594f; } .sp-bill dd { margin: 0; font-weight: 640; font-variant-numeric: tabular-nums; }
+.sp-bill .sp-total { align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1.5px solid #19221c; } .sp-total dt { font-weight: 640; } .sp-bill .sp-total dd { font-family: var(--ui-display); font-size: 42px; font-weight: 750; line-height: 1; letter-spacing: -.035em; animation: sp-drop .4s cubic-bezier(.2, 1.4, .4, 1); }
+.sp-bill p { margin-top: 14px; font-size: 14px; line-height: 1.5; color: #4d594f; }
+@keyframes sp-drop { from { transform: translateY(-14px); opacity: .2; } }
+.sp-foot { display: flex; gap: 24px; justify-content: center; padding: 0 5% 34px; font-size: 14px; color: var(--mist); } .sp-foot a { min-height: 44px; display: inline-flex; align-items: center; }
+
+@media (max-width: 900px) {
+  .sp-game { grid-template: "intro" "play" "bill" / minmax(0, 560px); gap: 14px; padding: 8px 16px 48px; }
+  .sp-intro h1 { font-size: 34px; } .sp-intro p { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+  .sp-board { max-width: 100%; } .sp-bill { margin-top: 22px; padding: 22px 20px 34px; }
+}

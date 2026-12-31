@@ -120,8 +120,8 @@ describe("Channels and entries", () => {
   it("adds up the direct way and the one through the calculator, and only gives a share with enough views", () => {
     const channels = waitlistChannels([row("reddit"), row("reddit-rechner"), row("reddit", false), row("flyer")], [{ day: "2027-01-04", source: "reddit", uses: 9 }],
       [{ day: "2027-01-04", source: "reddit", visits: 15 }, { day: "2027-01-05", source: "reddit-rechner", visits: 5 }, { day: "2027-01-05", source: "flyer", visits: 4 }]);
-    expect(channels).toEqual([{ name: "reddit", visits: 20, calculator: 9, confirmed: 2, share: 10 }, { name: "flyer", visits: 4, calculator: 0, confirmed: 1, share: null }]);
-    expect(waitlistChannels([row("rechner")], [], null)).toEqual([{ name: "rechner", visits: null, calculator: 0, confirmed: 1, share: null }]);
+    expect(channels).toEqual([{ name: "reddit", visits: 20, calculator: 9, confirmed: 2, game: 0, share: 10 }, { name: "flyer", visits: 4, calculator: 0, confirmed: 1, game: 0, share: null }]);
+    expect(waitlistChannels([row("rechner")], [], null)).toEqual([{ name: "rechner", visits: null, calculator: 0, confirmed: 1, game: 0, share: null }]);
   });
   it("counts new entries of the last seven days", () => expect(waitlistFigures([row("a"), row("b")], [], Date.parse("2027-01-12T00:00:00Z")).lastWeek).toBe(0));
   it("turns a name into something that works in a link, also with -rechner behind it", () => {

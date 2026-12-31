@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://www.gymora.ch").replace(/\/+$/, "");
 
 /** Pictures in public/vorschau, made by tools/vorschau/vorschau.cjs. */
-export type Preview = "start" | "warteliste" | "rechner" | "partner" | "live-floor" | "rundgang";
+export type Preview = "start" | "warteliste" | "rechner" | "spiel" | "partner" | "live-floor" | "rundgang";
 
 type PageInfo = { title: string; description: string; path: string; preview: Preview; previewAlt: string; /** Title in shared links; the page title by default. */ shareTitle?: string; index?: boolean };
 
@@ -19,4 +19,4 @@ export function pageMeta({ title, description, path, preview, previewAlt, shareT
 }
 
 /** Pages search engines should find, most important first. */
-export const PUBLIC_PATHS = ["/", "/warteliste", "/rechner", "/partners", "/partners/onboarding", "/partners/anleitung", "/coach", "/agb", "/privacy", "/impressum", "/konto-loeschen"];
+export const PUBLIC_PATHS = ["/", "/warteliste", "/rechner", "/spiel", "/partners", "/partners/onboarding", "/partners/anleitung", "/coach", "/agb", "/privacy", "/impressum", "/konto-loeschen"];

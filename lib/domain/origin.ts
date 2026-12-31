@@ -4,11 +4,13 @@ export const waitlistSource = (value: unknown, fallback = "direkt") => {
   return /^[a-z0-9-]{1,30}$/.test(text) ? text : fallback;
 };
 
-/** Origin of an entry that comes through the calculator: "reddit-rechner". */
-export const calculatorSource = (from: string) => from === "direkt" || from === "rechner" ? "rechner" : from.endsWith("-rechner") ? from : `${from.slice(0, 22)}-rechner`;
+/** Origin of an entry that comes through the calculator or the game: "reddit-rechner", "reddit-spiel". */
+const via = (page: string) => (from: string) => { const channel = from.replace(/-(rechner|spiel)$/, ""); return ["direkt", "rechner", "spiel"].includes(channel) ? page : `${channel.slice(0, 22)}-${page}`; };
+export const calculatorSource = via("rechner");
+export const gameSource = via("spiel");
 
 /** Pages on the way to the waiting list. Only they carry the origin on. */
-const ON_THE_WAY = ["/", "/warteliste", "/rechner", "/rundgang/beispiel"];
+const ON_THE_WAY = ["/", "/warteliste", "/rechner", "/spiel", "/rundgang/beispiel"];
 
 /** Keeps the origin in the address when somebody looks around first. Nothing is stored on the device. */
 export function withOrigin(href: string, from: string | null) {
