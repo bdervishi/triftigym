@@ -62,3 +62,11 @@ export class Way {
   /** How far along the way is the closest point, and how far off is it? */
   nearest(p: Spot) { let at = 0, off = Infinity; this.points.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < off) { off = d; at = i / 2; } }); return { at, off }; }
 }
+/** The same way, but on the right side of the road, as far from the kerb as wanted. At crossings and on the square it stays as it is. */
+export function keepRight(world: World, corners: Spot[], from: number, wanted: number) {
+  const rough = new Way(corners), shift: number[] = [], n = Math.floor(rough.length / 4), side = (t: number) => { const a = rough.at(t - 1), b = rough.at(t + 1), l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { ...rough.at(t), dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; };
+  for (let i = 0; i <= n; i++) { const p = side(i * 4); let o = 0; while (o < 7 && world.kerb(p.x - p.dz * o, p.z + p.dx * o) > wanted) o += .05; shift.push(o < 3.1 && i * 4 < from ? o : NaN); }
+  const known = shift.map((o, i) => { if (!Number.isNaN(o)) return o; const a = shift.slice(0, i).findLast(q => !Number.isNaN(q)), b = shift.slice(i).find(q => !Number.isNaN(q)); return b === undefined ? 0 : a === undefined ? b : (a + b) / 2; });
+  const soft = known.map((_, i) => { let sum = 0, w = 0; for (let k = -2; k <= 2; k++) if (known[i + k] !== undefined) { sum += known[i + k] * (3 - Math.abs(k)); w += 3 - Math.abs(k); } return sum / w; });
+  return new Way(soft.map((o, i) => { const p = side(i * 4); return { x: p.x - p.dz * o, z: p.z + p.dx * o }; }));
+}

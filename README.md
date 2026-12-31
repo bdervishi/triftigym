@@ -374,9 +374,10 @@ Die Vorführung verwendet nur flüchtige, fiktive Daten. Beim Wechsel zwischen V
 
 ## Gymora-Stadt (Probestück)
 
-`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen. Die Seite ist nur über ihre Adresse erreichbar: keine andere Seite verlinkt sie, Suchmaschinen lassen sie weg.
+`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen und Durchfahren mit dem Velo, mit Passanten und Verkehr. Die Seite ist nur über ihre Adresse erreichbar: keine andere Seite verlinkt sie, Suchmaschinen lassen sie weg.
 Der Server liefert nur Dateien (rund 2 MB, erst nach dem Antippen). Gezeichnet und gerechnet wird auf dem Gerät des Besuchers, mit three.js über WebGL 2.
-`lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts. Die Daten entstehen mit `tools/stadt`.
+`lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts.
+Autos (`cars.ts`) und Passanten (`crowd.ts`) laufen auf geschlossenen Runden um die Häuserblöcke (`lanes.ts`). Autos bremsen für alle, die in der Spur stehen, Passanten weichen aus. Das Velo steckt in `bike.ts`, die Körperhaltung in `rig.ts`. Die Daten entstehen mit `tools/stadt`.
 
 ## Suchmaschinen und Link-Vorschau
 

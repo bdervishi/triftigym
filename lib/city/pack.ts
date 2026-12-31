@@ -14,7 +14,13 @@ export type Street = {
   /** Height of the roofs in half metres, one pixel per metre. */
   roofs: Uint8Array;
   walker: { position: Int16Array; normal: Int8Array; colour: Uint8Array; bone: Uint8Array; weight: Uint8Array; index: Uint16Array; joint: Float32Array; parent: Int8Array };
+  /** People in the street, as shapes on the same skeleton. `kind` says what a point belongs to: jacket, trousers, shoe, sole, skin, bag, scarf, hair. Three for close by, the same three with few points, and the walker with few points. */
+  folk: Folk[];
+  /** A small car in tenths of a millimetre, x to the front; first for close by, then with few points. */
+  cars: Shape[];
 };
+export type Shape = { position: Int16Array; normal: Int8Array; index: Uint16Array };
+export type Folk = { position: Int16Array; normal: Int8Array; kind: Uint8Array; bone: Uint8Array; weight: Uint8Array; index: Uint16Array };
 
 /** Pictures are stored as steps from pixel to pixel; this adds them up again, row by row. */
 export function undoSteps(steps: Uint8Array, width: number, into = new Uint8Array(steps.length), at = 0, stride = 1) {
@@ -31,11 +37,13 @@ export function readStreet(buffer: ArrayBuffer): Street {
     centre: head.centre, size: head.size, area, ground: part("ground"), roofs: undoSteps(part<Uint8Array>("roofs"), head.size),
     house: { position: part("housePosition"), face: part("houseFace"), wall: part("houseWall") },
     walker: { position: part("walker_position"), normal: part("walker_normal"), colour: part("walker_colour"), bone: part("walker_bone"), weight: part("walker_weight"), index: part("walker_index"), joint: part("walker_joint"), parent: part("walker_parent") },
+    folk: [0, 1, 2, 3, 4, 5, 6].map(i => ({ position: part(`folk${i}_position`), normal: part(`folk${i}_normal`), kind: part(`folk${i}_kind`), bone: part(`folk${i}_bone`), weight: part(`folk${i}_weight`), index: part(`folk${i}_index`) })),
+    cars: ["car", "carfar"].map(name => ({ position: part(`${name}_position`), normal: part(`${name}_normal`), index: part(`${name}_index`) })),
   };
 }
 
-/** Size of public/stadt/strasse.bin, for the loading bar: servers do not say it for packed files. */
-export const STREET_BYTES = 1_503_366;
+/** Size of public/stadt/strasse-2.bin, for the loading bar: servers do not say it for packed files. */
+export const STREET_BYTES = 1_682_555;
 /** Loads the street and reports how much of the file has arrived (0 to 1). */
 export async function loadStreet(url: string, progress: (share: number) => void, signal?: AbortSignal) {
   const answer = await fetch(url, { signal });

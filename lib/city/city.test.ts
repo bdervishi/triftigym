@@ -1,16 +1,22 @@
 import { readFileSync, statSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { stride, strideLength } from "./figure";
+import * as THREE from "three";
+import { leaning, ride, TOP, type Ride } from "./bike";
+import { Cars } from "./cars";
+import { Crowd } from "./crowd";
+import { around } from "./lanes";
+import { reach, stride, strideLength } from "./rig";
+import { Patches } from "./shade";
 import { readStreet, STREET_BYTES, undoSteps } from "./pack";
 import { Pace, QUALITIES } from "./quality";
-import { Way, World } from "./world";
+import { keepRight, Way, World } from "./world";
 
-const raw = gunzipSync(readFileSync("public/stadt/strasse.bin")), street = readStreet(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), world = new World(street);
+const raw = gunzipSync(readFileSync("public/stadt/strasse-2.bin")), street = readStreet(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), world = new World(street);
 const spot = (x: number, y: number) => ({ x: x - street.centre[0], z: -y - street.centre[1] });
 
 describe("street file", () => {
-  it("has the size the loading bar expects", () => expect(statSync("public/stadt/strasse.bin").size).toBe(STREET_BYTES));
+  it("has the size the loading bar expects", () => expect(statSync("public/stadt/strasse-2.bin").size).toBe(STREET_BYTES));
   it("adds the steps of a picture up row by row", () => expect([...undoSteps(new Uint8Array([5, 1, 254, 9, 0, 1]), 3)]).toEqual([5, 6, 4, 9, 9, 10]));
   it("holds houses, ground and walker that fit together", () => {
     expect(street.house.position.length % 9).toBe(0); expect(street.house.face.length / 4).toBe(street.house.position.length / 3); expect(street.house.wall.length).toBe(street.house.face.length);
@@ -44,4 +50,29 @@ describe("quality", () => {
   it("goes up on a fast device", () => { const pace = new Pace(1); feed(pace, 16.7, 2000); expect(pace.step).toBe(QUALITIES.length - 1); });
   it("does not try a step again that was too heavy", () => { const pace = new Pace(2); feed(pace, 30, 80); expect(pace.step).toBe(1); feed(pace, 16.7, 5000); expect(pace.step).toBe(1); });
   it("ignores pauses in the background and reports honest numbers", () => { const pace = new Pace(1, true); feed(pace, 20, 200); pace.add(9000); expect(pace.report()).toMatchObject({ average: 50, slow: 50, quality: "Mittel" }); });
+});
+describe("bicycle", () => {
+  const go = (r: Ride, aim: number, wanted: number, seconds: number) => { for (let i = 0; i < seconds * 60; i++) r = ride(r, aim, wanted, 1 / 60); return r; }, rest: Ride = { speed: 0, heading: 0, yaw: 0 };
+  it("gets going slowly, keeps its top speed and rolls out", () => { expect(go(rest, 0, TOP, 1).speed).toBeLessThan(2.2); const fast = go(rest, 0, TOP, 8); expect(fast.speed).toBeCloseTo(TOP, 1); expect(go(fast, 0, 0, 1).speed).toBeGreaterThan(5); expect(go(fast, 0, 0, 8).speed).toBe(0); });
+  it("does not turn on the spot and turns wider when it is fast", () => { expect(ride(rest, 1, 0, 1 / 60).heading).toBe(0); const slow = go(go(rest, 0, 2, 4), 1, 2, .5), fast = go(go(rest, 0, TOP, 8), 1, TOP, .5); expect(slow.heading).toBeGreaterThan(fast.heading); expect(fast.heading).toBeGreaterThan(0); });
+  it("comes around when one steers backwards, and leans into the bend", () => { expect(Math.cos(go(go(rest, 0, 5, 4), Math.PI - .1, 5, 6).heading)).toBeLessThan(-.9); expect(leaning({ speed: 5, heading: 0, yaw: .6 }).lean).toBeGreaterThan(.2); expect(leaning({ speed: 5, heading: 0, yaw: -.6 }).bar).toBeLessThan(0); });
+  it("keeps the length of arms and legs, also when the target is too far", () => { const root = new THREE.Vector3(0, 1, 0), pole = new THREE.Vector3(0, 0, 1); for (const y of [.9, .4, -2]) { const [a, b] = reach(root, new THREE.Vector3(.1, y, .2), .43, .415, pole); expect(a.length()).toBeCloseTo(1); expect(b.length()).toBeCloseTo(1); expect(a.z).toBeGreaterThan(0); } const [a, b] = reach(root, new THREE.Vector3(.1, .4, .2), .43, .415, pole); expect(root.addScaledVector(a, .43).addScaledVector(b, .415).distanceTo(new THREE.Vector3(.1, .4, .2))).toBeLessThan(1e-6); });
+});
+describe("life in the street", () => {
+  const corners = ([[369, 668], [340, 698], [304.5, 735], [268, 768], [236, 797], [214, 813], [196, 824]] as const).map(([x, y]) => spot(x, y)), way = keepRight(world, corners, 152, 1.45), start = way.at(45), next = way.at(46);
+  const beside = (side: number) => { let o = 0; const at = () => ({ x: start.x - (next.z - start.z) * o * side, z: start.z + (next.x - start.x) * o * side }); while (world.kerb(at().x, at().z) > -1.2) o += .1; return at(); };
+  const lane = around(world, beside(1), 3.05)!, walks = [around(world, beside(1), -1.45)!, around(world, beside(-1), -1.45)!], nobody = { x: 1e5, z: 1e5 }, look = { x: 0, z: 1 };
+  it("the thread keeps to the right side of the road", () => { for (let t = 10; t < 80; t += 5) { const p = way.at(t); expect(world.kerb(p.x, p.z)).toBeGreaterThan(.8); expect(world.kerb(p.x, p.z)).toBeLessThan(2.4); } });
+  it("cars and people go around whole blocks, cars in the direction of the thread on its side", () => {
+    expect(lane.length).toBeGreaterThan(200); for (let s = 0; s < 60; s += 3) { const p = lane.at(lane.nearest(start).at - 20 + s); expect(world.kerb(p.x, p.z)).toBeGreaterThan(1); } for (const w of walks) for (let s = 0; s < w.length; s += 2) { const p = w.at(s); expect(world.kerb(p.x, p.z)).toBeLessThan(-.5); expect(world.room(p.x, p.z)).toBeGreaterThan(.7); }
+    const at = lane.nearest(start).at, a = lane.at(at), b = lane.at(at + 1); expect((b.x - a.x) * (next.x - start.x) + (b.z - a.z) * (next.z - start.z)).toBeGreaterThan(.4);
+  });
+  it("a car stops for somebody in its lane and drives on afterwards", () => {
+    const at = lane.nearest(start).at, cars = new Cars(world, street.cars, [], [{ loop: lane, at: at - 30 }]), patches = new Patches(20), me = { ...lane.at(at), r: .35 }; let nearest = 99;
+    for (let i = 0; i < 60 * 12; i++) { cars.update(1 / 60, [me], nobody, look, patches); nearest = Math.min(nearest, ...cars.bodies.map(b => Math.hypot(b.x - me.x, b.z - me.z))); } expect(nearest).toBeGreaterThan(1.4); expect(cars.cars[0].speed).toBeLessThan(.05); for (let i = 0; i < 60 * 4; i++) cars.update(1 / 60, [], nobody, look, patches); expect(cars.cars[0].speed).toBeGreaterThan(3);
+  });
+  it("people walk past somebody who stands in their way, and never through a house", () => {
+    const crowd = new Crowd(world, street, walks, 12, start), patches = new Patches(40), me = { ...walks[0].at(walks[0].nearest(start).at), r: .35 }; let close = 99;
+    for (let i = 0; i < 60 * 40; i++) { crowd.update(1 / 60, 12, me, nobody, look, patches); for (const p of crowd.people) { if (p.shown > .5) close = Math.min(close, Math.hypot(p.x - me.x, p.z - me.z)); if (world.room(p.x, p.z) < .3) throw new Error("in a house"); } } expect(close).toBeGreaterThan(.45);
+  });
 });

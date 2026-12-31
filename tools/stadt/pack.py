@@ -3,7 +3,8 @@ import gzip, json, sys, numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from walker import walker
-OUT = sys.argv[1] if len(sys.argv) > 1 else "strasse.bin"
+from auto import mesh as car
+OUT = sys.argv[1] if len(sys.argv) > 1 else "strasse-2.bin"
 X0, Y0, SIZE = 34, 474, 512            # window in metres, local to LV95 2682000 / 1247000
 d = np.load("mesh.npz"); T, K = d["T"], d["K"]
 v = np.fromfile("web/haus.bin", np.float32).reshape(-1, 12); tri = v.reshape(-1, 3, 12)
@@ -42,9 +43,16 @@ for t in T[K == 0]:
     im = Image.new("1", tuple(int(q) for q in hi - lo)); ImageDraw.Draw(im).polygon([tuple(q) for q in a - lo], fill=1, outline=1)
     part = roofs[lo[1]:hi[1], lo[0]:hi[0]]; part[np.array(im)] = np.maximum(part[np.array(im)], t[:, 2].mean())
 w = walker(); print("Figur", len(w["position"]), "Punkte,", len(w["index"]), "Dreiecke"); w["position"] = np.round(w["position"] * 1e4).astype(np.int16)
+extra = {name + k: a for name, faces in (("car_", 4200), ("carfar_", 1100)) for k, a in car(faces=faces).items()}
+# every person twice: once for close by, once with few points for far away and for shadows; the last one is the shadow of the walker
+for i, (style, faces) in enumerate((("short", 3400), ("coat", 3600), ("pack", 3800), ("short", 850), ("coat", 850), ("pack", 950), ("bag", 1800))):
+    p = walker(.018, style, faces); p["position"] = np.round(p["position"] * 1e4).astype(np.int16)
+    for k in ("position", "normal", "kind", "bone", "weight", "index"): extra[f"folk{i}_{k}"] = p[k]
+    print(style, len(p["position"]), "Punkte")
+del w["kind"]
 # smooth pictures shrink a lot when only the step from pixel to pixel is stored
 step = lambda a: np.diff(a, axis=1, prepend=a.dtype.type(0) * a[:, :1]).astype(a.dtype)
-parts = {"housePosition": pos, "houseFace": face, "houseWall": wall, "ground": cm(ground, np.int16), **{"area" + c: step(area[..., i]) for i, c in enumerate("RGBA")}, "roofs": step(np.clip(roofs * 2, 0, 255).round().astype(np.uint8)), **{"walker_" + k: a for k, a in w.items()}}
+parts = {"housePosition": pos, "houseFace": face, "houseWall": wall, "ground": cm(ground, np.int16), **{"area" + c: step(area[..., i]) for i, c in enumerate("RGBA")}, "roofs": step(np.clip(roofs * 2, 0, 255).round().astype(np.uint8)), **{"walker_" + k: a for k, a in w.items()}, **extra}
 head, blob, at = {"centre": [cx, cz], "size": SIZE, "parts": {}}, [], 0
 for name, a in parts.items():
     a = np.ascontiguousarray(a); raw = a.tobytes(); head["parts"][name] = [str(a.dtype), at, a.size]; pad = -len(raw) % 4; blob.append(raw + b"\0" * pad); at += len(raw) + pad

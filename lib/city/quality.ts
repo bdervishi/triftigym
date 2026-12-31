@@ -1,10 +1,10 @@
 /** What a device draws. Each step costs roughly half of the next one. */
-export type Quality = { name: string; pixels: number; samples: number; mirror: number; rays: number; ripples: boolean };
+export type Quality = { name: string; pixels: number; samples: number; mirror: number; rays: number; ripples: boolean; people: number };
 export const QUALITIES: Quality[] = [
-  { name: "Sparsam", pixels: 420_000, samples: 0, mirror: 0, rays: 14, ripples: false },
-  { name: "Mittel", pixels: 800_000, samples: 4, mirror: 14, rays: 20, ripples: true },
-  { name: "Hoch", pixels: 1_500_000, samples: 4, mirror: 26, rays: 28, ripples: true },
-  { name: "Voll", pixels: 3_200_000, samples: 4, mirror: 44, rays: 40, ripples: true },
+  { name: "Sparsam", pixels: 420_000, samples: 0, mirror: 0, rays: 14, ripples: false, people: 10 },
+  { name: "Mittel", pixels: 800_000, samples: 4, mirror: 14, rays: 20, ripples: true, people: 15 },
+  { name: "Hoch", pixels: 1_500_000, samples: 4, mirror: 26, rays: 28, ripples: true, people: 20 },
+  { name: "Voll", pixels: 3_200_000, samples: 4, mirror: 44, rays: 40, ripples: true, people: 20 },
 ];
 /**
  * Watches the time between pictures and picks the step that stays smooth. Going down is quick. Going up needs

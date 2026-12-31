@@ -13,8 +13,8 @@ vec3 sky(vec3 d) {
   c += vec3(1.6, .85, .35) * pow(s, 7.) * .55 + vec3(3., 1.9, .9) * pow(s, 60.) + vec3(26., 18., 10.) * smoothstep(.9994, .9998, s);
   return mix(c, vec3(.30, .24, .21), smoothstep(0., -.08, d.y));
 }`;
-const patch = (material: THREE.MeshStandardMaterial, uniforms: Record<string, THREE.IUniform>, change: (s: { vertexShader: string; fragmentShader: string }) => void) => { material.onBeforeCompile = shader => { Object.assign(shader.uniforms, uniforms); change(shader); }; return material; };
-const swap = (text: string, pairs: [string, string][]) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`shader ${from}`); return all.replace(from, to); }, text);
+export const patch = <M extends THREE.Material>(material: M, key: string, uniforms: Record<string, THREE.IUniform>, change: (s: { vertexShader: string; fragmentShader: string }) => void) => { material.customProgramCacheKey = () => key; material.onBeforeCompile = shader => { Object.assign(shader.uniforms, uniforms); change(shader); }; return material; };
+export const swap = (text: string, pairs: [string, string][]) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`shader ${from}`); return all.replace(from, to); }, text);
 
 export const skyMaterial = () => new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
@@ -25,7 +25,7 @@ export const skyMaterial = () => new THREE.ShaderMaterial({
 /** Houses: plaster, base, windows and shop fronts from the modules; behind the glass of a shop lies a real room. */
 export function houseMaterial(facades: Facades, noise: THREE.Texture) {
   const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .9 });
-  return patch(material, { fc: { value: facades.colour }, fm: { value: facades.matter }, fr: { value: facades.rooms }, nz: { value: noise } }, shader => {
+  return patch(material, "houses", { fc: { value: facades.colour }, fm: { value: facades.matter }, fr: { value: facades.rooms }, nz: { value: noise } }, shader => {
     shader.vertexShader = swap(shader.vertexShader, [
       ["#include <common>", "#include <common>\nattribute vec4 face; attribute vec4 wall; varying vec4 vWall; varying vec3 vAt, vFace; flat varying vec2 vKind;"],
       ["#include <beginnormal_vertex>", "vec3 objectNormal = normalize(face.xyz * 2. - step(.5, face.xyz) * 2.007843);"],
@@ -82,7 +82,7 @@ void facade() {
 
 /** Road, kerb, pavement and grass. How wet a spot is goes into the alpha channel; the last pass turns it into a mirror. */
 export function groundMaterial(area: THREE.Texture, noise: THREE.Texture, size: number) {
-  return patch(new THREE.MeshStandardMaterial(), { ar: { value: area }, nz: { value: noise } }, shader => {
+  return patch(new THREE.MeshStandardMaterial(), "ground", { ar: { value: area }, nz: { value: noise } }, shader => {
     shader.vertexShader = swap(shader.vertexShader, [["#include <common>", "#include <common>\nvarying vec3 vAt;"], ["#include <begin_vertex>", "#include <begin_vertex>\nvAt = position;"]]);
     shader.fragmentShader = swap(shader.fragmentShader, [
       ["#include <common>", /* glsl */`#include <common>
