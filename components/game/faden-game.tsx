@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Check, Lightbulb, RotateCcw, Share2 } from "lucide-react";
-import { clock, hint, isDone, playBill, puzzleDate, puzzleNumber, puzzleOf, puzzleSize, pull, wallKey, type Move, type Puzzle } from "@/lib/domain/faden";
+import { clock, isDone, loadRules, playBill, puzzleDate, puzzleNumber, puzzleSize, type Puzzle, type Rules } from "@/lib/domain/faden";
 import { gameSource, waitlistSource } from "@/lib/domain/origin";
 import { EXAMPLE_PLAN } from "@/lib/domain/training-cost";
 import { downloadBlob } from "@/lib/download";
@@ -11,6 +11,8 @@ import { calm } from "@/lib/motion";
 type Game = { number: number; path: number[]; seconds: number; hints: number };
 type Saved = { days: Record<number, [seconds: number, hints: number]>; open?: Game };
 const KEY = "gymora-faden";
+/** Built from tools/faden. Raise v with every new build, because browsers keep the file. */
+const RULES = "/spiel/faden.wasm?v=1";
 /** The score lives on this device only. Private windows may refuse it: then it lasts until the page is closed. */
 function readSaved(): Saved {
   try { const saved = JSON.parse(localStorage.getItem(KEY) ?? "") as Saved; if (saved.days) return saved; } catch { /* first visit */ }
@@ -65,7 +67,7 @@ function Board({ puzzle, path, done, onPull }: { puzzle: Puzzle; path: number[];
     {Array.from({ length: size * size }, (_, cell) => { const [x, y] = at(cell, size); return <rect key={cell} className={path.includes(cell) ? "is-laid" : undefined} x={x - 4.6} y={y - 4.6} width={9.2} height={9.2} rx={1.7} />; })}
     <path className="sp-thread" d={`M ${line}${path.length === 1 ? ` L ${hx} ${hy}` : ""}`} />
     {done && <path className="sp-shine" d={`M ${line}`} pathLength={100} />}
-    {[...walls].map(key => { const a = Math.floor(key / 64), b = key % 64, [ax, ay] = at(a, size), [bx, by] = at(b, size), x = (ax + bx) / 2, y = (ay + by) / 2, flat = ax === bx; return <line key={wallKey(a, b)} x1={x - (flat ? 4.2 : 0)} x2={x + (flat ? 4.2 : 0)} y1={y - (flat ? 0 : 4.2)} y2={y + (flat ? 0 : 4.2)} />; })}
+    {walls.map(([a, b]) => { const [ax, ay] = at(a, size), [bx, by] = at(b, size), x = (ax + bx) / 2, y = (ay + by) / 2, flat = ax === bx; return <line key={`${a}-${b}`} x1={x - (flat ? 4.2 : 0)} x2={x + (flat ? 4.2 : 0)} y1={y - (flat ? 0 : 4.2)} y2={y + (flat ? 0 : 4.2)} />; })}
     {stops.map((cell, index) => { const [x, y] = at(cell, size); return index === stops.length - 1
       ? <g key={cell} className="sp-goal" transform={`translate(${x} ${y})`}><path d="M -3.1 -3.8 H 3.1 V 3.8 L 1.55 2.7 L 0 3.8 L -1.55 2.7 L -3.1 3.8 Z" /><text y={1.3}>{index + 1}</text></g>
       : <g key={cell} className="sp-stop" transform={`translate(${x} ${y})`}><circle r={3.1} /><text y={1.45}>{index + 1}</text></g>; })}
@@ -123,18 +125,22 @@ function Result({ number, days, from }: { number: number; days: Saved["days"]; f
 
 /** One puzzle a day. Everything happens on the visitor's device; the server only sends the page. */
 export function FadenGame() {
+  const [rules, setRules] = useState<Rules | null>(null);
+  const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [message, setMessage] = useState("");
   const [visit, setVisit] = useState({ from: "direkt", beat: 0 });
-  const puzzle = useMemo(() => game && puzzleOf(game.number), [game?.number]); // eslint-disable-line react-hooks/exhaustive-deps -- the puzzle depends on the day alone
+  const puzzle = useMemo(() => game && rules && rules.puzzleOf(game.number), [game?.number, rules]); // eslint-disable-line react-hooks/exhaustive-deps -- the puzzle depends on the day alone
   const done = Boolean(game && saved?.days[game.number]);
 
+  useEffect(() => { fetch(RULES).then(response => response.ok ? response.arrayBuffer() : Promise.reject()).then(loadRules).then(setRules).catch(() => setFailed(true)); }, []);
   const openToday = useCallback(() => {
-    const number = puzzleNumber(new Date()), stored = readSaved(), today = puzzleOf(number);
+    if (!rules) return;
+    const number = puzzleNumber(new Date()), stored = readSaved(), today = rules.puzzleOf(number);
     setSaved(stored); setMessage("");
     setGame(stored.days[number] ? { number, path: today.solution, seconds: stored.days[number][0], hints: stored.days[number][1] } : stored.open?.number === number ? stored.open : { number, path: [today.stops[0]], seconds: 0, hints: 0 });
-  }, []);
+  }, [rules]);
   useEffect(() => {
     openToday();
     const query = new URLSearchParams(window.location.search), beat = Number(query.get("zeit"));
@@ -154,7 +160,7 @@ export function FadenGame() {
   }, [running]);
   useEffect(() => { if (running && game && saved) writeSaved({ ...saved, open: game }); }, [running, game, saved]);
 
-  if (!game || !puzzle || !saved) return <div className="sp-game"><Intro /><div className="sp-play"><div className="sp-bar" /><div className="sp-board" /></div></div>;
+  if (!game || !puzzle || !saved || !rules) return <div className="sp-game"><Intro /><div className="sp-play"><div className="sp-bar" />{failed ? <div role="alert"><p className="sp-message">Das Rätsel konnte nicht geladen werden.</p><div className="sp-actions"><button type="button" onClick={() => window.location.reload()}><RotateCcw size={18} aria-hidden="true" /> Neu laden</button></div></div> : <div className="sp-board" />}</div></div>;
 
   function lay(path: number[], hints = game!.hints) {
     setGame(old => old && { ...old, path, hints });
@@ -164,7 +170,7 @@ export function FadenGame() {
     if (!calm()) navigator.vibrate?.([12, 60, 24]);
   }
   function onPull(target: number, from: number[]) {
-    const { path, stopped }: Move = pull(puzzle!, from, target);
+    const { path, stopped } = rules!.pull(puzzle!, from, target);
     const due = puzzle!.stops.filter(cell => path.includes(cell)).length + 1, left = puzzle!.size ** 2 - path.length - 1;
     setMessage(stopped === "order" ? `Zuerst kommt die ${due}.` : stopped === "early" ? `Vor der Rechnung ${left === 1 ? "ist noch 1 Feld" : `sind noch ${left} Felder`} frei.` : stopped === "wall" ? "Da steht eine Wand." : "");
     if (path.length !== from.length) { lay(path); if (path.length > from.length && puzzle!.stops.includes(path[path.length - 1]) && !calm()) navigator.vibrate?.(8); }
@@ -176,7 +182,7 @@ export function FadenGame() {
       <Board puzzle={puzzle} path={game.path} done={done} onPull={onPull} />
       <p className={done ? "sp-hidden" : "sp-message"} role="status">{message}</p>
       {done ? <Result number={game.number} days={saved.days} from={visit.from} /> : <div className="sp-actions">
-        <button type="button" onClick={() => { lay(hint(puzzle, game.path), game.hints + 1); setMessage("Drei Felder gelegt."); }}><Lightbulb size={18} aria-hidden="true" /> Tipp</button>
+        <button type="button" onClick={() => { lay(rules.hint(puzzle, game.path), game.hints + 1); setMessage("Drei Felder gelegt."); }}><Lightbulb size={18} aria-hidden="true" /> Tipp</button>
         <button type="button" disabled={game.path.length < 2} onClick={() => { lay([puzzle.stops[0]]); setMessage(""); }}><RotateCcw size={18} aria-hidden="true" /> Von vorn</button></div>}
     </div>
     <PlayBill today={game.number} days={saved.days} />

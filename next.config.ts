@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [
     { source: "/:path*", headers: PROTECTION },
-    // Pictures and films: a day without asking again, then renewed in the background.
-    { source: "/:folder(filme|szenen|helden|vorschau|branding)/:file+", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    // Pictures, films and the rules of the game: a day without asking again, then renewed in the background.
+    { source: "/:folder(filme|szenen|helden|vorschau|branding|spiel)/:file+", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
   ],
 };
 

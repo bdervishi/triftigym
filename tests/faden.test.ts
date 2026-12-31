@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { clock, hint, isDone, playBill, puzzleDate, puzzleNumber, puzzleOf, puzzleSize, pull, wallKey } from "@/lib/domain/faden";
+import { clock, isDone, loadRules, playBill, puzzleDate, puzzleNumber, puzzleSize } from "@/lib/domain/faden";
 import { calculatorSource, gameSource } from "@/lib/domain/origin";
 import { waitlistChannels, waitlistFigures } from "@/lib/domain/waitlist";
+
+// The same file the browser gets.
+const { puzzleOf, pull, hint } = await loadRules(readFileSync("public/spiel/faden.wasm"));
 
 describe("Der grüne Faden", () => {
   it("gives every day a puzzle whose solution follows the rules", () => {
@@ -11,7 +15,7 @@ describe("Der grüne Faden", () => {
       solution.slice(1).forEach((cell, index) => {
         const gap = Math.abs(cell - solution[index]);
         expect(gap === size || (gap === 1 && Math.floor(cell / size) === Math.floor(solution[index] / size))).toBe(true);
-        expect(walls.has(wallKey(cell, solution[index]))).toBe(false);
+        expect(walls.some(wall => wall.includes(cell) && wall.includes(solution[index]))).toBe(false);
       });
       const order = stops.map(stop => solution.indexOf(stop));
       expect(order).toEqual([...new Set(order)].sort((a, b) => a - b));
@@ -23,7 +27,7 @@ describe("Der grüne Faden", () => {
   });
   it("draws the same puzzle on every device", () => {
     const { stops, walls } = puzzleOf(5);
-    expect({ stops, walls: [...walls] }).toEqual({ stops: [22, 19, 1, 6, 12, 16], walls: [521, 785] });
+    expect({ stops, walls }).toEqual({ stops: [22, 19, 1, 6, 12, 16], walls: [[8, 9], [12, 17]] });
   });
   it("counts the visitor's calendar days, also over the change of summer time", () => {
     expect(puzzleNumber(new Date(2026, 11, 31, 23, 59))).toBe(1);
@@ -33,7 +37,7 @@ describe("Der grüne Faden", () => {
     expect([puzzleSize(4), puzzleSize(5)]).toEqual([7, 5]);
   });
   it("stops at walls, at a machine out of turn and at a bill that comes too early", () => {
-    const puzzle = { size: 3, stops: [0, 2, 8], walls: new Set([wallKey(0, 3)]), solution: [0, 1, 2, 5, 4, 3, 6, 7, 8] };
+    const puzzle = { size: 3, stops: [0, 2, 8], walls: [[0, 3]], solution: [0, 1, 2, 5, 4, 3, 6, 7, 8] };
     expect(pull(puzzle, [0], 3)).toEqual({ path: [0], stopped: "wall" });
     expect(pull(puzzle, [0], 2)).toEqual({ path: [0, 1, 2] });
     expect(pull(puzzle, [0, 1, 2], 8)).toEqual({ path: [0, 1, 2, 5], stopped: "early" });
@@ -42,7 +46,7 @@ describe("Der grüne Faden", () => {
     expect(pull(puzzle, [0, 1], 5)).toEqual({ path: [0, 1] });
   });
   it("corrects a wrong way before it lays the next fields", () => {
-    const puzzle = { size: 3, stops: [0, 8], walls: new Set<number>(), solution: [0, 1, 2, 5, 4, 3, 6, 7, 8] };
+    const puzzle = { size: 3, stops: [0, 8], walls: [], solution: [0, 1, 2, 5, 4, 3, 6, 7, 8] };
     expect(hint(puzzle, [0, 1, 4, 3])).toEqual([0, 1, 2, 5, 4]);
     expect(hint(puzzle, [0, 1, 2, 5, 4, 3, 6, 7])).toEqual(puzzle.solution);
   });

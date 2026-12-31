@@ -1,0 +1,241 @@
+/// "Der grüne Faden": one thread through every field, past the numbered machines in order, ending at the bill.
+/// The puzzle comes from the day alone, so every device draws the same one. Fields are numbered row by row.
+namespace faden
+
+const NONE: u8 = 255
+
+/// Fields next to each field: up, right, down, left. A wall sets the way to NONE on both sides.
+fn neighbours(size: u64) -> Vec<u8> {
+    let next: Vec<u8> = Vec.filled<u8>(size * size * 4, NONE)
+    for cell in 0..size * size {
+        let column = cell % size
+        if cell >= size { next[cell * 4] = (cell - size).to_u8() }
+        if column + 1 < size { next[cell * 4 + 1] = (cell + 1).to_u8() }
+        if cell + size < size * size { next[cell * 4 + 2] = (cell + size).to_u8() }
+        if column > 0 { next[cell * 4 + 3] = (cell - 1).to_u8() }
+    }
+    next
+}
+
+fn wall(mut next: Vec<u8>, a: u8, b: u8) {
+    for side: u64 in 0..4 {
+        if next[a.to_u64() * 4 + side] == b { next[a.to_u64() * 4 + side] = NONE }
+        if next[b.to_u64() * 4 + side] == a { next[b.to_u64() * 4 + side] = NONE }
+    }
+}
+
+fn joined(next: Vec<u8>, a: u8, b: u8) -> bool {
+    for side: u64 in 0..4 { if next[a.to_u64() * 4 + side] == b { return true } }
+    false
+}
+
+/// Position of a field in a way; its length when the field is not in it.
+fn place(way: [u8], cell: u8) -> u64 {
+    for i in 0..way.len() { if way[i] == cell { return i } }
+    way.len()
+}
+
+/// Mulberry32: whole numbers only.
+@overflow(wrap)
+fn roll(mut seed: u32, sides: u64) -> u64 {
+    seed = seed + 0x6d2b79f5
+    let a: u32 = (seed ^ (seed >> 15)) * (1 | seed)
+    let b: u32 = (a + (a ^ (a >> 7)) * (61 | a)) ^ a
+    (b ^ (b >> 14)).to_u64() % sides
+}
+
+@overflow(wrap)
+fn seed_of(number: u32, attempt: u32) -> u32 { number * 7919 + attempt }
+
+/// Turns the first `count` fields of a way around.
+fn turn(mut way: Vec<u8>, count: u64) {
+    for i in 0..count / 2 {
+        let kept = way[i]
+        way[i] = way[count - 1 - i]
+        way[count - 1 - i] = kept
+    }
+}
+
+/// Random way over all fields: start with a snake and keep bending one of its ends.
+fn random_way(size: u64, next: Vec<u8>, mut seed: u32) -> Vec<u8> {
+    let way: Vec<u8> = []
+    for cell in 0..size * size {
+        let row = cell / size
+        way.push((if row % 2 == 1 { row * size + size - 1 - cell % size } else { cell }).to_u8())
+    }
+    for _ in 0..size * size * 12 {
+        if roll(mut seed, 2) == 1 { turn(mut way, size * size) }
+        let options: Vec<u8> = []
+        for side: u64 in 0..4 {
+            let cell = next[way[0].to_u64() * 4 + side]
+            if cell != NONE && cell != way[1] { options.push(cell) }
+        }
+        let bend = options[roll(mut seed, options.len())]
+        let at = place(way, bend)
+        turn(mut way, at)
+    }
+    way
+}
+
+struct Search { next: Vec<u8>, stops: Vec<u8>, solution: Vec<u8>, seen: Vec<bool>, way: Vec<u8>, steps: u32 }
+
+@derive(Eq, Copy)
+enum Found { Yes, No, Tired }
+
+/// Every open field can still be reached, and none but the last is a dead end.
+fn reachable(s: Search, head: u8) -> bool {
+    let total = s.solution.len()
+    let mark = s.seen.clone()
+    let queue: Vec<u8> = [head]
+    let at: u64 = 0
+    while at < queue.len() {
+        for side: u64 in 0..4 {
+            let cell = s.next[queue[at].to_u64() * 4 + side]
+            if cell != NONE && !mark[cell.to_u64()] { mark[cell.to_u64()] = true; queue.push(cell) }
+        }
+        at += 1
+    }
+    if queue.len() - 1 != total - s.way.len() { return false }
+    for cell in 0..total {
+        if s.seen[cell] || cell.to_u8() == s.stops[s.stops.len() - 1] { continue }
+        let ways: u64 = 0
+        for side: u64 in 0..4 {
+            let other = s.next[cell * 4 + side]
+            if other != NONE && (other == head || !s.seen[other.to_u64()]) { ways += 1 }
+        }
+        if ways < 2 { return false }
+    }
+    true
+}
+
+/// Looks for a way that differs from the known one. `Tired` when that takes too long for a phone.
+fn other_way(mut s: Search, head: u8, due: u64) -> Found {
+    let goal = s.stops[s.stops.len() - 1]
+    if s.way.len() == s.solution.len() { return if head == goal && s.way != s.solution { .Yes } else { .No } }
+    s.steps += 1
+    if s.steps > 60000 { return .Tired }
+    if head == goal || !reachable(s, head) { return .No }
+    for side: u64 in 0..4 {
+        let cell = s.next[head.to_u64() * 4 + side]
+        if cell == NONE || s.seen[cell.to_u64()] { continue }
+        let stop = place(s.stops, cell)
+        if stop < s.stops.len() && stop != due { continue }
+        s.seen[cell.to_u64()] = true
+        s.way.push(cell)
+        let found = other_way(mut s, cell, if stop == due { due + 1 } else { due })
+        if found != .No { return found }
+        s.seen[cell.to_u64()] = false
+        s.way.truncate(s.way.len() - 1)
+    }
+    .No
+}
+
+struct Puzzle { solution: Vec<u8>, stops: Vec<u8>, walls: Vec<u8> }
+
+/// Walls go up until only one way is left, so a hint is always right. None when the way does not suit.
+fn attempt(size: u64, count: u64, first: u32) -> Option<Puzzle> {
+    let seed = first
+    let next = neighbours(size)
+    let solution = random_way(size, next, mut seed)
+    let last = solution.len() - 1
+    let stops: Vec<u8> = [solution[0]]
+    // Machines spread evenly over the way, each moved a little.
+    for i in 1..count - 1 { stops.push(solution[(i * last * 2 + count - 1) / (2 * (count - 1)) + roll(mut seed, 3) - 1]) }
+    stops.push(solution[last])
+    let walls: Vec<u8> = []
+    loop {
+        let start = stops[0]
+        let s = Search { next: next.clone(), stops: stops.clone(), solution: solution.clone(), seen: Vec.filled<bool>(size * size, false), way: [start], steps: 0 }
+        s.seen[start.to_u64()] = true
+        match other_way(mut s, start, 1) {
+            .No => return .Some(Puzzle { solution: solution, stops: stops, walls: walls }),
+            .Tired => return .None,
+            .Yes => (),
+        }
+        if walls.len() / 2 > size * 2 { return .None }
+        let extra: Vec<u64> = []
+        for i in 1..s.way.len() {
+            let a = place(solution, s.way[i - 1])
+            let b = place(solution, s.way[i])
+            if a + 1 != b && b + 1 != a { extra.push(i) }
+        }
+        let i = extra[roll(mut seed, extra.len())]
+        let a = s.way[i - 1]
+        let b = s.way[i]
+        wall(mut next, a, b)
+        walls.push(std.num.min(a, b))
+        walls.push(std.num.max(a, b))
+    }
+}
+
+/// Puzzle of a day: the solution, then the stops, then the walls as pairs of fields. Returns the length.
+@export("faden_puzzle")
+pub fn faden_puzzle(number: u32, size: u32, count: u32, mut out: [u8]) -> u32 {
+    let tries: u32 = 0
+    loop {
+        match attempt(size.to_u64(), count.to_u64(), seed_of(number, tries)) {
+            .Some(p) => {
+                let at: u64 = 0
+                for i in 0..p.solution.len() { out[at] = p.solution[i]; at += 1 }
+                for i in 0..p.stops.len() { out[at] = p.stops[i]; at += 1 }
+                for i in 0..p.walls.len() { out[at] = p.walls[i]; at += 1 }
+                return at.to_u32()
+            }
+            .None => tries += 1,
+        }
+    }
+}
+
+const WALL: u32 = 256
+const ORDER: u32 = 512
+const EARLY: u32 = 768
+
+/// Thread after somebody points at a field: back to a field it already crosses, or straight on as far as the rules
+/// allow. Returns the new length, plus WALL, ORDER or EARLY when something stopped it.
+@export("faden_pull")
+pub fn faden_pull(size: u32, stops: [u8], walls: [u8], mut path: [u8], length: u32, target: u32) -> u32 {
+    let side = size.to_u64()
+    let goal = target.to_u64()
+    let len = length.to_u64()
+    let seen = place(path[0..len], goal.to_u8())
+    if seen < len { return (seen + 1).to_u32() }
+    let next = neighbours(side)
+    for i in 0..walls.len() / 2 { wall(mut next, walls[i * 2], walls[i * 2 + 1]) }
+    let due: u64 = 0
+    for i in 0..stops.len() { if place(path[0..len], stops[i]) < len { due += 1 } }
+    while path[len - 1].to_u64() != goal {
+        let head = path[len - 1].to_u64()
+        let along = head / side == goal / side
+        if !along && head % side != goal % side { return len.to_u32() }
+        let step: u64 = if along { 1 } else { side }
+        let cell = (if goal > head { head + step } else { head - step }).to_u8()
+        let stop = place(stops, cell)
+        if !joined(next, head.to_u8(), cell) { return len.to_u32() + WALL }
+        if place(path[0..len], cell) < len { return len.to_u32() }
+        if stop < stops.len() && stop != due { return len.to_u32() + ORDER }
+        if stop == stops.len() - 1 && len != side * side - 1 { return len.to_u32() + EARLY }
+        if stop < stops.len() { due += 1 }
+        path[len] = cell
+        len += 1
+    }
+    len.to_u32()
+}
+
+/// Takes back what is wrong and lays the next three fields. Returns the new length.
+@export("faden_hint")
+pub fn faden_hint(solution: [u8], mut path: [u8], length: u32) -> u32 {
+    let good: u64 = 0
+    while good < length.to_u64() && path[good] == solution[good] { good += 1 }
+    let len = std.num.min(good + 3, solution.len())
+    for i in good..len { path[i] = solution[i] }
+    len.to_u32()
+}
+
+/// Keeps the three exports in the module.
+@export("faden_root")
+pub fn root(flag: u32) -> u32 {
+    if flag != 1 { return 0 }
+    let out: [u8; 128] = [0; 128]
+    let path: [u8; 64] = [0; 64]
+    faden_puzzle(1, 5, 5, mut out) + faden_pull(5, out[25..30], out[0..0], mut path, 1, 0) + faden_hint(out[0..25], mut path, 1)
+}
