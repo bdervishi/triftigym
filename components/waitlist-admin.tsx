@@ -80,7 +80,7 @@ export function WaitlistAdmin() {
       {channels.length ? <ScrollArea label="Kanäle" className="wa-table"><table><thead><tr><th>Kanal</th>{data.visits && <th className="is-right">Aufrufe</th>}<th className="is-right">Rechner</th><th className="is-right">Bestätigt</th><th className="is-right">Aus dem Spiel</th>{data.visits && <th className="is-right">Anteil</th>}</tr></thead>
         <tbody>{channels.slice(0, 30).map(channel => <tr key={channel.name}><td><b>{channel.name}</b></td>{data.visits && <td className="is-right">{formatNumber(channel.visits)}</td>}<td className="is-right">{formatNumber(channel.calculator)}</td><td className="is-right">{formatNumber(channel.confirmed)}</td><td className="is-right">{formatNumber(channel.game)}</td>{data.visits && <td className="is-right">{channel.share === null ? "—" : `${formatNumber(channel.share, 1)} %`}</td>}</tr>)}</tbody></table></ScrollArea>
         : <EmptyState title="Noch keine Daten">Sobald jemand einen deiner Links öffnet, steht der Kanal hier.</EmptyState>}
-      <p className="ui-muted">{data.visits ? `Anteil: bestätigte Einträge pro Aufruf der Warteliste, ab ${MIN_VISITS_FOR_SHARE} Aufrufen. Wer die Seite zweimal öffnet, zählt zweimal.` : "Die Aufrufe zählen, sobald die Migration 0045 eingespielt ist."}</p>
+      <p className="ui-muted">{data.visits ? `Anteil: bestätigte Einträge pro Aufruf der Warteliste, ab ${MIN_VISITS_FOR_SHARE} Aufrufen. Wer die Seite zweimal öffnet, zählt zweimal. Im Spiel zählt als Aufruf, wer das Formular antippt.` : "Die Aufrufe zählen, sobald die Migration 0045 eingespielt ist."}</p>
     </Card>
     <WaitlistNewsCard />
     <Card title="Einträge">

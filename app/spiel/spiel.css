@@ -1,7 +1,7 @@
 /* The daily puzzle: the board is the page, everything else stays quiet. */
 .sp-site { --ink: #141b17; --lime: #35df89; --mist: #b9c4bb; --field: #222e27; min-height: 100dvh; background: var(--ink); color: #fff; }
-.sp-site :is(h1, h2, h3) { margin: 0; font-family: var(--ui-display); text-wrap: balance; }
-.sp-site p { margin: 0; }
+.sp-site :is(h1, h2, h3) { font-family: var(--ui-display); text-wrap: balance; }
+:where(.sp-site) :is(h1, h2, h3, p) { margin: 0; }
 .sp-site main :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .sp-game { display: grid; grid-template: "intro play" auto "bill play" 1fr / minmax(0, 400px) minmax(0, 560px); justify-content: center; gap: 34px clamp(40px, 7vw, 104px); padding: 36px 5% 72px; }
 .sp-intro { grid-area: intro; } .sp-play { grid-area: play; } .sp-bill { grid-area: bill; align-self: start; }
@@ -31,10 +31,11 @@
 .sp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .sp-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 8px; white-space: nowrap; border: 1.5px solid #55645a; border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 620; cursor: pointer; transition: border-color .15s, background .15s; }
 .sp-actions button:hover:enabled { border-color: #fff; background: #1f2923; } .sp-actions button:disabled { opacity: .45; cursor: default; }
-.sp-result { margin-top: 22px; } .sp-result h2 { display: flex; align-items: center; gap: 10px; font-size: 30px; font-weight: 720; letter-spacing: -.025em; } .sp-result h2 svg { color: var(--lime); }
-.sp-result p { margin-top: 8px; font-size: 17px; line-height: 1.5; color: var(--mist); } .sp-result .sp-actions { margin-top: 18px; } .sp-result .sp-note { min-height: 22px; font-size: 15px; }
-.sp-real { margin-top: 12px; padding: 24px; border-radius: 22px; background: var(--lime); color: #141b17; } .sp-real h3 { font-size: 25px; font-weight: 720; letter-spacing: -.022em; } .sp-real p { color: inherit; }
-.sp-main { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin-top: 18px; border-radius: 12px; background: #141b17; color: #fff; font-size: 17px; font-weight: 680; } .sp-main:hover { background: #2b3830; }
+.sp-result { margin-top: 22px; } .sp-result > h2 { display: flex; align-items: center; gap: 10px; font-size: 30px; font-weight: 720; letter-spacing: -.025em; } .sp-result > h2 svg { color: var(--lime); }
+.sp-result > p { margin-top: 8px; font-size: 17px; line-height: 1.5; color: var(--mist); } .sp-result .sp-actions { margin-top: 18px; } .sp-result .sp-note { min-height: 22px; font-size: 15px; }
+.sp-result > .sp-duel { margin-top: 10px; font-size: 19px; font-weight: 640; color: #fff; }
+.sp-real { margin-top: 12px; padding: 26px 24px; border-radius: 22px; background: #243029; } .sp-real h3 { font-size: 25px; font-weight: 720; letter-spacing: -.022em; } .sp-real > p { margin: 10px 0 22px; font-size: 16px; line-height: 1.5; color: #dbe3dc; } .sp-real > p b { color: #fff; }
+.sp-real .wz-done { padding: 24px 0 0; border-top: 1.5px solid #55645a; border-radius: 0; background: none; } .sp-joined a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
 .sp-bill { padding: 26px 26px 36px; background: #f8f9f5; color: #19221c; border-radius: 18px 18px 0 0; --tooth: 14px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%; }
 .sp-bill h2 { font-size: 21px; font-weight: 690; letter-spacing: -.018em; }

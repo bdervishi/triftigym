@@ -1,15 +1,17 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarPlus, Check, Lightbulb, RotateCcw, Share2 } from "lucide-react";
-import { clock, isDone, loadRules, playBill, puzzleDate, puzzleNumber, puzzleSize, type Puzzle, type Rules } from "@/lib/domain/faden";
+import { CalendarPlus, Check, Lightbulb, RotateCcw, Share2 } from "lucide-react";
+import { WaitlistFields, countVisit } from "@/components/waitlist";
+import { clock, duel, isDone, loadRules, packDays, playBill, puzzleDate, puzzleNumber, puzzleSize, unpackDays, type Days, type Puzzle, type Rules } from "@/lib/domain/faden";
 import { gameSource, waitlistSource } from "@/lib/domain/origin";
 import { EXAMPLE_PLAN } from "@/lib/domain/training-cost";
 import { downloadBlob } from "@/lib/download";
+import { hasJoined } from "@/lib/joined";
 import { calm } from "@/lib/motion";
 
 type Game = { number: number; path: number[]; seconds: number; hints: number };
-type Saved = { days: Record<number, [seconds: number, hints: number]>; open?: Game };
+type Saved = { days: Days; open?: Game };
 const KEY = "gymora-faden";
 /** Built from tools/faden. Raise v with every new build, because browsers keep the file. */
 const RULES = "/spiel/faden.wasm?v=1";
@@ -19,6 +21,17 @@ function readSaved(): Saved {
   return { days: {} };
 }
 const writeSaved = (saved: Saved) => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* not allowed */ } };
+
+/** Apps like Instagram open links in a browser of their own, which cannot save a calendar file. */
+const inApp = () => /Instagram|FBA[NV]|FB_IAB|Barcelona|musical_ly|TikTok|Bytedance|Snapchat|LinkedInApp/i.test(navigator.userAgent);
+/** Score that came along in the address from such an app. */
+function takeAlong(today: number) {
+  const carried = /^#stand=(.+)$/.exec(window.location.hash)?.[1];
+  if (!carried) return;
+  const saved = readSaved();
+  writeSaved({ ...saved, days: { ...unpackDays(carried, today), ...saved.days } });
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
 
 const STEP = 10; // one field in the drawing
 const at = (cell: number, size: number) => [cell % size * STEP + STEP / 2, Math.floor(cell / size) * STEP + STEP / 2];
@@ -77,7 +90,7 @@ function Board({ puzzle, path, done, onPull }: { puzzle: Puzzle; path: number[];
 }
 
 /** The play bill: every solved day is a knot in the month's thread. */
-function PlayBill({ today, days }: { today: number; days: Saved["days"] }) {
+function PlayBill({ today, days }: { today: number; days: Days }) {
   const date = puzzleDate(today), month = date.getUTCMonth(), length = new Date(Date.UTC(date.getUTCFullYear(), month + 1, 0)).getUTCDate();
   const first = today - date.getUTCDate() + 1;
   const played = Object.keys(days).filter(key => Number(key) >= first && Number(key) < first + length).length;
@@ -101,11 +114,27 @@ function saveReminder() {
   downloadBlob(new Blob([lines.join("\r\n")], { type: "text/calendar" }), "gymora-raetsel.ics");
 }
 
-function Result({ number, days, from }: { number: number; days: Saved["days"]; from: string }) {
+/** The waiting list right under the result. Asked once: whoever signed up on this device is left in peace. */
+function Join({ from }: { from: string }) {
+  const [joined] = useState(hasJoined);
+  const [code, setCode] = useState("");
+  const counted = useRef(false), source = gameSource(from);
+  if (joined) return <p className="sp-joined">Du hast dich für die Warteliste eingetragen. Noch nicht bestätigt? Der Link steht in deiner E-Mail. <Link href={`/warteliste?von=${source}`}>Neu eintragen</Link></p>;
+  return <section className="sp-real" onFocusCapture={() => { if (!counted.current) { counted.current = true; countVisit(source); } }}>
+    <h3>Und das Ganze in echt?</h3><p>Gymora wird ein Fitness-Abo für mehrere Studios in Zürich, bei dem jedes gültige Training deine Rechnung senkt. <b>Noch ist kein Studio dabei.</b> Welches wünschst du dir?</p>
+    <WaitlistFields source={source} code={code} onCode={setCode} /></section>;
+}
+
+function Result({ number, days, from, beat }: { number: number; days: Days; from: string; beat: number }) {
   const [seconds, hints] = days[number];
   const [note, setNote] = useState("");
   const tomorrow = puzzleSize(number + 1);
   const best = Object.entries(days).every(([key, [time]]) => Number(key) === number || puzzleSize(Number(key)) !== puzzleSize(number) || time > seconds) && Object.keys(days).length > 1;
+  function remind() {
+    if (!inApp()) { saveReminder(); setNote("Kalenderdatei gespeichert: 30 Tage lang, täglich um 18 Uhr."); return; }
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#stand=${packDays(days)}`);
+    setNote("In dieser App geht das nicht. Öffne die Seite über das Menü (drei Punkte) in deinem Browser und tippe dort noch einmal auf «Täglich erinnern».");
+  }
   async function share() {
     const url = `${window.location.origin}/spiel?von=empfehlung&nr=${number}&zeit=${seconds}`;
     const text = `Der grüne Faden Nr. ${number}: in ${clock(seconds)} gelöst${hints ? ` (${hints} ${hints === 1 ? "Tipp" : "Tipps"})` : ""}. Bist du schneller?`;
@@ -114,12 +143,12 @@ function Result({ number, days, from }: { number: number; days: Saved["days"]; f
   }
   return <section className="sp-result">
     <h2><Check size={24} strokeWidth={3} aria-hidden="true" /> Gelöst in {clock(seconds)}</h2>
+    {beat > 0 && <p className="sp-duel">{duel(seconds, beat)}</p>}
     <p>{best && "Deine Bestzeit für diese Grösse. "}{hints > 0 && `Mit ${hints} ${hints === 1 ? "Tipp" : "Tipps"}. `}Morgen wartet Nr. {number + 1} mit {tomorrow} × {tomorrow} Feldern.</p>
     <div className="sp-actions"><button type="button" onClick={() => void share()}><Share2 size={18} aria-hidden="true" /> Herausfordern</button>
-      <button type="button" onClick={() => { saveReminder(); setNote("Kalenderdatei gespeichert: 30 Tage lang, täglich um 18 Uhr."); }}><CalendarPlus size={18} aria-hidden="true" /> Täglich erinnern</button></div>
+      <button type="button" onClick={remind}><CalendarPlus size={18} aria-hidden="true" /> Täglich erinnern</button></div>
     <p className="sp-note" role="status">{note}</p>
-    <div className="sp-real"><h3>Und das Ganze in echt?</h3><p>Gymora wird ein Fitness-Abo für mehrere Studios in Zürich, bei dem jedes gültige Training deine Rechnung senkt. Noch ist kein Studio dabei. Welches wünschst du dir?</p>
-      <Link className="sp-main" href={`/warteliste?von=${gameSource(from)}`}>Wunschstudio nennen <ArrowRight size={18} aria-hidden="true" /></Link></div>
+    <Join from={from} />
   </section>;
 }
 
@@ -137,14 +166,17 @@ export function FadenGame() {
   useEffect(() => { fetch(RULES).then(response => response.ok ? response.arrayBuffer() : Promise.reject()).then(loadRules).then(setRules).catch(() => setFailed(true)); }, []);
   const openToday = useCallback(() => {
     if (!rules) return;
-    const number = puzzleNumber(new Date()), stored = readSaved(), today = rules.puzzleOf(number);
+    const number = puzzleNumber(new Date());
+    takeAlong(number);
+    const stored = readSaved(), today = rules.puzzleOf(number);
     setSaved(stored); setMessage("");
     setGame(stored.days[number] ? { number, path: today.solution, seconds: stored.days[number][0], hints: stored.days[number][1] } : stored.open?.number === number ? stored.open : { number, path: [today.stops[0]], seconds: 0, hints: 0 });
   }, [rules]);
   useEffect(() => {
     openToday();
-    const query = new URLSearchParams(window.location.search), beat = Number(query.get("zeit"));
-    setVisit({ from: waitlistSource(query.get("von")), beat: Number(query.get("nr")) === puzzleNumber(new Date()) && Number.isInteger(beat) && beat > 0 && beat < 3600 ? beat : 0 });
+    const query = new URLSearchParams(window.location.search), beat = Number(query.get("zeit")), number = Number(query.get("nr")), today = puzzleNumber(new Date());
+    setVisit({ from: waitlistSource(query.get("von")), beat: number === today && Number.isInteger(beat) && beat > 0 && beat < 3600 ? beat : 0 });
+    if (number > 0 && number < today) setMessage(`Die Herausforderung galt für Nr. ${number}. Heute gibt es ein neues Rätsel.`);
   }, [openToday]);
   // A page left open overnight shows the new puzzle when somebody comes back to it.
   useEffect(() => {
@@ -181,7 +213,7 @@ export function FadenGame() {
       <div className="sp-bar"><b>Nr. {game.number}</b>{visit.beat > 0 && !done && <span>Zu schlagen: {clock(visit.beat)}</span>}<time aria-label="Zeit">{clock(game.seconds)}</time></div>
       <Board puzzle={puzzle} path={game.path} done={done} onPull={onPull} />
       <p className={done ? "sp-hidden" : "sp-message"} role="status">{message}</p>
-      {done ? <Result number={game.number} days={saved.days} from={visit.from} /> : <div className="sp-actions">
+      {done ? <Result number={game.number} days={saved.days} from={visit.from} beat={visit.beat} /> : <div className="sp-actions">
         <button type="button" onClick={() => { lay(rules.hint(puzzle, game.path), game.hints + 1); setMessage("Drei Felder gelegt."); }}><Lightbulb size={18} aria-hidden="true" /> Tipp</button>
         <button type="button" disabled={game.path.length < 2} onClick={() => { lay([puzzle.stops[0]]); setMessage(""); }}><RotateCcw size={18} aria-hidden="true" /> Von vorn</button></div>}
     </div>

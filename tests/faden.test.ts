@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { clock, isDone, loadRules, playBill, puzzleDate, puzzleNumber, puzzleSize } from "@/lib/domain/faden";
+import { clock, duel, isDone, loadRules, packDays, playBill, puzzleDate, puzzleNumber, puzzleSize, unpackDays } from "@/lib/domain/faden";
 import { calculatorSource, gameSource } from "@/lib/domain/origin";
 import { waitlistChannels, waitlistFigures } from "@/lib/domain/waitlist";
 
@@ -67,5 +67,17 @@ describe("Entries from the game", () => {
     const entries = [entry("instagram"), entry("instagram-spiel"), entry("spiel"), entry("flyer-spiel", false), entry("beispiel")];
     expect(waitlistFigures(entries, []).viaGame).toBe(2);
     expect(waitlistChannels(entries, [], null).map(({ name, confirmed, game }) => [name, confirmed, game])).toEqual([["instagram", 2, 1], ["beispiel", 1, 0], ["spiel", 1, 1]]);
+  });
+  it("says who won a challenge", () => {
+    expect(duel(45, 57)).toBe("Herausforderung gewonnen: 12 Sekunden schneller.");
+    expect(duel(58, 57)).toBe("Die Herausforderung war 1 Sekunde schneller.");
+    expect(duel(150, 57)).toBe("Die Herausforderung war 1:33 Minuten schneller.");
+    expect(duel(57, 57)).toBe("Genau gleich schnell wie die Herausforderung.");
+  });
+  it("carries the score in an address and ignores what cannot be true", () => {
+    const days = { 1: [45, 0], 3: [120, 2] } as Record<number, [number, number]>;
+    expect(packDays(days)).toBe("1.45.0_3.120.2");
+    expect(unpackDays(packDays(days), 3)).toEqual(days);
+    expect(unpackDays("0.5.0_2.0.1_9.40.0_x_1.30.0_<b>", 3)).toEqual({ 1: [30, 0] });
   });
 });
