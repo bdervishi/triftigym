@@ -29,7 +29,7 @@ describe("public pages in search engines and shared links", () => {
 
   it("has a picture for every preview", () => {
     const pictures = readdirSync(join(root, "public/vorschau"));
-    for (const name of ["start", "warteliste", "rechner", "partner", "live-floor", "rundgang"]) expect(pictures).toContain(`${name}.jpg`);
+    for (const name of ["start", "warteliste", "rechner", "spiel", "stadt", "partner", "live-floor", "rundgang"]) expect(pictures).toContain(`${name}.jpg`);
     const meta = pageMeta({ title: "A", description: "B", path: "/a", preview: "start", previewAlt: "C", shareTitle: "D", index: false });
     expect(meta.openGraph).toMatchObject({ title: "D", url: "/a" });
     expect(meta.robots).toEqual({ index: false });

@@ -372,15 +372,17 @@ Die Vorführung verwendet nur flüchtige, fiktive Daten. Beim Wechsel zwischen V
 
 `tests/leads.test.ts` prüft Validierung, API-Rechte, Konflikte und Export. `supabase/tests/leads_rollback.sql` prüft die Datenbankrechte und Kontaktverwaltung mit Testdaten und Rollback ausschließlich in einer wegwerfbaren Testdatenbank.
 
-## Gymora-Stadt (Probestück)
+## Gymora-Stadt
 
-`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen und Durchfahren mit dem Velo, mit Passanten und Verkehr. Die Seite ist nur über ihre Adresse erreichbar: keine andere Seite verlinkt sie, Suchmaschinen lassen sie weg.
+`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen und Durchfahren mit dem Velo, mit Passanten und Verkehr. Startseite und Fusszeile verlinken sie, die Startseite lädt dafür nur ein Bild.
 Der Server liefert nur Dateien (rund 2 MB, erst nach dem Antippen). Gezeichnet und gerechnet wird auf dem Gerät des Besuchers, mit three.js über WebGL 2.
 `lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts.
 Autos (`cars.ts`) und Passanten (`crowd.ts`) laufen auf geschlossenen Runden um die Häuserblöcke (`lanes.ts`). Autos bremsen für alle, die in der Spur stehen, Passanten weichen aus. Das Velo steckt in `bike.ts`, die Körperhaltung in `rig.ts`. Die Daten entstehen mit `tools/stadt`.
 
 Studios stehen in `lib/city/places.ts`, ihre Schaufenster baut `studio.ts`. Das Beispielstudio ist erfunden und überall so beschriftet; ein echtes Studio kommt erst mit Name hinein, wenn es schriftlich zugesagt hat. Die Tür führt in den 360°-Rundgang (`?ab=beispiel` geht danach vor der Tür weiter), der Schluss auf die Warteliste mit der Herkunft «…-stadt» und vorgewähltem Quartier.
 Die Lichtsäule am Helvetiaplatz zeigt die bestätigten Wünsche für 8004, erst ab fünf (`wishes.ts`, höchstens einmal pro Stunde gezählt). Unter der Stadt steht dasselbe als Text (`components/city/city-list.tsx`), auch für Geräte ohne 3D. Mit `?messen` in der Adresse erscheinen die Bilder pro Sekunde.
+
+Das Bild der Startseite und der Film für Instagram kommen aus derselben Strasse: `node tools/stadt/film.cjs <einstellung> <ordner>` zeichnet, `sh tools/stadt/schnitt.sh <ordner> film.mp4` setzt Texte und Ton dazu. Kamera in `film-kamera.js`, Texte und Längen in `film.json`. Der fertige Film liegt nicht im Repository.
 
 ## Suchmaschinen und Link-Vorschau
 

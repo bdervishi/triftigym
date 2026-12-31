@@ -1,8 +1,8 @@
-# Music and sounds, made from scratch, on the same clock as the pictures. usage: ton.py <film> <out.wav> [takt.json of story.cjs]
+# Music and sounds, made from scratch, on the same clock as the pictures. usage: ton.py <film> <out.wav> [takt.json of story.cjs or stadt/film-text.cjs]
 import json, os, sys, wave
 import numpy as np
 film, out = sys.argv[1:3]; SR = 44100; rng = np.random.default_rng(7)
-STORY = film in ("spiel", "samstag"); end = json.load(open(sys.argv[3]))["ende"] if STORY else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "texte.json")))[film]["ende"]; N = int((end+.4)*SR); dry = np.zeros((N,2)); wet = np.zeros((N,2))
+STORY = film in ("spiel", "samstag"); end = json.load(open(sys.argv[3]))["ende"] if STORY or film == "stadt" else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "texte.json")))[film]["ende"]; N = int((end+.4)*SR); dry = np.zeros((N,2)); wet = np.zeros((N,2))
 hz = lambda n: 440*2**((n-69)/12)
 def put(x, t, vol=.5, pan=0, send=.3):
     i = int(t*SR); 
@@ -67,6 +67,16 @@ if film == "empfang":
     for k, t in enumerate((.3,3.3,5.1,6.9,8.7,10.5,12.3)): [put(hat(), t+i*.035, .10 if t < 9 else .05, (i/9-.5)*.6, .3) for i in range(10)]; k and put(bell(79,.25), t+.3, .12 if t < 9 else .06, -.2, .5)
     put(hop(), 7.1, .16, .2, .3); [put(pluck(n,.16,.3), 7.5+i*.17, .22, .2, .3) for i, n in enumerate((55,51))]; put(whoosh(.6,1200), 8.25, .08, .3, .3); put(hop(67), 9.02, .20, .2, .3); checkin(9.36, .2)
     for i in range(4): a = 10.75+i*.62; put(hop(62+2*i), a, .10, (i % 3-1)*.3, .3); checkin(a+.14, (i % 3-1)*.2)
+if film == "stadt":
+    k = json.load(open(sys.argv[3])); cut = k["schnitte"]; m = int(end*SR); q = np.arange(m)/SR; air = lowpass(rng.standard_normal(m),420); air /= np.abs(air).max(); put(air*(.75+.25*np.sin(2*np.pi*.23*q)), 0, .10, 0, .1)
+    def step(p): m = int(.13*SR); q = np.arange(m)/SR; put((lowpass(rng.standard_normal(m),1500)*2.2+.5*np.sin(2*np.pi*95*q))*np.exp(-q/.022)*np.minimum(1, q/.002), t, .20, p, .25)
+    for i, t in enumerate(np.arange(.25, cut[2]-.1, .5)): step((-.12,.12)[i % 2])
+    for i, t in enumerate(np.arange(cut[4]+.15, k["karte"]-.2, .5)): step((-.45,-.35)[i % 2])
+    m = int(3.0*SR); q = np.arange(m)/SR; car = lowpass(rng.standard_normal(m),700); car /= np.abs(car).max(); put(car*np.exp(-((q-1.5)/.55)**2), cut[1]+.2, .16, -.6, .2)
+    for i, t in enumerate(np.arange(cut[2]+.1, cut[3]-.1, .075)): put(hat(), t, .030, .1, .1)
+    [put(bell(n,.30), cut[2]+.35+i*.16, .20, .15, .5) for i, n in enumerate((93,93))]
+    for t in cut[1:]: put(whoosh(.7,1100), t-.38, .13, 0, .3)
+    checkin(cut[3]+1.5, .15); put(hop(), cut[4]+.5, .14, .2, .3); put(hop(64), cut[4]+1.7, .12, .2, .3); put(whoosh(.9,900), k["karte"]-.15, .16, 0, .35); [put(bell(n,.4), k["karte"]+.45+i*.07, .13, (i-1)*.3, .5) for i, n in enumerate((79,84,88))]
 if STORY:
     k = json.load(open(sys.argv[3])); wrong = k["falsch"]
     put(hop(), .22, .16, 0, .3)
