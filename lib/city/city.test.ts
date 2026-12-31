@@ -9,6 +9,7 @@ import { around } from "./lanes";
 import { reach, stride, strideLength } from "./rig";
 import { Patches } from "./shade";
 import { readStreet, STREET_BYTES, undoSteps } from "./pack";
+import { PLACES } from "./places";
 import { Pace, QUALITIES } from "./quality";
 import { keepRight, Way, World } from "./world";
 
@@ -74,5 +75,11 @@ describe("life in the street", () => {
   it("people walk past somebody who stands in their way, and never through a house", () => {
     const crowd = new Crowd(world, street, walks, 12, start), patches = new Patches(40), me = { ...walks[0].at(walks[0].nearest(start).at), r: .35 }; let close = 99;
     for (let i = 0; i < 60 * 40; i++) { crowd.update(1 / 60, 12, me, nobody, look, patches); for (const p of crowd.people) { if (p.shown > .5) close = Math.min(close, Math.hypot(p.x - me.x, p.z - me.z)); if (world.room(p.x, p.z) < .3) throw new Error("in a house"); } } expect(close).toBeGreaterThan(.45);
+  });
+});
+describe("studios", () => {
+  it.each(PLACES)("$name stands at a straight house wall next to the way, with room in front", place => {
+    const [a, b] = place.wall.map(([x, y]) => spot(x, y)), l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; expect(l).toBeGreaterThanOrEqual(place.wide);
+    for (let x = .5; x < place.wide; x += 1) { const at = (z: number) => [a.x + dx * x - dz * z, a.z + dz * x + dx * z] as const; expect(world.room(...at(-.4))).toBeLessThan(.4); expect(world.room(...at(1.5))).toBeGreaterThan(1); }
   });
 });

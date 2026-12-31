@@ -16,7 +16,7 @@ function bareTree(r: () => number) {
   };
   branch(new THREE.Vector3(0, -.1, 0), new THREE.Vector3(.03, 1, .02).normalize(), 2.8, .15, 5); const all = mergeGeometries(parts); parts.forEach(p => p.dispose()); return all;
 }
-export function buildProps(world: World, way: Way) {
+export function buildProps(world: World, way: Way, /** Places on the way where nothing may stand in front of a door. */ clear: number[] = []) {
   const group = new THREE.Group(), blocks: Block[] = [], r = chance(2026), dummy = new THREE.Object3D(), trash: { dispose(): void }[] = [];
   const many = (geometry: THREE.BufferGeometry, material: THREE.Material, places: { x: number; z: number; turn: number; size?: number; colour?: number }[]) => {
     if (!places.length) return; const mesh = new THREE.InstancedMesh(geometry, material, places.length); trash.push(geometry, material, mesh);
@@ -31,7 +31,7 @@ export function buildProps(world: World, way: Way) {
   const cars: { x: number; z: number; turn: number; colour: number }[] = [], trees: { x: number; z: number; turn: number; size: number }[][] = [[], []], lamps: { x: number; z: number; turn: number }[] = [];
   for (let t = 13; t < way.length - 45; t += 5.5 + r()) { const p = beside(t, -1, 1.08); if (!p || p.o < 1.3 || r() < .2 || [-2.2, 2.2].some(k => Math.abs(world.kerb(p.x + p.dx * k, p.z + p.dz * k) - 1.08) > .3)) continue; cars.push({ x: p.x, z: p.z, turn: Math.atan2(p.dz, -p.dx) + (r() - .5) * .03, colour: PAINT[Math.floor(r() * PAINT.length)] }); for (const k of [-1.35, 0, 1.35]) blocks.push({ x: p.x + p.dx * k, z: p.z + p.dz * k, r: 1.02 }); }
   const plant = (x: number, z: number) => { trees[trees[0].length > trees[1].length ? 1 : 0].push({ x, z, turn: r() * 6, size: .9 + r() * .3 }); blocks.push({ x, z, r: .28 }); };
-  for (let t = 12; t < way.length - 40; t += 16) { const p = beside(t, 1, -.55); if (p && p.o > 1 && world.room(p.x, p.z) > 1.6) plant(p.x, p.z); }
+  for (let t = 12; t < way.length - 40; t += 16) { if (clear.some(c => Math.abs(c - t) < 7)) continue; const p = beside(t, 1, -.55); if (p && p.o > 1 && world.room(p.x, p.z) > 1.6) plant(p.x, p.z); }
   const end = way.at(way.length); for (let i = 0; i < 90 && trees[0].length + trees[1].length < 19; i++) { const x = end.x - 34 + r() * 70, z = end.z - 40 + r() * 60; if (world.kerb(x, z) < -1 && world.room(x, z) > 3 && way.nearest({ x, z }).off > 3 && !blocks.some(b => Math.hypot(b.x - x, b.z - z) < 7)) plant(x, z); }
   for (let t = 5; t < way.length; t += 29) { const p = beside(t, -1, -.35); if (p && p.o > 2) { lamps.push({ x: p.x, z: p.z, turn: Math.atan2(-p.dx, -p.dz) }); blocks.push({ x: p.x, z: p.z, r: .2 }); } }
   const bark = new THREE.MeshStandardMaterial({ color: 0x2b231d, roughness: .95 }); trees.forEach(list => many(bareTree(r), bark, list));

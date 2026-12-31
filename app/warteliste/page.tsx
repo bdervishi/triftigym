@@ -12,9 +12,9 @@ import { pageMeta } from "@/lib/site-meta";
 export const metadata: Metadata = pageMeta({ title: "Warteliste Zürich", description: "Gymora startet in Zürich: ein Fitness-Abo für mehrere Studios, mit Guthaben für jedes gültige Training. Trag dich ein und nenne dein Wunschstudio.", path: "/warteliste", preview: "warteliste", previewAlt: "Wo willst du trainieren? Trainingsfläche eines erfundenen Beispielstudios.", shareTitle: "Wo willst du in Zürich trainieren?" });
 
 export default async function WaitlistPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const source = waitlistSource((await searchParams).von);
+  const { von, plz } = await searchParams, source = waitlistSource(von), place = /^[1-9]\d{3}$/.test(String(plz)) ? String(plz) : "";
   return <div className="marketing-site wz-site"><SiteHeader /><main>
-    <WaitlistForm source={source}>
+    <WaitlistForm source={source} place={place}>
       <h1>Sag uns, wo du trainieren willst</h1>
       <p>Gymora wird ein Fitness-Abo für mehrere Studios in Zürich. Für jedes gültige Training bekommst du Guthaben auf deine nächste Rechnung.</p>
       <p><b>Noch ist kein Studio dabei.</b> Deine Stimme entscheidet mit, wo wir zuerst anfragen.</p>

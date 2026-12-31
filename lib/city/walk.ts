@@ -9,23 +9,25 @@ import { groundMaterial, houseMaterial, skyMaterial } from "./materials";
 import type { Street } from "./pack";
 import { Picture } from "./picture";
 import { buildProps, type Block } from "./props";
+import { PLACES, QUARTER, MIN_WISHES } from "./places";
 import { Pace, QUALITIES } from "./quality";
 import { Patches } from "./shade";
+import { StudioFront, threadMaterial, WishColumn } from "./studio";
 import { keepRight, SUN, type Way, World, type Spot } from "./world";
 
 export type Report = NonNullable<ReturnType<Pace["report"]>> & { size: string; graphics: string };
-export type Status = { left: number; follow: boolean; edge: boolean; /** Is a bicycle within reach, or in use? */ bike: "near" | "on" | null; speed: number; report: Report | null };
-type Options = { calm: boolean; touch: boolean; step?: number; onStatus(status: Status): void; onArrive(): void; onLost(): void };
+export type Status = { left: number; follow: boolean; edge: boolean; /** Is a bicycle within reach, or in use? */ bike: "near" | "on" | null; speed: number; /** The studio one stands in front of. */ studio: string | null; report: Report | null };
+type Options = { calm: boolean; touch: boolean; step?: number; /** Picture of the first room of the sample studio. */ room?: TexImageSource | null; /** Confirmed wishes for this quarter. */ wishes?: number | null; /** Goes on in front of this studio. */ from?: string | null; onStatus(status: Status): void; onArrive(): void; onLost(): void };
 /** Down one street of the Kreis 4 to the Helvetiaplatz, in LV95 metres without the first digits. */
 const CORNERS: [number, number][] = [[369, 668], [340, 698], [304.5, 735], [268, 768], [236, 797], [214, 813], [196, 824]];
-const REACHABLE = 4.2, REACH = 52, MOST = 20;
+const REACHABLE = 4.2, REACH = 52, MOST = 20, NEAR = 10;
 /** One block on each side of the street, before and after the crossing: which piece of the way it lies next to, and on which side. */
 const BLOCKS: [number, 1 | -1][] = [[45, 1], [45, -1], [128, 1], [128, -1]];
 
 /** A walk through one real street. Owns the canvas; the page around it only passes on what fingers and keys do. */
 export class StreetWalk {
   private readonly renderer: THREE.WebGLRenderer; private readonly scene = new THREE.Scene(); private readonly camera = new THREE.PerspectiveCamera(50, 1, .1, 900); private readonly picture: Picture;
-  private readonly world: World; private readonly way: Way; private readonly figure: Figure; private readonly blocks: Block[]; private readonly friend = new THREE.Group(); private readonly bike: Bike; private readonly rack: BikeRack; private readonly cars: Cars; private readonly crowd: Crowd; private readonly patches = new Patches(MOST + 24); private readonly pace: Pace; private readonly trash: { dispose(): void }[] = [];
+  private readonly world: World; private readonly way: Way; private readonly figure: Figure; private readonly blocks: Block[]; private readonly friend = new THREE.Group(); private readonly bike: Bike; private readonly rack: BikeRack; private readonly cars: Cars; private readonly crowd: Crowd; private readonly studios: StudioFront[]; private readonly begin: number; private readonly patches = new Patches(MOST + 24); private readonly pace: Pace; private readonly trash: { dispose(): void }[] = [];
   private frame = 0; private last = 0; private told = 0; private speed = 0; private heading: number; private looking: number; private tilt = .06; private touched = -10; private clock = 0; private light = 1; private arrived = false; private follow = false; private edge = false; private distance = 3.4; private yaw = 0; private lean = 0; private roll = 0; private taken = -1; private wide = 0; private tenth = -1; private readonly me: Hindrance = { x: 0, z: 0, r: .35 };
   private readonly stick = { x: 0, y: 0 }; place: Spot;
 
@@ -46,11 +48,12 @@ export class StreetWalk {
     const area = new THREE.DataTexture(street.area, street.size * 2, street.size * 2, THREE.RGBAFormat); area.magFilter = area.minFilter = THREE.LinearFilter; area.needsUpdate = true;
     const land = this.land(street), ground = new THREE.Mesh(land, groundMaterial(area, noise, street.size)); ground.receiveShadow = true; scene.add(ground); this.trash.push(area, land, ground.material);
 
-    const props = buildProps(this.world, this.way); scene.add(props.group); this.blocks = props.blocks; this.trash.push(props); this.thread(); this.crossing(to([229.5, 805]), .8);
+    const line = threadMaterial(); this.trash.push(line); this.studios = PLACES.map(p => new StudioFront(this.world, this.way, p, [to(p.wall[0]), to(p.wall[1])], options.room ?? null, line)); for (const s of this.studios) { scene.add(s.group); this.trash.push(s); }
+    const props = buildProps(this.world, this.way, this.studios.map(s => s.at)); scene.add(props.group); this.blocks = props.blocks; this.trash.push(props); this.thread(line); this.crossing(to([229.5, 805]), .8);
     const [lanes, walks] = this.loops(); this.cars = new Cars(this.world, street.cars, props.cars, lanes); this.crowd = new Crowd(this.world, street, walks, MOST, this.way.at(20)); const lit = (p: Spot) => { const y = this.world.height(p.x, p.z); return { sun: this.world.sunny(p.x, y + .8, p.z) ? 1 : 0, slope: (this.world.height(p.x - SUN[0] * 6, p.z - SUN[2] * 6) - y) / 6 }; };
     this.rack = new BikeRack(this.world, props.stands, lit); this.figure = new Figure(street.walker, street.folk[6]); this.bike = new Bike(this.figure.cast); this.figure.group.add(this.bike.group); scene.add(this.cars.group, this.crowd.group, this.rack.group, this.figure.group, this.patches.mesh); this.trash.push(this.cars, this.crowd, this.rack, this.figure, this.bike, this.patches); this.sunlight(corners);
     this.picture = new Picture(renderer, noise, new THREE.Vector3(...SUN)); this.trash.push(this.picture);
-    this.place = this.way.at(2); const ahead = this.way.at(8); this.heading = this.looking = Math.atan2(ahead.x - this.place.x, ahead.z - this.place.z); this.resize(); this.move(0);
+    this.begin = Math.max(2, (this.studios.find(s => s.place.id === options.from)?.at ?? 0) - 5); this.place = this.way.at(this.begin); const ahead = this.way.at(this.begin + 6); this.heading = this.looking = Math.atan2(ahead.x - this.place.x, ahead.z - this.place.z); this.looking += this.glance(); this.resize(); this.move(0);
   }
 
   /** Ways around the four blocks along the street: one in the lane for cars, one on the pavement. */
@@ -72,12 +75,13 @@ export class StreetWalk {
     this.scene.add(light, light.target); this.renderer.shadowMap.needsUpdate = true; this.trash.push(light);
   }
   /** The green thread leads the way; the little friend from the films waits at its end. */
-  private thread() {
+  private thread(glow: THREE.Material) {
     const points: THREE.Vector3[] = []; for (let t = 4; t <= this.way.length - 1; t += 1) { const a = this.way.at(t), b = this.way.at(t - 1), o = .5 + .9 * Math.max(0, 1 - (this.way.length - t) / 7), p = { x: a.x - (a.z - b.z) * o, z: a.z + (a.x - b.x) * o }; points.push(new THREE.Vector3(p.x, this.world.height(p.x, p.z) + .05, p.z)); }
-    const line = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 2, .042, 8), glow = new THREE.MeshStandardMaterial({ color: 0x1fae66, roughness: .45, emissive: 0x19d67a, emissiveIntensity: .9 }), thread = new THREE.Mesh(line, glow); thread.receiveShadow = true; this.scene.add(thread);
+    const line = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 2, .042, 8), thread = new THREE.Mesh(line, glow); thread.receiveShadow = true; this.scene.add(thread);
     const ball = new THREE.SphereGeometry(.42, 40, 28), skin = new THREE.MeshPhysicalMaterial({ color: 0x35df89, roughness: .38, clearcoat: .6, clearcoatRoughness: .3, emissive: 0x0b6b40, emissiveIntensity: .35 }), white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3, emissive: 0xffffff, emissiveIntensity: .25 }), black = new THREE.MeshStandardMaterial({ color: 0x141b17, roughness: .2 });
     const eye = new THREE.Mesh(ball, white), pupil = new THREE.Mesh(ball, black); eye.scale.setScalar(.40); eye.position.set(0, .10, .31); pupil.scale.setScalar(.21); pupil.position.set(0, .11, .425); this.friend.add(new THREE.Mesh(ball, skin), eye, pupil);
-    const last = this.way.at(this.way.length), before = this.way.at(this.way.length - 1), end = { x: last.x - (last.z - before.z) * 1.4, z: last.z + (last.x - before.x) * 1.4 }; this.friend.position.set(end.x, this.world.height(end.x, end.z) + .42, end.z); this.scene.add(this.friend); this.trash.push(line, glow, ball, skin, white, black);
+    const last = this.way.at(this.way.length), before = this.way.at(this.way.length - 1), end = { x: last.x - (last.z - before.z) * 1.4, z: last.z + (last.x - before.x) * 1.4 }; this.friend.position.set(end.x, this.world.height(end.x, end.z) + .42, end.z); this.scene.add(this.friend);
+    const wishes = this.options.wishes ?? 0; if (wishes >= MIN_WISHES) { const ahead = 11, column = new WishColumn(this.world, { x: end.x + (last.x - before.x) * ahead, z: end.z + (last.z - before.z) * ahead }, wishes, QUARTER.name); this.scene.add(column.group); this.trash.push(column); } this.trash.push(line, ball, skin, white, black);
   }
   /** Yellow stripes, as Swiss crossings have them. */
   private crossing(at: Spot, turn: number) {
@@ -112,7 +116,7 @@ export class StreetWalk {
 
   private move(dt: number) {
     const { stick, world } = this, rides = this.taken >= 0; let wanted = 0, aim = this.heading; const near = this.way.nearest(this.place), left = this.way.length - near.at, ease = (k: number) => 1 - Math.exp(-dt * k);
-    if (this.follow) { const goal = this.way.at(near.at + (rides ? 2.6 + this.speed * .7 : 3.2)); aim = Math.atan2(goal.x - this.place.x, goal.z - this.place.z); wanted = left < 2.4 ? 0 : rides ? Math.min(5.2, Math.sqrt(2 * 1.1 * left)) : 1.75; }
+    if (this.follow) { const goal = this.way.at(near.at + (rides ? 2.6 + this.speed * .7 : 3.2)); aim = Math.atan2(goal.x - this.place.x, goal.z - this.place.z); wanted = left < 2.4 ? 0 : rides ? Math.min(this.studios.some(s => Math.abs(s.at - near.at - 2) < 12) ? 2.9 : 5.2, Math.sqrt(2 * 1.1 * left)) : 1.75; }
     else { const push = Math.min(1, Math.hypot(stick.x, stick.y)); if (push > .12) { aim = this.looking - Math.atan2(stick.x, stick.y); wanted = rides ? (push > .92 ? TOP : push * 5.8) : push > .92 ? 4.1 : push * 2; } }
     const turn = angle(this.heading, aim); let bar = 0;
     if (rides) { const next: Ride = ride({ speed: this.speed, heading: this.heading, yaw: this.yaw }, aim, wanted, dt), l = leaning(next); this.speed = next.speed; this.heading = next.heading; this.yaw = next.yaw; bar = l.bar; this.lean += (l.lean + (this.speed < .4 ? .07 : 0) - this.lean) * ease(7); }
@@ -128,7 +132,7 @@ export class StreetWalk {
     const seat = rides ? this.bike.update(dt, this.speed, bar, wanted > .3 && this.speed < wanted + .4) : null; this.figure.update(dt, this.speed, turn, this.light, (world.height(next.x - SUN[0] * 8, next.z - SUN[2] * 8) - y) / 8, seat);
     this.patches.clear(); this.patches.add(next.x, y, next.z, this.heading, rides ? .3 : .46, rides ? .95 : .46); this.rack.patches(this.patches, this.taken); const s = Math.sin(this.looking), c = Math.cos(this.looking), look = { x: s, z: c }; this.cars.update(dt, [this.me], this.camera.position, look, this.patches);
     if (this.tenth !== (this.tenth = Math.floor(this.clock * 2))) this.rack.place(this.taken, next); this.crowd.update(dt, QUALITIES[this.pace.step].people, this.me, this.camera.position, look, this.patches); this.patches.done();
-    if (this.clock - this.touched > 1.4 && this.speed > .4) { const d = angle(this.looking, this.heading); this.looking += d * ease((rides ? 2.2 : this.follow ? 1.6 : 1.1) * Math.max(0, Math.cos(d / 2))); this.tilt += ((rides ? .10 : .06) - this.tilt) * ease(.8); }
+    if (this.clock - this.touched > 1.4 && this.speed > .4) { const d = angle(this.looking, this.heading + (this.follow ? this.glance() : 0)); this.looking += d * ease((rides ? 2.2 : this.follow ? 1.6 : 1.1) * Math.max(0, Math.cos(d / 2))); this.tilt += ((rides ? .10 : .06) - this.tilt) * ease(.8); }
     if (!this.options.calm) { this.friend.position.y += (this.world.height(this.friend.position.x, this.friend.position.z) + .42 + Math.abs(Math.sin(this.clock * 2.6)) * .16 - this.friend.position.y); }
     this.friend.rotation.y = Math.atan2(next.x - this.friend.position.x, next.z - this.friend.position.z);
     this.view(dt, y);
@@ -149,7 +153,14 @@ export class StreetWalk {
   report(): Report | null {
     const r = this.pace.report(), gl = this.renderer.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info"); return r && { ...r, size: `${this.canvas.width} × ${this.canvas.height}`, graphics: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) };
   }
-  private tell(now: number) { if (now - this.told < 500) return; this.told = now; this.options.onStatus({ left: Math.max(0, Math.round(this.way.length - this.way.nearest(this.place).at)), follow: this.follow, edge: this.edge, bike: this.taken >= 0 ? "on" : this.rack.near(this.place, REACHABLE) >= 0 ? "near" : null, speed: this.speed, report: this.report() }); }
+  /** The studio whose door is close by. */
+  private studio() { return this.studios.find(s => Math.hypot(s.door.x - this.place.x, s.door.z - this.place.z) < NEAR) ?? null; }
+  /** Following the thread, one looks over at a studio while going past it: how far away from straight ahead. */
+  private glance() {
+    let turn = 0; for (const s of this.studios) { const x = s.door.x - this.place.x, z = s.door.z - this.place.z, d = angle(this.heading, Math.atan2(x, z)); turn += Math.sign(d) * Math.min(Math.abs(d), this.camera.aspect < 1 ? .62 : .4) * (1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 9, 20)) * (1 - THREE.MathUtils.smoothstep(Math.abs(d), .9, 1.7)); }
+    return turn;
+  }
+  private tell(now: number) { if (now - this.told < 500) return; this.told = now; this.options.onStatus({ left: Math.max(0, Math.round(this.way.length - this.way.nearest(this.place).at)), follow: this.follow, edge: this.edge, bike: this.taken >= 0 ? "on" : this.rack.near(this.place, REACHABLE) >= 0 ? "near" : null, speed: this.speed, studio: this.studio()?.place.id ?? null, report: this.report() }); }
   private readonly lost = (event: Event) => { event.preventDefault(); this.stop(); this.options.onLost(); };
   dispose() { this.stop(); this.canvas.removeEventListener("webglcontextlost", this.lost); this.trash.forEach(t => t.dispose()); this.renderer.dispose(); }
 }

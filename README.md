@@ -379,6 +379,9 @@ Der Server liefert nur Dateien (rund 2 MB, erst nach dem Antippen). Gezeichnet u
 `lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts.
 Autos (`cars.ts`) und Passanten (`crowd.ts`) laufen auf geschlossenen Runden um die Häuserblöcke (`lanes.ts`). Autos bremsen für alle, die in der Spur stehen, Passanten weichen aus. Das Velo steckt in `bike.ts`, die Körperhaltung in `rig.ts`. Die Daten entstehen mit `tools/stadt`.
 
+Studios stehen in `lib/city/places.ts`, ihre Schaufenster baut `studio.ts`. Das Beispielstudio ist erfunden und überall so beschriftet; ein echtes Studio kommt erst mit Name hinein, wenn es schriftlich zugesagt hat. Die Tür führt in den 360°-Rundgang (`?ab=beispiel` geht danach vor der Tür weiter), der Schluss auf die Warteliste mit der Herkunft «…-stadt» und vorgewähltem Quartier.
+Die Lichtsäule am Helvetiaplatz zeigt die bestätigten Wünsche für 8004, erst ab fünf (`wishes.ts`, höchstens einmal pro Stunde gezählt). Unter der Stadt steht dasselbe als Text (`components/city/city-list.tsx`), auch für Geräte ohne 3D. Mit `?messen` in der Adresse erscheinen die Bilder pro Sekunde.
+
 ## Suchmaschinen und Link-Vorschau
 
 Öffentliche Seiten beschreiben sich über `pageMeta` in `lib/site-meta.ts`: Titel, Beschreibung, Originaladresse und Vorschaubild. Eine neue öffentliche Seite kommt dort auch in `PUBLIC_PATHS` und steht damit in `/sitemap.xml`. Die Bilder in `public/vorschau` und die App-Symbole erzeugt `node tools/vorschau/vorschau.cjs`.

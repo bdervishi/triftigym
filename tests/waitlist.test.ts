@@ -16,7 +16,7 @@ import { POST as news } from "@/app/api/admin/waitlist/news/route";
 import { trainingCost } from "@/lib/domain/training-cost";
 import { channelName, waitlistChannels, waitlistFigures } from "@/lib/domain/waitlist";
 import { mailSuggestion } from "@/lib/domain/mail-hint";
-import { calculatorSource, waitlistSource, withOrigin } from "@/lib/domain/origin";
+import { calculatorSource, citySource, waitlistSource, withOrigin } from "@/lib/domain/origin";
 import { sendOpenWaitlistMails, waitlistMailText } from "@/lib/waitlist-mails";
 
 const token = "a0bce1a3-8080-4d6a-a6d0-f45ff642a780";
@@ -120,8 +120,8 @@ describe("Channels and entries", () => {
   it("adds up the direct way and the one through the calculator, and only gives a share with enough views", () => {
     const channels = waitlistChannels([row("reddit"), row("reddit-rechner"), row("reddit", false), row("flyer")], [{ day: "2027-01-04", source: "reddit", uses: 9 }],
       [{ day: "2027-01-04", source: "reddit", visits: 15 }, { day: "2027-01-05", source: "reddit-rechner", visits: 5 }, { day: "2027-01-05", source: "flyer", visits: 4 }]);
-    expect(channels).toEqual([{ name: "reddit", visits: 20, calculator: 9, confirmed: 2, game: 0, share: 10 }, { name: "flyer", visits: 4, calculator: 0, confirmed: 1, game: 0, share: null }]);
-    expect(waitlistChannels([row("rechner")], [], null)).toEqual([{ name: "rechner", visits: null, calculator: 0, confirmed: 1, game: 0, share: null }]);
+    expect(channels).toEqual([{ name: "reddit", visits: 20, calculator: 9, confirmed: 2, game: 0, city: 0, share: 10 }, { name: "flyer", visits: 4, calculator: 0, confirmed: 1, game: 0, city: 0, share: null }]);
+    expect(waitlistChannels([row("rechner")], [], null)).toEqual([{ name: "rechner", visits: null, calculator: 0, confirmed: 1, game: 0, city: 0, share: null }]);
   });
   it("counts new entries of the last seven days", () => expect(waitlistFigures([row("a"), row("b")], [], Date.parse("2027-01-12T00:00:00Z")).lastWeek).toBe(0));
   it("turns a name into something that works in a link, also with -rechner behind it", () => {
@@ -205,6 +205,12 @@ describe("On the way to the entry", () => {
     expect(withOrigin("/warteliste?von=rundgang", null)).toBe("/warteliste?von=rundgang");
     expect(withOrigin("/warteliste", "<script>")).toBe("/warteliste");
     for (const href of ["/partners", "/admin", "/registrieren", "/rundgang/anderes-studio"]) expect(withOrigin(href, "flyer")).toBe(href);
+  });
+  it("knows who came through the city, and from which channel", () => {
+    expect(["direkt", "stadt", "instagram", "instagram-spiel", "instagram-stadt"].map(citySource)).toEqual(["stadt", "stadt", "instagram-stadt", "instagram-stadt", "instagram-stadt"]);
+    expect(withOrigin("/warteliste?von=rundgang", "instagram-stadt")).toBe("/warteliste?von=instagram-stadt");
+    const entry = { id: "1", email: "a@example.ch", postal_code: "8004", wish: null, source: "instagram-stadt", created_at: "2027-01-04", confirmed_at: "2027-01-04" };
+    expect(waitlistChannels([entry, { ...entry, source: "stadt" }], [], null).map(c => [c.name, c.confirmed, c.city])).toEqual([["instagram", 1, 1], ["stadt", 1, 1]]);
   });
   it("marks the calculator once and keeps the channel", () => {
     expect(["direkt", "rechner", "flyer", "flyer-rechner"].map(calculatorSource)).toEqual(["rechner", "rechner", "flyer-rechner", "flyer-rechner"]);
