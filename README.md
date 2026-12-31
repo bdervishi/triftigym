@@ -372,6 +372,12 @@ Die Vorführung verwendet nur flüchtige, fiktive Daten. Beim Wechsel zwischen V
 
 `tests/leads.test.ts` prüft Validierung, API-Rechte, Konflikte und Export. `supabase/tests/leads_rollback.sql` prüft die Datenbankrechte und Kontaktverwaltung mit Testdaten und Rollback ausschließlich in einer wegwerfbaren Testdatenbank.
 
+## Gymora-Stadt (Probestück)
+
+`/stadt` ist eine echte Strasse im Kreis 4 zum Durchlaufen. Die Seite ist nur über ihre Adresse erreichbar: keine andere Seite verlinkt sie, Suchmaschinen lassen sie weg.
+Der Server liefert nur Dateien (rund 2 MB, erst nach dem Antippen). Gezeichnet und gerechnet wird auf dem Gerät des Besuchers, mit three.js über WebGL 2.
+`lib/city/quality.ts` misst die Zeit zwischen zwei Bildern und wählt eine von vier Stufen. Gespeichert oder gesendet wird nichts. Die Daten entstehen mit `tools/stadt`.
+
 ## Suchmaschinen und Link-Vorschau
 
 Öffentliche Seiten beschreiben sich über `pageMeta` in `lib/site-meta.ts`: Titel, Beschreibung, Originaladresse und Vorschaubild. Eine neue öffentliche Seite kommt dort auch in `PUBLIC_PATHS` und steht damit in `/sitemap.xml`. Die Bilder in `public/vorschau` und die App-Symbole erzeugt `node tools/vorschau/vorschau.cjs`.
