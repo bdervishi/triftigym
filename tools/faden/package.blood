@@ -1,0 +1,8 @@
+/// Rules of the daily puzzle, built as WebAssembly for the visitor's browser. No access to anything outside.
+Package {
+    name: "faden"
+    entry: "faden.root"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["faden_*"] }
+}

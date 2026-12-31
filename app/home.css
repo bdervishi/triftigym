@@ -45,6 +45,9 @@
 .hm-wish { display: flex; flex-direction: column; align-items: flex-start; padding: 36px 32px; background: var(--lime); color: #141b17; } .hm-wish p { margin: 16px 0 28px; font-size: 17px; line-height: 1.5; } .hm-wish .hm-button { width: 100%; margin-top: auto; }
 .hm-minimap { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; width: 100%; max-width: 236px; margin: 0 0 28px; } .hm-minimap i { height: 22px; border-radius: 6px; background: rgba(20, 27, 23, .2); } .hm-minimap i:nth-child(14) { background: #141b17; }
 
+.hm-game { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 32px 64px; margin: 0 var(--side) 104px; padding: 48px; border-radius: 26px; background: var(--ink); color: #fff; } .hm-game p { max-width: 440px; margin: 14px 0 26px; font-size: 17px; line-height: 1.55; color: var(--mist); }
+.hm-game > svg path { fill: none; stroke: var(--lime); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; } .hm-game > svg circle { fill: #f8f9f5; } .hm-game > svg .is-ball { fill: var(--lime); } .hm-game > svg .is-pupil { fill: var(--ink); }
+
 .hm-live { padding: 0 var(--side) 104px; } .hm-live > div:last-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px 64px; margin-top: 32px; } .hm-live h2 { grid-row: 1 / span 2; } .hm-live p { font-size: 17px; line-height: 1.6; color: var(--soft); }
 .hm-machines { position: relative; overflow: hidden; border-radius: 26px; background: #1d2622; container-type: inline-size; } .hm-machines img { display: block; width: 100%; height: auto; }
 .hm-machines span { position: absolute; display: flex; align-items: center; gap: .5em; transform: translate(-50%, -100%); padding: .38em .75em .42em; border-radius: .6em; background: var(--lime); color: #0f1712; font-size: clamp(11px, 1.7cqw, 19px); line-height: 1.1; } .hm-machines i { width: .55em; height: .55em; border-radius: 50%; background: var(--green); }
@@ -81,6 +84,7 @@
   .hm-visit:not(.hm-start) ol { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 34px; } .hm-visit li { grid-template-rows: auto; padding: 0; } .hm-bar { height: 72px; } .hm-visit h3 { margin-top: 12px; } .hm-visit p { margin-top: 4px; }
   .hm-start ol { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 32px; } .hm-start li { grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; } .hm-start time { grid-row: 1 / span 2; align-self: start; } .hm-start h3 { margin: 0; } 
   .hm-studios { grid-template-columns: minmax(0, 1fr); } .hm-tour { min-height: 520px; } .hm-tour > div { padding: 130px 22px 24px; } .hm-wish { padding: 28px 22px 24px; }
+  .hm-game { grid-template-columns: minmax(0, 1fr); margin-bottom: 64px; padding: 28px 22px 24px; } .hm-game .hm-button { width: 100%; }
   .hm-live > div:last-child { grid-template-columns: minmax(0, 1fr); margin-top: 24px; } .hm-live h2 { grid-row: auto; }
   .hm-partner { grid-template-columns: minmax(0, 1fr); } .hm-partner > div { padding: 56px 20px 40px; } .hm-partner .po-wall { height: 62vw; max-height: none; }
   .hm-faq { grid-template-columns: minmax(0, 1fr); gap: 24px; }

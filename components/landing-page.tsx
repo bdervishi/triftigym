@@ -57,6 +57,9 @@ export function LandingPage({ salesOpen }: { salesOpen: boolean }) {
         <OriginLink className="hm-button hm-dark" href={salesOpen ? "/member/gyms" : "/warteliste"}>{salesOpen ? "Studios ansehen" : "Wunschstudio nennen"} <Arrow /></OriginLink></div>
     </section>
 
+    <section className="hm-game"><svg viewBox="0 0 100 40" aria-hidden="true"><path d="M5 35V15H15V5H35V25H25V35H55V5H75V25H65V35H85" /><circle cx="35" cy="5" r="4.4" /><circle cx="55" cy="35" r="4.4" /><circle cx="75" cy="5" r="4.4" /><circle className="is-ball" cx="85" cy="35" r="5" /><circle cx="86.6" cy="35" r="2.4" /><circle className="is-pupil" cx="87.3" cy="35" r="1.1" /></svg>
+      <div><h2>Jeden Tag ein neues Rätsel</h2><p>Zieh den grünen Faden durchs Studio und senke deine Spielrechnung. Dauert etwa eine Minute, ohne Anmeldung.</p><OriginLink className="hm-button" href="/spiel">Heutiges Rätsel spielen <Arrow /></OriginLink></div></section>
+
     <section className="hm-live" id="usp"><FreeMachines />
       <div><h2>Sehen, was gerade frei ist</h2><p>Mit Live Floor zeigt ein Studio an, welche Geräte frei, belegt oder bald frei sind. Eine Kamera erkennt, ob jemand im Bereich eines Geräts steht. Gesichter erkennt sie nicht.</p><p className="hm-note">Live Floor ist im Pilotbetrieb. Welche Studios es anbieten, steht noch nicht fest.</p></div>
     </section>

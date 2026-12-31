@@ -3,7 +3,7 @@ import { OriginLink } from "@/components/origin-link";
 import { isDemoMode } from "@/lib/demo/mode";
 
 const LINKS: [string, [string, string][]][] = [
-  ["Für dich", [["Warteliste", "/warteliste"], ["Was kostet dich ein Training?", "/rechner"], ["Beispiel-Rundgang", "/rundgang/beispiel"], ["Anmelden", "/login"]]],
+  ["Für dich", [["Warteliste", "/warteliste"], ["Was kostet dich ein Training?", "/rechner"], ["Rätsel des Tages", "/spiel"], ["Beispiel-Rundgang", "/rundgang/beispiel"], ["Anmelden", "/login"]]],
   ["Für Studios", [["Partner werden", "/partners"], ["Studio anmelden", "/partners/onboarding"], ["Anleitung", "/partners/anleitung"]]],
   ["Rechtliches", [["AGB", "/agb"], ["Datenschutz", "/privacy"], ["Impressum", "/impressum"]]],
 ];
