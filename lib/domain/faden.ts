@@ -46,6 +46,15 @@ export async function loadRules(module: BufferSource): Promise<Rules> {
 }
 export const isDone = ({ size }: Puzzle, path: number[]) => path.length === size * size;
 
+/** How somebody did against the time in a challenge. */
+export const duel = (seconds: number, beat: number) => { const gap = Math.abs(seconds - beat), by = gap < 60 ? `${gap} ${gap === 1 ? "Sekunde" : "Sekunden"}` : `${clock(gap)} Minuten`;
+  return !gap ? "Genau gleich schnell wie die Herausforderung." : seconds < beat ? `Herausforderung gewonnen: ${by} schneller.` : `Die Herausforderung war ${by} schneller.`; };
+
+/** Solved days as part of an address: "1.45.0_2.30.1". Takes the score from the browser inside an app to the real one. */
+export type Days = Record<number, [seconds: number, hints: number]>;
+export const packDays = (days: Days) => Object.entries(days).slice(-31).map(([number, score]) => [number, ...score].join(".")).join("_");
+export const unpackDays = (text: string, today: number): Days => Object.fromEntries([...text.matchAll(/(?:^|_)(\d{1,5})\.(\d{1,5})\.(\d{1,2})(?=_|$)/g)].map(match => match.slice(1).map(Number)).filter(([number, seconds]) => number >= 1 && number <= today && seconds > 0).map(([number, seconds, hints]) => [number, [seconds, hints]]));
+
 /** Play bill of the month, with the amounts of the example plan. A missed day costs nothing. */
 export const playBill = (days: number, price: number, reward: number) => Math.max(0, price - days * reward);
 

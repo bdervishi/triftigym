@@ -1,8 +1,8 @@
-# Music and sounds, made from scratch, on the same clock as the pictures. usage: ton.py <film> <out.wav>
+# Music and sounds, made from scratch, on the same clock as the pictures. usage: ton.py <film> <out.wav> [takt.json of story.cjs]
 import json, os, sys, wave
 import numpy as np
 film, out = sys.argv[1:3]; SR = 44100; rng = np.random.default_rng(7)
-end = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "texte.json")))[film]["ende"]; N = int((end+.4)*SR); dry = np.zeros((N,2)); wet = np.zeros((N,2))
+end = 12 if film == "spiel" else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "texte.json")))[film]["ende"]; N = int((end+.4)*SR); dry = np.zeros((N,2)); wet = np.zeros((N,2))
 hz = lambda n: 440*2**((n-69)/12)
 def put(x, t, vol=.5, pan=0, send=.3):
     i = int(t*SR); 
@@ -67,6 +67,13 @@ if film == "empfang":
     for k, t in enumerate((.3,3.3,5.1,6.9,8.7,10.5,12.3)): [put(hat(), t+i*.035, .10 if t < 9 else .05, (i/9-.5)*.6, .3) for i in range(10)]; k and put(bell(79,.25), t+.3, .12 if t < 9 else .06, -.2, .5)
     put(hop(), 7.1, .16, .2, .3); [put(pluck(n,.16,.3), 7.5+i*.17, .22, .2, .3) for i, n in enumerate((55,51))]; put(whoosh(.6,1200), 8.25, .08, .3, .3); put(hop(67), 9.02, .20, .2, .3); checkin(9.36, .2)
     for i in range(4): a = 10.75+i*.62; put(hop(62+2*i), a, .10, (i % 3-1)*.3, .3); checkin(a+.14, (i % 3-1)*.2)
+if film == "spiel":
+    k = json.load(open(sys.argv[3])); wrong = k["falsch"]
+    put(hop(), .22, .16, 0, .3)
+    for i, t in enumerate(k["schritte"]): j = i if i < wrong else 12+i-wrong; put(pluck(67+SCALE[j % 5]+12*(j//10), .16, 1.2), t, .11, ((j % 5)-2)*.18, .4)
+    [put(pluck(n,.22,.3), k["klemmt"]+.06+i*.17, .30, 0, .3) for i, n in enumerate((55,51))]; put(whoosh(.55,1300), k["zurueck"]-.02, .13, 0, .3)
+    checkin(k["fertig"]+.02); [put(bell(n,.4), k["fertig"]+.2+i*.07, .13, (i-1)*.3, .5) for i, n in enumerate((79,84,88,91))]
+    put(whoosh(1.3,800), k["los"]-.05, .17, 0, .35); put(bell(84,.4), k["da"]+.02, .14, 0, .5); [put(hop(60), k["da"]+.1+i*np.pi/4.2, .07, 0, .2) for i in range(3)]
 n = int(1.7*SR); ir = rng.standard_normal((n,2))*np.exp(-np.arange(n)/SR/.42)[:,None]; ir[:int(.012*SR)] = 0; L = 1 << (N+n).bit_length()
 rev = np.stack([np.fft.irfft(np.fft.rfft(wet[:,c],L)*np.fft.rfft(lowpass(ir[:,c],4200),L), L)[:N] for c in (0,1)], 1); mix = dry+rev*.055
 f = int(.9*SR); k = int(end*SR); mix = mix[:k]; mix[-f:] *= np.linspace(1,0,f)[:,None]**1.3; mix = np.tanh(mix/np.abs(mix).max()*1.5)/np.tanh(1.5)*.86

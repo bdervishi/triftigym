@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FadenGame } from "@/components/game/faden-game";
 import { SiteHeader } from "@/components/site-header";
 import { pageMeta } from "@/lib/site-meta";
+import "../warteliste/waitlist.css";
 import "./spiel.css";
 
 export const metadata: Metadata = pageMeta({ title: "Der grüne Faden: das Rätsel des Tages", description: "Jeden Tag ein neues Rätsel, etwa eine Minute lang. Zieh den Faden durchs Studio und senke deine Spielrechnung. Gratis und ohne Anmeldung.", path: "/spiel", preview: "spiel", previewAlt: "Der grüne Faden: Spielfeld mit nummerierten Geräten und einem grünen Faden", shareTitle: "Der grüne Faden: Wie schnell bist du heute?" });
