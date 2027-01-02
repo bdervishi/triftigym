@@ -4,7 +4,7 @@ import { patch, swap } from "./materials";
 import type { Place } from "./places";
 import type { Spot, Way, World } from "./world";
 /** Adds light without touching the alpha channel, where the ground keeps how wet it is. */
-const addLight = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+export const addLight = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 const LIME = "#35df89", HIGH = 4, SILL = .16, HEAD = 3.08, GLASS = .16, DOOR = 2.3;
 /** The font of the headings, if the page has one. */
 const face = () => getComputedStyle(document.body).getPropertyValue("--ui-display").trim() || "system-ui, sans-serif";

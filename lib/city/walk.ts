@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { Bike, BikeRack, leaning, ride, TOP, type Ride } from "./bike";
-import { Cars, type Hindrance } from "./cars";
+import { Cars, type Hindrance, type Parked } from "./cars";
+import type { Chase, ChaseOptions, Stage } from "./chase/chase";
 import { Crowd } from "./crowd";
 import { drawFacades, drawNoise } from "./facades";
 import { Figure } from "./figure";
-import { angle, around, type Loop } from "./lanes";
+import { CORNERS, streetLoops } from "./course";
+import { angle } from "./lanes";
 import { groundMaterial, houseMaterial, skyMaterial } from "./materials";
 import type { Street } from "./pack";
 import { Picture } from "./picture";
@@ -18,16 +20,11 @@ import { keepRight, SUN, type Way, World, type Spot } from "./world";
 export type Report = NonNullable<ReturnType<Pace["report"]>> & { size: string; graphics: string };
 export type Status = { left: number; follow: boolean; edge: boolean; /** Is a bicycle within reach, or in use? */ bike: "near" | "on" | null; speed: number; /** The studio one stands in front of. */ studio: string | null; report: Report | null };
 type Options = { calm: boolean; touch: boolean; step?: number; /** Picture of the first room of the sample studio. */ room?: TexImageSource | null; /** Confirmed wishes for this quarter. */ wishes?: number | null; /** Goes on in front of this studio. */ from?: string | null; onStatus(status: Status): void; onArrive(): void; onLost(): void };
-/** Down one street of the Kreis 4 to the Helvetiaplatz, in LV95 metres without the first digits. */
-const CORNERS: [number, number][] = [[369, 668], [340, 698], [304.5, 735], [268, 768], [236, 797], [214, 813], [196, 824]];
 const REACHABLE = 4.2, REACH = 52, MOST = 20, NEAR = 10;
-/** One block on each side of the street, before and after the crossing: which piece of the way it lies next to, and on which side. */
-const BLOCKS: [number, 1 | -1][] = [[45, 1], [45, -1], [128, 1], [128, -1]];
-
 /** A walk through one real street. Owns the canvas; the page around it only passes on what fingers and keys do. */
 export class StreetWalk {
   private readonly renderer: THREE.WebGLRenderer; private readonly scene = new THREE.Scene(); private readonly camera = new THREE.PerspectiveCamera(50, 1, .1, 900); private readonly picture: Picture;
-  private readonly world: World; private readonly way: Way; private readonly figure: Figure; private readonly blocks: Block[]; private readonly friend = new THREE.Group(); private readonly bike: Bike; private readonly rack: BikeRack; private readonly cars: Cars; private readonly crowd: Crowd; private readonly studios: StudioFront[]; private readonly begin: number; private readonly patches = new Patches(MOST + 24); private readonly pace: Pace; private readonly trash: { dispose(): void }[] = [];
+  private readonly world: World; private readonly way: Way; private readonly figure: Figure; private readonly blocks: Block[]; private readonly parked: Parked[]; private chase: Chase | null = null; private readonly friend = new THREE.Group(); private readonly bike: Bike; private readonly rack: BikeRack; private readonly cars: Cars; private readonly crowd: Crowd; private readonly studios: StudioFront[]; private readonly begin: number; private readonly patches = new Patches(MOST + 24); private readonly pace: Pace; private readonly trash: { dispose(): void }[] = [];
   private frame = 0; private last = 0; private told = 0; private speed = 0; private heading: number; private looking: number; private tilt = .06; private touched = -10; private clock = 0; private light = 1; private arrived = false; private follow = false; private edge = false; private distance = 3.4; private yaw = 0; private lean = 0; private roll = 0; private taken = -1; private wide = 0; private tenth = -1; private readonly me: Hindrance = { x: 0, z: 0, r: .35 };
   private readonly stick = { x: 0, y: 0 }; place: Spot;
 
@@ -49,22 +46,13 @@ export class StreetWalk {
     const land = this.land(street), ground = new THREE.Mesh(land, groundMaterial(area, noise, street.size)); ground.receiveShadow = true; scene.add(ground); this.trash.push(area, land, ground.material);
 
     const line = threadMaterial(); this.trash.push(line); this.studios = PLACES.map(p => new StudioFront(this.world, this.way, p, [to(p.wall[0]), to(p.wall[1])], options.room ?? null, line)); for (const s of this.studios) { scene.add(s.group); this.trash.push(s); }
-    const props = buildProps(this.world, this.way, this.studios.map(s => s.at)); scene.add(props.group); this.blocks = props.blocks; this.trash.push(props); this.thread(line); this.crossing(to([229.5, 805]), .8);
-    const [lanes, walks] = this.loops(); this.cars = new Cars(this.world, street.cars, props.cars, lanes); this.crowd = new Crowd(this.world, street, walks, MOST, this.way.at(20)); const lit = (p: Spot) => { const y = this.world.height(p.x, p.z); return { sun: this.world.sunny(p.x, y + .8, p.z) ? 1 : 0, slope: (this.world.height(p.x - SUN[0] * 6, p.z - SUN[2] * 6) - y) / 6 }; };
+    const props = buildProps(this.world, this.way, this.studios.map(s => s.at)); scene.add(props.group); this.blocks = props.blocks; this.parked = props.cars; this.trash.push(props); this.thread(line); this.crossing(to([229.5, 805]), .8);
+    const [lanes, walks] = streetLoops(this.world, this.way); this.cars = new Cars(this.world, street.cars, props.cars, lanes); this.crowd = new Crowd(this.world, street, walks, MOST, this.way.at(20)); const lit = (p: Spot) => { const y = this.world.height(p.x, p.z); return { sun: this.world.sunny(p.x, y + .8, p.z) ? 1 : 0, slope: (this.world.height(p.x - SUN[0] * 6, p.z - SUN[2] * 6) - y) / 6 }; };
     this.rack = new BikeRack(this.world, props.stands, lit); this.figure = new Figure(street.walker, street.folk[6]); this.bike = new Bike(this.figure.cast); this.figure.group.add(this.bike.group); scene.add(this.cars.group, this.crowd.group, this.rack.group, this.figure.group, this.patches.mesh); this.trash.push(this.cars, this.crowd, this.rack, this.figure, this.bike, this.patches); this.sunlight(corners);
     this.picture = new Picture(renderer, noise, new THREE.Vector3(...SUN)); this.trash.push(this.picture);
     this.begin = Math.max(2, (this.studios.find(s => s.place.id === options.from)?.at ?? 0) - 5); this.place = this.way.at(this.begin); const ahead = this.way.at(this.begin + 6); this.heading = this.looking = Math.atan2(ahead.x - this.place.x, ahead.z - this.place.z); this.looking += this.glance(); this.resize(); this.move(0);
   }
 
-  /** Ways around the four blocks along the street: one in the lane for cars, one on the pavement. */
-  private loops(): [{ loop: Loop; at: number }[], Loop[]] {
-    const lanes: { loop: Loop; at: number }[] = [], walks: Loop[] = [];
-    for (const [t, side] of BLOCKS) {
-      const a = this.way.at(t), b = this.way.at(t + 1), l = Math.hypot(b.x - a.x, b.z - a.z), at = (o: number) => ({ x: a.x - (b.z - a.z) / l * o * side, z: a.z + (b.x - a.x) / l * o * side }); let o = 0; while (o < 14 && this.world.kerb(at(o).x, at(o).z) > -1.2) o += .1;
-      const walk = around(this.world, at(o), -1.45), lane = around(this.world, at(o), side > 0 ? 3.05 : 3.55); if (walk) walks.push(walk); if (lane) { const here = lane.nearest(at(0)).at; for (const back of t < 90 ? (side > 0 ? [82, 190] : [30, 150, 260]) : side > 0 ? [60, 230] : [90, 260]) if (back < lane.length - 12) lanes.push({ loop: lane, at: here - back }); }
-    }
-    return [lanes, walks];
-  }
   /** The ground follows the terrain; around the street it is fine enough to show the kerb. */
   private land(street: Street) {
     const steps = 128, plane = new THREE.PlaneGeometry(street.size, street.size, steps, steps).rotateX(-Math.PI / 2), p = plane.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, this.world.height(p.getX(i), p.getZ(i)) - this.world.pavement(p.getX(i), p.getZ(i)) * .1); plane.computeVertexNormals(); return plane;
@@ -94,8 +82,16 @@ export class StreetWalk {
   start() { if (this.frame) return; this.last = performance.now(); const loop = (now: number) => { this.frame = requestAnimationFrame(loop); const ms = now - this.last; this.last = now; if (this.pace.add(ms)) this.resize(); this.step(Math.min(.05, ms / 1000)); this.tell(now); }; this.frame = requestAnimationFrame(loop); }
   stop() { cancelAnimationFrame(this.frame); this.frame = 0; }
   /** Thumb or arrow keys: x to the right, y ahead, together at most 1. */
-  steer(x: number, y: number) { this.stick.x = x; this.stick.y = y; if (Math.hypot(x, y) > .2) this.follow = false; }
-  look(dx: number, dy: number) { this.looking -= dx; this.tilt = Math.min(.55, Math.max(-.42, this.tilt + dy)); this.touched = this.clock; }
+  steer(x: number, y: number) { if (this.chase) { this.chase.input.x = x; this.chase.input.brake = y < -.55; return; } this.stick.x = x; this.stick.y = y; if (Math.hypot(x, y) > .2) this.follow = false; }
+  look(dx: number, dy: number) { if (this.chase) return; this.looking -= dx; this.tilt = Math.min(.55, Math.max(-.42, this.tilt + dy)); this.touched = this.clock; }
+  /** Starts a round of the chase, or a new one. The walk waits meanwhile. */
+  play(Game: typeof Chase, options: ChaseOptions) {
+    this.leave(); this.follow = false; this.chase?.dispose(); const { world, way, scene, camera, figure, bike, cars, crowd, patches, friend, blocks, parked } = this;
+    const stage: Stage = { world, way, scene, camera, figure, bike, cars, crowd, patches, friend, blocks, parked, calm: this.options.calm, people: () => QUALITIES[this.pace.step].people, tall: () => this.canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360)) };
+    return this.chase = new Game(stage, options);
+  }
+  /** Back to walking. */
+  quit() { if (!this.chase) return; this.chase.dispose(); this.chase = null; this.resize(); this.again(); }
   lead(on: boolean) { this.follow = on; this.touched = -10; }
   again() { this.leave(); this.rack.tidy(); this.place = this.way.at(2); this.rack.place(-1, this.place); const ahead = this.way.at(8); this.heading = this.looking = Math.atan2(ahead.x - this.place.x, ahead.z - this.place.z); this.arrived = false; this.speed = 0; }
   /** Gets on the bicycle next to you, or off the one you ride. */
@@ -115,6 +111,7 @@ export class StreetWalk {
   step(dt: number) { this.clock += dt; this.move(dt); this.picture.draw(this.scene, this.camera); }
 
   private move(dt: number) {
+    if (this.chase) return this.chase.step(dt);
     const { stick, world } = this, rides = this.taken >= 0; let wanted = 0, aim = this.heading; const near = this.way.nearest(this.place), left = this.way.length - near.at, ease = (k: number) => 1 - Math.exp(-dt * k);
     if (this.follow) { const goal = this.way.at(near.at + (rides ? 2.6 + this.speed * .7 : 3.2)); aim = Math.atan2(goal.x - this.place.x, goal.z - this.place.z); wanted = left < 2.4 ? 0 : rides ? Math.min(this.studios.some(s => Math.abs(s.at - near.at - 2) < 12) ? 2.9 : 5.2, Math.sqrt(2 * 1.1 * left)) : 1.75; }
     else { const push = Math.min(1, Math.hypot(stick.x, stick.y)); if (push > .12) { aim = this.looking - Math.atan2(stick.x, stick.y); wanted = rides ? (push > .92 ? TOP : push * 5.8) : push > .92 ? 4.1 : push * 2; } }
@@ -148,7 +145,7 @@ export class StreetWalk {
   }
   resize() {
     const w = Math.max(1, this.canvas.clientWidth), h = Math.max(1, this.canvas.clientHeight), q = QUALITIES[this.pace.step], ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(q.pixels / (w * h))); this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h; this.camera.fov = w < h ? 62 : 50; this.camera.updateProjectionMatrix(); this.picture.setup(this.canvas.width, this.canvas.height, q);
+    this.camera.aspect = w / h; if (!this.chase) this.camera.fov = w < h ? 62 : 50; this.camera.updateProjectionMatrix(); this.picture.setup(this.canvas.width, this.canvas.height, q); if (!this.frame && this.told) this.picture.draw(this.scene, this.camera); // while paused the picture stays
   }
   report(): Report | null {
     const r = this.pace.report(), gl = this.renderer.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info"); return r && { ...r, size: `${this.canvas.width} × ${this.canvas.height}`, graphics: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) };
@@ -162,5 +159,5 @@ export class StreetWalk {
   }
   private tell(now: number) { if (now - this.told < 500) return; this.told = now; this.options.onStatus({ left: Math.max(0, Math.round(this.way.length - this.way.nearest(this.place).at)), follow: this.follow, edge: this.edge, bike: this.taken >= 0 ? "on" : this.rack.near(this.place, REACHABLE) >= 0 ? "near" : null, speed: this.speed, studio: this.studio()?.place.id ?? null, report: this.report() }); }
   private readonly lost = (event: Event) => { event.preventDefault(); this.stop(); this.options.onLost(); };
-  dispose() { this.stop(); this.canvas.removeEventListener("webglcontextlost", this.lost); this.trash.forEach(t => t.dispose()); this.renderer.dispose(); }
+  dispose() { this.stop(); this.chase?.dispose(); this.canvas.removeEventListener("webglcontextlost", this.lost); this.trash.forEach(t => t.dispose()); this.renderer.dispose(); }
 }
