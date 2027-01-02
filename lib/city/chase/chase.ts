@@ -88,7 +88,9 @@ export class Chase {
     this.heading += angle(this.heading, aim) * ease(round.phase === "turn" ? 14 : 16); this.wobble = Math.max(0, this.wobble - dt / .9); this.squash = Math.max(0, this.squash - dt / .18); const shaky = Math.sin(this.clock * 21) * this.wobble * this.wobble;
     this.lean += ((round.phase === "turn" ? .22 : -round.aside * .075) + shaky * .3 + (speed < .4 && round.phase !== "ride" ? .07 : 0) - this.lean) * ease(12); const y = world.height(p.x, p.z), g = figure.group;
     g.position.set(p.x, y + round.y, p.z); g.rotation.set(round.y > 0 ? -.16 * Math.cos(Math.min(1, round.y / .7) * 1.2) : this.squash * .05, this.heading, -this.lean); g.scale.set(1, 1 - this.squash * .07, 1);
-    this.light += ((world.sunny(p.x, y + 1, p.z) ? 1 : 0) - this.light) * ease(5); figure.cloth.color.setScalar(1 - .5 * this.light * Math.max(0, -(Math.sin(this.heading) * SUN[0] + Math.cos(this.heading) * SUN[2]))); // the low sun from ahead would bleach the jacket const seat = bike.update(dt, speed, bar - round.aside * .05 + shaky * .4, round.phase === "ride" && !this.input.brake && round.y <= 0); figure.update(dt, speed, 0, this.light, (world.height(p.x - SUN[0] * 8, p.z - SUN[2] * 8) - y) / 8, seat);
+    // The low sun from ahead would bleach the jacket.
+    this.light += ((world.sunny(p.x, y + 1, p.z) ? 1 : 0) - this.light) * ease(5); figure.cloth.color.setScalar(1 - .5 * this.light * Math.max(0, -(Math.sin(this.heading) * SUN[0] + Math.cos(this.heading) * SUN[2])));
+    const seat = bike.update(dt, speed, bar - round.aside * .05 + shaky * .4, round.phase === "ride" && !this.input.brake && round.y <= 0); figure.update(dt, speed, 0, this.light, (world.height(p.x - SUN[0] * 8, p.z - SUN[2] * 8) - y) / 8, seat);
   }
   /** People who cross the street go on to the other side, also when one has long passed them. */
   private people(dt: number) {
