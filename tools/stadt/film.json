@@ -5,7 +5,8 @@
     "velo": { "sekunden": 3.0, "text": "Oder du nimmst|das Velo" },
     "studio": { "sekunden": 3.6, "text": "Schau in ein|Beispielstudio" },
     "platz": { "sekunden": 5.2, "text": "Welches Studio|*fehlt hier?*", "schluss": 2.4 },
-    "breit": { "sekunden": 0.1 }
+    "breit": { "sekunden": 0.1 },
+    "sprung": { "sekunden": 0.1 }
   },
   "film": ["strasse", "laufen", "velo", "studio", "platz"],
   "quelle": "Häuser echt, Fassaden erfunden. Geodaten © swisstopo",
