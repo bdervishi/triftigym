@@ -8,7 +8,9 @@ import { SUN, type Spot, type World } from "./world";
 const FRAMES = 48, NEAR = 15, SHADES = 58, FAR = 84;
 const JACKET = [0x2b3140, 0x6b2f22, 0x8a7a5c, 0x1c1e21, 0x7d2f3a, 0x4c5a48, 0xa8a196, 0x2f4d63, 0xb08a3c, 0x54433a], LEGS = [0x1b2230, 0x121315, 0x3a3f49, 0x54493b, 0x24303f], SHOES = [0xd8d6cf, 0x17181a, 0x5a3b28], SKINS = [0xc79a7c, 0x8d5b3f, 0xe0b596, 0x5c3a29, 0xb07d5a], HAIRS = [0x241a14, 0x4a3324, 0x12100f, 0x8a6a42, 0x77706a, 0x6b3a22], BAGS = [0x20262b, 0x4a5a3a, 0x7a3b22, 0x2a3f5c], SCARF = [0x8f2f25, 0xc9b28a, 0x35608a, 0xc48a2a, 0x3c3f42];
 const chance = (seed: number) => () => (seed = seed * 16807 % 2147483647) / 2147483647;
-type Person = { style: number; loop: Loop; way: 1 | -1; at: number; pace: number; speed: number; side: number; phase: number; stand: number; shown: number; tall: number; sun: number; rise: number; x: number; z: number; turn: number };
+type Person = { style: number; loop: Loop; way: 1 | -1; at: number; pace: number; speed: number; side: number; phase: number; stand: number; shown: number; tall: number; sun: number; rise: number; x: number; z: number; turn: number; guest?: boolean };
+/** Somebody whose steps the game decides, for example across the street. */
+export type Guest = { x: number; z: number; turn: number; speed: number };
 
 /** All frames of one step, and standing still in the last row, as bone matrices in a picture. */
 export function stepsOf(data: Street["walker"]) {
@@ -25,6 +27,8 @@ mat4x3 body() { mat4x3 m = pose(int(fract(who.y) * ${FRAMES}.) % ${FRAMES}); if 
 /** Passers-by. They walk around their blocks, step aside for you and for each other, and are always near where you are. */
 export class Crowd {
   readonly group = new THREE.Group(); readonly people: Person[] = []; readonly bodies: { x: number; z: number; r: number }[] = [];
+  /** Taken from the end of the list of people. */
+  readonly guests: Guest[] = [];
   /** Three shapes for close by, the same three for far away, and three for the shadows. */
   private readonly meshes: { mesh: THREE.InstancedMesh; who: THREE.InstancedBufferAttribute; lit: THREE.InstancedBufferAttribute }[]; private readonly trash: { dispose(): void }[] = []; private readonly dummy = new THREE.Object3D(); private readonly random = chance(77); private tick = 0;
   constructor(private readonly world: World, street: Pick<Street, "folk" | "walker">, private readonly loops: Loop[], most: number, start: Spot) {
@@ -56,14 +60,18 @@ else if (vRest.z > .06 && vRest.y > .95 && vRest.y < 1.42) diffuseColor.rgb *= 1
   update(dt: number, count: number, me: Spot & { r: number }, eye: Spot, look: Spot, patches: Patches) {
     this.tick++; const { people, world, dummy: d } = this, seen = this.meshes.map(() => 0), ease = (k: number) => 1 - Math.exp(-dt * k);
     people.forEach((p, i) => {
-      const body = this.bodies[i]; if (i >= count) { p.shown = 0; body.x = 1e6; return; }
-      const far = Math.hypot(p.x - me.x, p.z - me.z); if (far > FAR + 8) this.send(p, me, look); p.shown = Math.min(1, p.shown + dt * .9);
-      // look ahead: who is in the way, and on which side is there room?
-      const a = p.loop.at(p.at), b = p.loop.at(p.at + p.way), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l; let wanted = p.pace, aside = -.3; // everybody keeps to the right
-      const mind = (x: number, z: number, r: number, slow: number) => { const u = (x - p.x) * fx + (z - p.z) * fz, v = (x - p.x) * fz - (z - p.z) * fx; if (u < -.2 || u > 2.6 || Math.abs(v) > r + .75) return; aside += (v > 0 ? -1 : 1) * (r + .55) * (1 - Math.max(0, u - 1.4) / 1.6); if (u < .95 + r && Math.abs(v) < r + .3) wanted = Math.min(wanted, slow); };
-      if (far < 9) mind(me.x, me.z, me.r, 0); for (let k = 0; k < count; k++) if (k !== i && Math.abs(people[k].x - p.x) < 3 && Math.abs(people[k].z - p.z) < 3) mind(people[k].x, people[k].z, .2, people[k].way === p.way && people[k].loop === p.loop ? people[k].speed * .9 : .4);
-      p.side += (Math.max(-.75, Math.min(.55, aside * p.way)) * p.way - p.side) * ease(2.2); p.speed += (wanted - p.speed) * ease(5); p.stand += ((p.speed < .25 ? 1 : 0) - p.stand) * ease(7); p.at += p.speed * p.way * dt; p.phase += dt * p.speed / (strideLength(p.pace) * p.tall);
-      const q = p.loop.at(p.at), x = q.x + fz * p.side, z = q.z - fx * p.side, y = world.height(x, z), turn = Math.atan2(x - p.x || fx, z - p.z || fz); if (dt && Math.hypot(x - p.x, z - p.z) > .002) p.turn += Math.atan2(Math.sin(turn - p.turn), Math.cos(turn - p.turn)) * ease(9); if (!dt || p.sun < 0) p.turn = Math.atan2(fx, fz); p.x = body.x = x; p.z = body.z = z;
+      const body = this.bodies[i], guest = this.guests[people.length - 1 - i]; if (!guest && p.guest) { p.guest = false; this.send(p, me, look); } if (!guest && i >= count) { p.shown = 0; body.x = 1e6; return; }
+      let x: number, z: number;
+      if (guest) { ({ x, z } = guest); p.guest = true; p.shown = Math.min(1, p.shown + dt * 4); p.speed = guest.speed; p.stand += ((p.speed < .25 ? 1 : 0) - p.stand) * ease(7); p.phase += dt * p.speed / (strideLength(p.pace) * p.tall); p.turn = guest.turn; p.x = x; p.z = z; body.x = 1e6; } else {
+        const far = Math.hypot(p.x - me.x, p.z - me.z); if (far > FAR + 8) this.send(p, me, look); p.shown = Math.min(1, p.shown + dt * .9);
+        // look ahead: who is in the way, and on which side is there room?
+        const a = p.loop.at(p.at), b = p.loop.at(p.at + p.way), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l; let wanted = p.pace, aside = -.3; // everybody keeps to the right
+        const mind = (x: number, z: number, r: number, slow: number) => { const u = (x - p.x) * fx + (z - p.z) * fz, v = (x - p.x) * fz - (z - p.z) * fx; if (u < -.2 || u > 2.6 || Math.abs(v) > r + .75) return; aside += (v > 0 ? -1 : 1) * (r + .55) * (1 - Math.max(0, u - 1.4) / 1.6); if (u < .95 + r && Math.abs(v) < r + .3) wanted = Math.min(wanted, slow); };
+        if (far < 9) mind(me.x, me.z, me.r, 0); for (let k = 0; k < count; k++) if (k !== i && Math.abs(people[k].x - p.x) < 3 && Math.abs(people[k].z - p.z) < 3) mind(people[k].x, people[k].z, .2, people[k].way === p.way && people[k].loop === p.loop ? people[k].speed * .9 : .4);
+        p.side += (Math.max(-.75, Math.min(.55, aside * p.way)) * p.way - p.side) * ease(2.2); p.speed += (wanted - p.speed) * ease(5); p.stand += ((p.speed < .25 ? 1 : 0) - p.stand) * ease(7); p.at += p.speed * p.way * dt; p.phase += dt * p.speed / (strideLength(p.pace) * p.tall);
+        const q = p.loop.at(p.at); x = q.x + fz * p.side; z = q.z - fx * p.side; const turn = Math.atan2(x - p.x || fx, z - p.z || fz); if (dt && Math.hypot(x - p.x, z - p.z) > .002) p.turn += Math.atan2(Math.sin(turn - p.turn), Math.cos(turn - p.turn)) * ease(9); if (!dt || p.sun < 0) p.turn = Math.atan2(fx, fz); p.x = body.x = x; p.z = body.z = z;
+      }
+      const y = world.height(x, z);
       if (p.sun < 0 || (this.tick + i) % 8 === 0) { p.rise = (world.height(x - SUN[0] * 8, z - SUN[2] * 8) - y) / 8; const s = world.sunny(x, y + 1, z) ? 1 : 0; p.sun = p.sun < 0 ? s : p.sun + (s - p.sun) * Math.min(1, dt * 30); }
       const ex = x - eye.x, ez = z - eye.z; if (ex * look.x + ez * look.z < -16) return; // behind the camera, and the shadow too
       const away = Math.hypot(ex, ez), dark = p.sun * p.shown * Math.min(1, Math.max(0, (SHADES - away) / 14)); d.position.set(x, y, z); d.rotation.y = p.turn; d.scale.setScalar(p.tall); d.updateMatrix(); patches.add(x, y, z, p.turn, .42, .42);

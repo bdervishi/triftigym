@@ -6,14 +6,14 @@ import { flatShadow, newCast } from "./shade";
 export class Figure {
   readonly group = new THREE.Group();
   private readonly rig: Rig; private phase = 0; private go = 0; private run = 0; private time = 0; private lean = 0; private sits = 0; private seat: Seat | null = null;
-  readonly cast = newCast();
+  readonly cast = newCast(); readonly cloth: THREE.MeshPhysicalMaterial;
   private readonly parts: { dispose(): void }[] = [];
   constructor(data: Street["walker"], rough: Folk) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(data.position, v => v / 1e4), 3)); g.setAttribute("normal", new THREE.BufferAttribute(data.normal, 3, true));
     const tone = new THREE.Color(); g.setAttribute("color", new THREE.BufferAttribute(Float32Array.from({ length: data.colour.length }, (_, i) => { if (i % 3 === 0) tone.setRGB(data.colour[i] / 255, data.colour[i + 1] / 255, data.colour[i + 2] / 255, THREE.SRGBColorSpace); return [tone.r, tone.g, tone.b][i % 3]; }), 3));
     g.setAttribute("skinIndex", new THREE.BufferAttribute(data.bone, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(data.weight, 4, true)); g.setIndex(new THREE.BufferAttribute(data.index, 1));
     this.rig = new Rig(data); const { bones } = this.rig;
-    const cloth = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .84, sheen: .14, sheenRoughness: .5, sheenColor: new THREE.Color(1, .86, .7) }), body = new THREE.SkinnedMesh(g, cloth);
+    const cloth = this.cloth = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .84, sheen: .14, sheenRoughness: .5, sheenColor: new THREE.Color(1, .86, .7) }), body = new THREE.SkinnedMesh(g, cloth);
     body.add(bones[0]); body.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones); body.bind(skeleton); body.receiveShadow = true; body.frustumCulled = false;
     const dark = flatShadow({ key: "figure" }, this.cast);
     const few = new THREE.BufferGeometry(); few.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(rough.position, v => v / 1e4), 3)); few.setAttribute("skinIndex", new THREE.BufferAttribute(rough.bone, 4)); few.setAttribute("skinWeight", new THREE.BufferAttribute(rough.weight, 4, true)); few.setIndex(new THREE.BufferAttribute(rough.index, 1));

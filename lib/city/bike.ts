@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { angle } from "./lanes";
+import { patch, swap } from "./materials";
 import type { Seat } from "./rig";
 import { flatShadow, type Cast, type Patches } from "./shade";
 import type { Spot, World } from "./world";
@@ -33,22 +34,27 @@ const pedalShape = () => box(.095, .018, .075, v(0, 0, 0), BLACK);
 const shapes = () => ({ frame: frameShape(), fork: forkShape(), wheel: wheelShape(), crank: crankShape(), pedal: pedalShape() });
 const metal = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .25, side: THREE.DoubleSide });
 
+/** Frame, fork, back and front wheel, crank and both pedals: one shape, each corner knows its part and every part has its own place. Two drawing calls for everything. */
+const PARTS = 7, PLACED = `attribute float part; uniform mat4 parts[${PARTS}];`;
 /** The bicycle under the rider: everything on it turns. */
 export class Bike {
-  readonly group = new THREE.Group(); private readonly steer = new THREE.Group(); private readonly wheels: THREE.Group[] = []; private readonly crank = new THREE.Group(); private readonly pedals: THREE.Group[] = []; private phase = 1; private readonly trash: { dispose(): void }[] = []; private stand = 1;
+  readonly group = new THREE.Group(); private readonly parts = Array.from({ length: PARTS }, () => new THREE.Matrix4()); private phase = 1; private roll = 0; private stand = 1; private readonly trash: { dispose(): void }[] = []; private readonly m = new THREE.Matrix4(); private readonly axis = new THREE.Vector3(0, Math.cos(TILT), -Math.sin(TILT));
   constructor(cast: Cast) {
-    const s = shapes(), paint = metal(), dark = flatShadow({ key: "bike" }, cast); this.trash.push(paint, dark, ...Object.values(s));
-    const put = (g: THREE.BufferGeometry, into: THREE.Object3D) => { const body = new THREE.Mesh(g, paint), shadow = new THREE.Mesh(g, dark); body.receiveShadow = true; shadow.renderOrder = 2; body.frustumCulled = shadow.frustumCulled = false; into.add(body, shadow); };
-    const axis = new THREE.Group(); axis.position.set(0, HEAD.y, HEAD.z); axis.add(this.steer); put(s.frame, this.group); put(s.fork, this.steer); this.group.add(axis);
-    for (const [into, y, z] of [[this.group, WHEEL, REAR], [this.steer, WHEEL - HEAD.y, FRONT - HEAD.z]] as const) { const w = new THREE.Group(); w.position.set(0, y, z); put(s.wheel, w); into.add(w); this.wheels.push(w); }
-    this.crank.position.set(0, CRANK.y, CRANK.z); put(s.crank, this.crank); this.group.add(this.crank); for (const side of [1, -1]) { const p = new THREE.Group(); p.position.set(side * .135, -side * CRANK.arm, 0); put(s.pedal, p); this.crank.add(p); this.pedals.push(p); } this.group.visible = false;
+    const s = shapes(), list = [s.frame, s.fork, s.wheel, s.wheel, s.crank, s.pedal, s.pedal].map((g, i) => { const one = g.index ? g.toNonIndexed() : g.clone(); one.setAttribute("part", new THREE.BufferAttribute(new Float32Array(one.attributes.position.count).fill(i), 1)); return one; }), whole = mergeGeometries(list), parts = { value: this.parts };
+    const paint = patch(metal(), "bike", { parts }, shader => { shader.vertexShader = swap(shader.vertexShader, [["#include <common>", `#include <common>\n${PLACED}`], ["#include <beginnormal_vertex>", "mat4 pm = parts[int(part + .5)]; vec3 objectNormal = mat3(pm) * normal;"], ["#include <begin_vertex>", "vec3 transformed = (pm * vec4(position, 1.)).xyz;"]]); });
+    const dark = flatShadow({ key: "bike", head: PLACED, body: "transformed = (parts[int(part + .5)] * vec4(position, 1.)).xyz;", uniforms: { parts } }, cast), body = new THREE.Mesh(whole, paint), shadow = new THREE.Mesh(whole, dark);
+    body.receiveShadow = true; shadow.renderOrder = 2; body.frustumCulled = shadow.frustumCulled = false; this.group.add(body, shadow); this.group.visible = false; this.trash.push(whole, paint, dark, ...list, ...Object.values(s));
+  }
+  private pose(steer: THREE.Quaternion) {
+    const [, fork, back, front, crank, ...pedals] = this.parts, { m } = this; fork.makeRotationFromQuaternion(steer).setPosition(0, HEAD.y, HEAD.z); back.makeRotationX(this.roll).setPosition(0, WHEEL, REAR); front.copy(fork).multiply(m.makeRotationX(this.roll).setPosition(0, WHEEL - HEAD.y, FRONT - HEAD.z)); crank.makeRotationX(this.phase).setPosition(0, CRANK.y, CRANK.z);
+    pedals.forEach((p, i) => p.copy(crank).multiply(m.makeRotationX(-this.phase).setPosition(i ? -.135 : .135, (i ? 1 : -1) * CRANK.arm, 0)));
   }
   /** Turns wheels, crank and bar, and says where the rider sits. `turn` is the angle of the bar, `works` whether the rider pedals. */
   update(dt: number, speed: number, turn: number, works: boolean): Seat {
-    for (const w of this.wheels) w.rotation.x += speed * dt / WHEEL; if (works) this.phase += speed * dt / GEAR * Math.PI * 2; this.stand += ((speed < .5 ? 1 : 0) - this.stand) * (dt ? 1 - Math.exp(-dt * 6) : 1);
-    this.steer.quaternion.setFromAxisAngle(v(0, Math.cos(TILT), -Math.sin(TILT)), turn); this.crank.rotation.x = this.phase; this.pedals.forEach(p => { p.rotation.x = -this.phase; });
+    this.roll = (this.roll + speed * dt / WHEEL) % (Math.PI * 2); if (works) this.phase += speed * dt / GEAR * Math.PI * 2; this.stand += ((speed < .5 ? 1 : 0) - this.stand) * (dt ? 1 - Math.exp(-dt * 6) : 1);
+    const steer = new THREE.Quaternion().setFromAxisAngle(this.axis, turn); this.pose(steer);
     const still = this.stand, foot = (side: 1 | -1) => { const a = this.phase + (side > 0 ? Math.PI : 0), down = v(side * .125, CRANK.y + Math.cos(a) * CRANK.arm + .122, CRANK.z + Math.sin(a) * CRANK.arm - .085); return side > 0 ? down.lerp(v(.24, .10, .02), still) : down; };
-    const hand = (side: 1 | -1) => v(side * .285, 1.045, .165).sub(v(0, HEAD.y, HEAD.z)).applyQuaternion(this.steer.quaternion).add(v(-side * -.004, HEAD.y + .055, HEAD.z - .065)), toe = (side: 1 | -1) => .16 + .16 * Math.sin(this.phase + (side > 0 ? Math.PI : 0) + .6);
+    const hand = (side: 1 | -1) => v(side * .285, 1.045, .165).sub(v(0, HEAD.y, HEAD.z)).applyQuaternion(steer).add(v(-side * -.004, HEAD.y + .055, HEAD.z - .065)), toe = (side: 1 | -1) => .16 + .16 * Math.sin(this.phase + (side > 0 ? Math.PI : 0) + .6);
     const bob = Math.sin(this.phase * 2) * .006 * (works ? 1 : 0); return { hips: v(-.02 * still, 1.035 - .10 * still, -.265 + .27 * still).add(v(Math.sin(this.phase) * .008, bob, 0)), feet: [foot(1), foot(-1)], hands: [hand(1), hand(-1)], toes: [toe(1) * (1 - still), toe(-1)], lean: .33 - .14 * still, look: turn * .5 };
   }
   dispose() { this.trash.forEach(t => t.dispose()); }

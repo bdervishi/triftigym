@@ -75,6 +75,8 @@ export class Cars {
   readonly cars: Car[] = []; private readonly dummy = new THREE.Object3D(); private tick = 0;
   /** Three circles per car, for bumping into it. */
   readonly bodies: Hindrance[] = [];
+  /** So many of the cars are on the road; the others wait out of sight. */
+  busy = Infinity;
   constructor(private readonly world: World, shapes: Shape[], private readonly parked: Parked[], fleet: { loop: Loop; at: number }[]) {
     const most = parked.length + fleet.length, far = carShape(shapes[1]), low = far.clone(); fleet.forEach(({ loop, at }, i) => { this.cars.push({ loop, at, speed: loop.limit(at) * .8, colour: PAINT[(i * 3 + 2) % PAINT.length], brake: 0, turn: 0, sun: 1, rise: 0, x: 0, z: 0 }); for (let k = 0; k < 3; k++) this.bodies.push({ x: 0, z: 0, r: 1 }); });
     this.close = new Batch(carShape(shapes[0]), this.paint, most); this.distant = new Batch(far, this.paint, most); this.distant.mesh.castShadow = true;
@@ -83,12 +85,13 @@ export class Cars {
   /** Free metres ahead of a car: until the next car on the same way, or somebody standing or riding in the lane. */
   gap(car: Car, others: readonly Hindrance[]) {
     let free = 60;
-    for (const o of this.cars) if (o !== car && o.loop === car.loop) { const d = ((o.at - car.at) % car.loop.length + car.loop.length) % car.loop.length - 5.2; free = Math.min(free, d); }
+    for (const [i, o] of this.cars.entries()) if (o !== car && i < this.busy && o.loop === car.loop) { const d = ((o.at - car.at) % car.loop.length + car.loop.length) % car.loop.length - 5.2; free = Math.min(free, d); }
     const p = car.loop.at(car.at); for (const o of others) { if (Math.abs(o.x - p.x) + Math.abs(o.z - p.z) > 34) continue; for (let a = 1.6; a < 20 && a - 2.6 < free; a += .8) { const q = car.loop.at(car.at + a); if (Math.hypot(q.x - o.x, q.z - o.z) < o.r + 1.02) { free = a - 2.6; break; } } }
     return free;
   }
   update(dt: number, others: readonly Hindrance[], eye: Spot, look: Spot, patches: Patches) {
-    for (const car of this.cars) {
+    for (const [i, car] of this.cars.entries()) {
+      if (i >= this.busy) continue;
       const free = this.gap(car, others), safe = free < 1.2 ? 0 : Math.sqrt(2 * 2.6 * (free - 1.2)), wanted = Math.min(car.loop.limit(car.at), safe), change = wanted - car.speed;
       car.brake += ((change < -.25 || car.speed < .2 ? 1 : 0) - car.brake) * (1 - Math.exp(-dt * 12)); car.speed = Math.max(0, car.speed + Math.max(-7 * dt, Math.min(1.9 * dt, change))); car.at += car.speed * dt; car.turn = (car.turn - car.speed * dt / .32) % 62.8318;
     }
@@ -100,6 +103,7 @@ export class Cars {
     const batch = (x: number, z: number) => { const dx = x - eye.x, dz = z - eye.z; if (this.first) return distant; return dx * look.x + dz * look.z < -14 ? null : Math.hypot(dx, dz) < 30 ? close : distant; };
     this.parked.forEach((p, i) => { const b = batch(p.x, p.z); if (!b) return; d.position.set(p.x, world.height(p.x, p.z), p.z); d.rotation.set(0, p.turn, 0); d.updateMatrix(); b.add(d.matrix, p.colour, 0, 0, i * 1.7 % 6); });
     this.cars.forEach((car, i) => {
+      if (i >= this.busy) { for (let k = 0; k < 3; k++) this.bodies[i * 3 + k].x = 1e6; return; }
       const a = car.loop.at(car.at - AXLE), b = car.loop.at(car.at + AXLE), x = car.x = (a.x + b.x) / 2, z = car.z = (a.z + b.z) / 2, ya = world.height(a.x, a.z), yb = world.height(b.x, b.z), y = (ya + yb) / 2, turn = Math.atan2(-(b.z - a.z), b.x - a.x);
       for (let k = 0; k < 3; k++) { const body = this.bodies[i * 3 + k], t = (k - 1) * 1.25; body.x = x + Math.cos(turn) * t; body.z = z - Math.sin(turn) * t; }
       if (!dt || (this.tick + i) % 6 === 0) { car.rise = (world.height(x - SUN[0] * 8, z - SUN[2] * 8) - y) / 8; const s = world.sunny(x, y + 1, z) ? 1 : 0; car.sun = dt ? car.sun + (s - car.sun) * Math.min(1, dt * 24) : s; }

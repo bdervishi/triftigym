@@ -1,6 +1,6 @@
 /* Before the start the street is the first part of the page, with the list below. From the start on it fills the screen; controls lie in the corners, where thumbs are. */
 .st-stage { --ink: #141b17; --lime: #35df89; position: relative; height: calc(100svh - 84px); min-height: 420px; overflow: hidden; background: #2a2119; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.st-stage:is([data-phase="loading"], [data-phase="walking"], [data-phase="arrived"]) { position: fixed; inset: 0; height: auto; min-height: 0; }
+.st-stage:is([data-phase="loading"], [data-phase="walking"], [data-phase="arrived"], [data-phase="playing"]) { position: fixed; inset: 0; height: auto; min-height: 0; }
 .st-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .st-stage, .st-list, .st-stage .button, .st-list .button { font-family: var(--ui-body); }
 .st-stage :is(h1, h2, p, dl, dd) { margin: 0; } .st-stage :is(h1, h2) { font-family: var(--ui-display); font-weight: 740; letter-spacing: -.03em; line-height: 1.02; text-wrap: balance; }
@@ -8,6 +8,7 @@
 .st-stage .button { min-height: 48px; }
 .st-cover { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 0 max(24px, 6vw) calc(72px + env(safe-area-inset-bottom)); background: #2a2119 54% 50% / cover; }
 .st-cover > div { display: grid; justify-items: start; gap: 14px; max-width: 460px; } .st-cover h1 { font-size: clamp(40px, 6.4vw, 76px); } .st-cover p { font-size: 18px; line-height: 1.5; text-wrap: pretty; } .st-cover .button { padding-inline: 30px; font-size: 18px; margin-top: 4px; } .st-cover small { font-size: 14px; color: #d9ddd7; }
+.st-begin { display: flex; flex-wrap: wrap; gap: 10px; } .st-cover .st-calm { background: rgb(20 27 23 / .6); color: #fff; }
 .st-cover progress { width: min(320px, 70vw); height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); } .st-cover progress::-webkit-progress-bar { background: rgb(255 255 255 / .25); } .st-cover progress::-webkit-progress-value { background: var(--lime); } .st-cover progress::-moz-progress-bar { background: var(--lime); }
 .st-pace { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(20 27 23 / .72); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .st-values, .st-end { background: rgb(20 27 23 / .92); border-radius: 20px; padding: 22px; }
