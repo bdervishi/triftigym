@@ -382,7 +382,7 @@ Autos (`cars.ts`) und Passanten (`crowd.ts`) laufen auf geschlossenen Runden um 
 Studios stehen in `lib/city/places.ts`, ihre Schaufenster baut `studio.ts`. Das Beispielstudio ist erfunden und überall so beschriftet; ein echtes Studio kommt erst mit Name hinein, wenn es schriftlich zugesagt hat. Die Tür führt in den 360°-Rundgang (`?ab=beispiel` geht danach vor der Tür weiter), der Schluss auf die Warteliste mit der Herkunft «…-stadt» und vorgewähltem Quartier.
 Die Lichtsäule am Helvetiaplatz zeigt die bestätigten Wünsche für 8004, erst ab fünf (`wishes.ts`, höchstens einmal pro Stunde gezählt). Unter der Stadt steht dasselbe als Text (`components/city/city-list.tsx`), auch für Geräte ohne 3D. Mit `?messen` in der Adresse erscheinen die Bilder pro Sekunde.
 
-Das Bild der Startseite und der Film für Instagram kommen aus derselben Strasse: `node tools/stadt/film.cjs <einstellung> <ordner>` zeichnet, `sh tools/stadt/schnitt.sh <ordner> film.mp4` setzt Texte und Ton dazu. Kamera in `film-kamera.js`, Texte und Längen in `film.json`. Der fertige Film liegt nicht im Repository.
+Die Bilder der Startseite (`sprung`) und der Link-Vorschau (`breit`) sowie der Film für Instagram kommen aus derselben Strasse: `node tools/stadt/film.cjs <einstellung> <ordner>` zeichnet, `sh tools/stadt/schnitt.sh <ordner> film.mp4` setzt Texte und Ton dazu. Kamera in `film-kamera.js`, Texte und Längen in `film.json`. Der fertige Film liegt nicht im Repository.
 
 ### Fadenjagd
 
