@@ -384,6 +384,8 @@ Die Lichtsäule am Helvetiaplatz zeigt die bestätigten Wünsche für 8004, erst
 
 Die Bilder der Startseite (`sprung`) und der Link-Vorschau (`breit`) sowie der Film für Instagram kommen aus derselben Strasse: `node tools/stadt/film.cjs <einstellung> <ordner>` zeichnet, `sh tools/stadt/schnitt.sh <ordner> film.mp4` setzt Texte und Ton dazu. Kamera in `film-kamera.js`, Texte und Längen in `film.json`. Der fertige Film liegt nicht im Repository.
 
+Der Film zur Fadenjagd zeigt echte Runden echter Tage, gefahren vom Testfahrer: `node tools/stadt/film.cjs all <ordner> --buch=jagd` zeichnet die Szenen und schreibt Faden, Punkte und Ereignisse mit, `sh tools/stadt/jagd-schnitt.sh <ordner> <ziel>` macht daraus drei Fassungen, die sich nur in den ersten 1,8 Sekunden unterscheiden. Für die nächste Folge in `jagd.json` Tag, Etappe, Stelle und Titel ändern; Kamera in `jagd-kamera.js`. Alle Schnitte liegen auf 100 Schlägen pro Minute, also auf Vielfachen von 0,6 Sekunden.
+
 ### Fadenjagd
 
 Das Spiel in derselben Strasse. Das Velo fährt von selbst, man lenkt, hüpft und bremst. Grüne Lichter füllen den Faden; ist er leer, ist die Runde vorbei. Fünf Etappen, nach den ersten vier ein Geschenk zur Wahl, rund zweieinhalb Minuten. Der Tag bestimmt, was wo liegt: Am selben Tag spielen alle dieselbe Strasse.

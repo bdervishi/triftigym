@@ -1,0 +1,21 @@
+{
+  "bilder": {
+    "tuer": {"sekunden": 1.8, "tag": 20270105, "etappe": 1, "ab": 73.2, "blick": "stand", "ort": 87.8, "quer": -3.6, "hoch": 0.8, "weit": 46},
+    "karton": {"ziel": 1.85, "sekunden": 1.8, "tag": 20270109, "etappe": 0, "ab": 69.3, "blick": "stand", "ort": 82.3, "quer": -0.9, "hoch": 0.6, "weit": 50},
+    "ball": {"sekunden": 1.8, "tag": 20270107, "etappe": 3, "ab": 24.9, "blick": "stand", "ort": 40, "quer": -2.5, "hoch": 0.7, "weit": 43},
+    "lichter": {"sekunden": 3.0, "tag": 20270111, "etappe": 1, "ab": 161, "gross": "960x700", "blick": "folge"},
+    "wahl": {"sekunden": 2.4, "tag": 20270128, "koennen": 0.3, "etappe": 4, "ab": 0, "gross": "960x700", "nimmt": "spool", "nach": 1.0, "blick": "folge"},
+    "sprung": {"sekunden": 1.8, "tag": 20270107, "etappe": 0, "ab": 56, "gross": "960x700", "blick": "nah"},
+    "detail": {"sekunden": 1.8, "tag": 20270106, "etappe": 2, "ab": 57.35, "blick": "seite", "tempo": 0.35},
+    "tag1": {"sekunden": 0.6, "tag": 20270104, "etappe": 4, "ab": 50, "gross": "960x700", "blick": "folge"},
+    "tag2": {"sekunden": 0.6, "tag": 20270105, "etappe": 4, "ab": 50, "gross": "960x700", "blick": "folge"},
+    "tag3": {"sekunden": 0.6, "tag": 20270106, "etappe": 4, "ab": 50, "gross": "960x700", "blick": "folge"},
+    "tag4": {"sekunden": 0.6, "tag": 20270107, "etappe": 4, "ab": 50, "gross": "960x700", "blick": "folge"},
+    "ziel": {"sekunden": 3.0, "tag": 20270105, "etappe": 4, "ab": 207, "blick": "vorne"}
+  },
+  "film": ["ANFANG", "lichter", "wahl", "sprung", "detail", "tag1", "tag2", "tag3", "tag4", "ziel"],
+  "anfaenge": {"a": {"bild": "karton", "titel": "Mit dem Velo|durch Zürich.|*Kommst du an?*"}, "b": {"bild": "tuer", "titel": "Sieht aus wie|ein Trailer.|*Läuft im Browser.*"}, "c": {"bild": "ball", "titel": "Ein Gymnastikball|*im Kreis 4?*"}},
+  "titel": {"lichter": "Lichter sammeln", "wahl": "Eins mitnehmen", "sprung": "Tipp und hüpf", "detail": "Die Strasse|*gibt es wirklich.*", "tag1": "Jeden Tag anders", "tag2": "Jeden Tag anders", "tag3": "Jeden Tag anders", "tag4": "Jeden Tag anders", "ziel": "Angekommen.|*Und du?*"},
+  "quelle": "Häuser echt, Fassaden erfunden. Geodaten © swisstopo",
+  "schluss": {"adresse": "gymora.ch/stadt", "zeile": "Kostenlos, ohne Anmeldung"}
+}
